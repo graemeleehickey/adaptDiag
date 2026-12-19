@@ -15,7 +15,7 @@
 
 * `binom_sample_size()` accepts power equal to the target and examines every positive sample size up to the first solution or `max_n`. It reports a clear error when the limit is reached.
 * `multi_trial()` honours default performance goals, success thresholds, and priors. It checks probabilities, prior shapes, counts, and strictly increasing analysis sizes before simulation. Single-trial runs now work, and parallel runs no longer warn about an unsupported progress bar.
-* The sample size examples account for random reference counts. The vignettes use fresh, seeded simulations, examine partial nulls for co-primary endpoints, and distinguish threshold screening from independent confirmation. Earlier examples overstated type I error control at a posterior threshold of 0.985.
+* The sample size examples account for random reference counts. The GeneSearch vignette distinguishes the design reported by Broglio et al. (2014) from the recalibrated examples. Both new designs use six analyses from 250 to 1,000 participants, a posterior threshold of 0.988, and at least 35 reference positives. The joint design also requires 100 reference negatives. The vignettes bound one-sided type I error across prevalences, including both partial nulls, and assess power at seven prevalences from 15% to 30%.
 * The help distinguishes Beta(0.1, 0.1) from the binomial Jeffreys prior, Beta(0.5, 0.5), and corrects the rendered posterior equations and credible intervals.
 
 # adaptDiag 0.1.1
