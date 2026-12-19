@@ -15,18 +15,8 @@
 
 ## Changes since last submission (0.1.0)
 
-* `multi_trial()`: added a `seed` argument for reproducible simulations.
-  Reproducibility is handled via `doRNG::%dorng%`, which correctly manages
-  RNG stream splitting across all parallel backends.
-* `multi_trial()`: replaced platform-specific parallel dispatch
-  (`pbmcapply` on Unix, `foreach` on Windows) with a single unified
-  `foreach` + `doRNG::%dorng%` path. `pbmcapply` has been removed as a
-  dependency; `doRNG` added.
-* `multi_trial()`: fixed an error at early interim looks with low
-  prevalence, when zero observations in a contingency table cell caused
-  `table()` to return a non-2x2 result.
-* `binom_sample_size()`: corrected the normal approximation formula to
-  match the cited Chow et al. (2017) reference. The exact search result
-  is unchanged.
-* Improved prior parameter documentation to explain the implications of
-  the Beta(0.1, 0.1) default.
+* `multi_trial()`: added a `seed` argument for reproducible simulations. Reproducibility is handled via `doRNG::%dorng%`, which correctly manages RNG stream splitting across all parallel backends.
+* `multi_trial()`: replaced platform-specific parallel dispatch (`pbmcapply` on Unix, `foreach` on Windows) with a single unified `foreach` + `doRNG::%dorng%` path. `pbmcapply` has been removed as a dependency; `doRNG` added.
+* `multi_trial()`: fixed an error at early interim looks with low prevalence, when zero observations in a contingency table cell caused `table()` to return a non-2x2 result.
+* `binom_sample_size()`: corrected the normal approximation formula to match the cited Chow et al. (2017) reference. The exact search result is unchanged.
+* Improved prior parameter documentation to explain the implications of the Beta(0.1, 0.1) default.

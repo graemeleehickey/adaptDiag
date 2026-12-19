@@ -154,18 +154,18 @@ test_that("multi_trial is reproducible with a seed", {
 
 test_that("omitted arguments take their defaults, even for a single trial", {
   fit <- multi_trial(
-    .9,
-    .95,
-    .2,
+    0.9,
+    0.95,
+    0.2,
     n_at_looks = c(10, 30, 50),
     n_trials = 1,
     seed = 42L
   )
   expect_named(fit, c("sims", "call", "args"))
   expect_equal(fit$args$ncores, 1)
-  expect_equal(fit$args$prior_sens, c(.1, .1))
-  expect_equal(fit$args$sens_pg, .8)
-  expect_equal(fit$args$succ_spec, .95)
+  expect_equal(fit$args$prior_sens, c(0.1, 0.1))
+  expect_equal(fit$args$sens_pg, 0.8)
+  expect_equal(fit$args$succ_spec, 0.95)
   expect_equal(fit$args$method, "mc")
   expect_equal(fit$sims$trial, rep(1L, 3))
   expect_equal(with(fit$sims, tp + tn + fp + fn), fit$sims$n)
@@ -187,17 +187,17 @@ test_that("look schedules and input ranges are checked before simulation", {
     "5",
     matrix(1:2)
   )) {
-    expect_error(multi_trial(.9, .95, .2, n_at_looks = looks), "n_at_looks")
+    expect_error(multi_trial(0.9, 0.95, 0.2, n_at_looks = looks), "n_at_looks")
   }
-  expect_error(multi_trial(.9, .95, 1.2, n_at_looks = 1), "prev_true")
-  expect_error(multi_trial(.9, NA, .1, n_at_looks = 1), "spec_true")
-  expect_error(multi_trial(c(.8, .9), .95, .1, n_at_looks = 1), "sens_true")
+  expect_error(multi_trial(0.9, 0.95, 1.2, n_at_looks = 1), "prev_true")
+  expect_error(multi_trial(0.9, NA, 0.1, n_at_looks = 1), "spec_true")
+  expect_error(multi_trial(c(0.8, 0.9), 0.95, 0.1, n_at_looks = 1), "sens_true")
   expect_error(multi_trial(n_at_looks = 1), "True values")
-  fit <- function(...) multi_trial(.9, .95, .2, n_at_looks = c(2, 3), ...)
+  fit <- function(...) multi_trial(0.9, 0.95, 0.2, n_at_looks = c(2, 3), ...)
   expect_error(fit(sens_pg = Inf), "sens_pg")
-  expect_error(fit(spec_pg = -.1), "spec_pg")
+  expect_error(fit(spec_pg = -0.1), "spec_pg")
   expect_error(fit(succ_sens = 1.01), "succ_sens")
-  expect_error(fit(succ_spec = c(.9, .95)), "succ_spec")
+  expect_error(fit(succ_spec = c(0.9, 0.95)), "succ_spec")
   expect_error(fit(prior_sens = 1), "prior_sens")
   expect_error(fit(prior_spec = c(1, 0)), "prior_spec")
   expect_error(fit(prior_prev = c(1, NA)), "prior_prev")
@@ -213,7 +213,7 @@ test_that("seeded calls preserve the caller's RNG and unseeded calls advance it"
   set.seed(325)
   before <- .Random.seed
   fit <- function(seed) {
-    multi_trial(.9, .95, .2, n_at_looks = 50, n_trials = 2, seed = seed)
+    multi_trial(0.9, 0.95, 0.2, n_at_looks = 50, n_trials = 2, seed = seed)
   }
   first <- fit(37L)
   expect_identical(.Random.seed, before)
@@ -234,9 +234,9 @@ test_that("two workers reproduce serial trial streams for both methods", {
   for (method in c("mc", "exact")) {
     run <- function(cores) {
       multi_trial(
-        .8,
-        .9,
-        .2,
+        0.8,
+        0.9,
+        0.2,
         n_at_looks = c(10, 20),
         n_mc = 100,
         n_trials = 4,

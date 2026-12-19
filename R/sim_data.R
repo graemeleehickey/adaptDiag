@@ -1,5 +1,5 @@
-# Generate both test results before computing cumulative counts. This keeps
-# the same random draws for a given trial across predictive methods.
+# Simulate all paired test results before making any predictions.
+# Both prediction methods then use the same observations for a given seed.
 simulate_data <- function(n_at_looks, sens_true, spec_true, prev_true) {
   n <- max(n_at_looks)
   positive <- rbinom(n, 1, prev_true)

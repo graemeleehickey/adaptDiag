@@ -1,63 +1,72 @@
-#' Simulate Bayesian adaptive diagnostic trials
+#' @title Simulate Bayesian adaptive diagnostic trials
 #'
-#' Simulate a new diagnostic test against a reference standard and analyse all planned looks, including those after a potential stop. Use \code{\link{summarise_trials}} to apply the stopping rules to the same simulated trials.
+#' @description Simulate paired results for an index test and a reference standard. The analysis is performed at every planned look, including those after a potential stopping decision. Use [summarise_trials()] to compare stopping rules on the same simulated trials.
 #'
-#' @param sens_true,spec_true True sensitivity and specificity of the new test, each in [0, 1].
-#' @param prev_true Probability of a positive reference test, in [0, 1].
-#' @param endpoint Use \code{"sens"} for sensitivity, \code{"spec"} for specificity, or \code{"both"} to require both criteria at the same look.
-#' @param sens_pg,spec_pg Performance goals in [0, 1]. For a single endpoint the unused goal and threshold are set to 1, and the corresponding probabilities of success are zero.
-#' @param prior_sens,prior_spec,prior_prev Each is a pair of positive, finite shape parameters for an independent beta prior on sensitivity, specificity, or prevalence. The default Beta(0.1, 0.1) puts about 64\% of its mass below 0.01 or above 0.99. The binomial Jeffreys prior is Beta(0.5, 0.5), and Beta(1, 1) is uniform. Assess sensitivity to the prior when a reference group is small or absent.
-#' @param succ_sens,succ_spec Minimum posterior probabilities for sensitivity and specificity to exceed their respective goals, each in [0, 1]. The same thresholds apply at interim and final analyses.
-#' @param n_at_looks Strictly increasing positive integer cumulative sample sizes. The last value gives the maximum sample size. Supply one value for a fixed design.
-#' @param n_mc Positive integer number of predictive draws per interim look when \code{method = "mc"}. Ignored for exact prediction and fixed designs.
-#' @param n_trials Positive integer number of independent trials.
-#' @param seed Optional integer seed for the trial streams. The default \code{NULL} uses the current random number state.
-#' @param ncores Number of workers. The default is one. At most one worker is used per trial.
-#' @param method Use \code{"mc"} for Monte Carlo prediction or \code{"exact"} to sum over the beta-binomial distributions. Both methods simulate the observed trial data.
+#' @param sens_true,spec_true True sensitivity and specificity of the index test, each in \eqn{[0, 1]}.
+#' @param prev_true Prevalence, defined as the probability of a positive reference test, in \eqn{[0, 1]}.
+#' @param endpoint Use `"sens"` for sensitivity, `"spec"` for specificity, or `"both"` (the default) for co-primary endpoints. With co-primary endpoints, both success criteria must be met at the same analysis.
+#' @param sens_pg,spec_pg Performance goals for sensitivity and specificity, each in \eqn{[0, 1]}. For a single endpoint, the unused goal and success threshold are set to 1, giving zero probability of success for that endpoint.
+#' @param prior_sens,prior_spec,prior_prev Positive, finite shape parameters for the independent beta priors on sensitivity, specificity, and prevalence, respectively. Each pair defaults to `c(0.1, 0.1)`. See Details.
+#' @param succ_sens,succ_spec Minimum posterior probabilities that sensitivity and specificity exceed their respective performance goals. Each threshold lies in \eqn{[0, 1]} and applies at all interim and final analyses.
+#' @param n_at_looks Strictly increasing vector of positive integers giving the cumulative sample size at each analysis. The last value is the maximum sample size. A single value specifies a fixed sample size.
+#' @param n_mc Number of predictive draws per interim analysis. Must be a positive integer for Monte Carlo prediction. Ignored for exact prediction or a single analysis.
+#' @param n_trials Number of independent trials to simulate. Must be a positive integer.
+#' @param seed Optional integer seed for the simulations. The default `NULL` uses the current random number generator state.
+#' @param ncores Maximum number of workers. The default is `1L` for sequential simulation. The number of workers cannot exceed `n_trials`.
+#' @param method Use `"mc"` (the default) for Monte Carlo prediction or `"exact"` for summation over the beta-binomial distributions. Both methods simulate the observed trial data.
 #'
-#' @details
-#' Each participant has both test results available at their scheduled look. Reference status follows a Bernoulli distribution with probability \code{prev_true}. The probability of correct classification is \code{sens_true} for reference positives and \code{spec_true} for reference negatives.
+#' @details Both test results are assumed to be available for each participant at analysis. Reference status follows a Bernoulli distribution with probability `prev_true`. The probability of correct classification is `sens_true` for reference positives and `spec_true` for reference negatives.
 #'
-#' For a test property \eqn{\theta \sim \mathrm{Beta}(a,b)}, let \eqn{x} of \eqn{m} participants in the relevant reference group be correctly classified. Then
+#' Let \eqn{\theta} denote sensitivity or specificity, and let \eqn{x} of the \eqn{m} participants in the corresponding reference group be correctly classified. With a \eqn{\mathrm{Beta}(a,b)} prior, the posterior distribution is
 #' \deqn{\theta \mid x,m \sim \mathrm{Beta}(a+x,b+m-x).}
-#' The endpoint criterion is met when \eqn{P(\theta > g \mid x,m) \ge c}, where \eqn{g} is the goal and \eqn{c} is the success threshold. If a group is empty, the posterior equals the prior.
+#' The success criterion is \eqn{P(\theta > g \mid x,m) \ge c}, where \eqn{g} is the performance goal and \eqn{c} is the posterior probability threshold.
+#'
+#' The default Beta(0.1, 0.1) prior assigns approximately 64% of its mass below 0.01 or above 0.99. For comparison, the Jeffreys prior for a binomial probability is Beta(0.5, 0.5), and the uniform prior is Beta(1, 1). The choice of prior is particularly important when a reference group is small. If the group is empty, the posterior equals the prior.
 #'
 #' @section Predictive probability of success:
-#' At a look with \eqn{y} reference positives among \eqn{n} participants and \eqn{r} participants remaining, the number of additional reference positives follows
+#' Suppose that \eqn{y} of the first \eqn{n} participants are reference positive and that a further \eqn{r} participants would be recruited by the final analysis. The predictive distribution of the number of additional reference positives is
 #' \deqn{K \mid y,n \sim \mathrm{BetaBinomial}(r,a_0+y,b_0+n-y),}
-#' where \eqn{a_0,b_0} are the prevalence prior shapes. Given \eqn{K=k}, the additional true positive and true negative counts are independent beta-binomial variables with sizes \eqn{k} and \eqn{r-k} and the respective posterior shapes.
+#' where \eqn{a_0} and \eqn{b_0} are the prior shape parameters for prevalence. Conditional on \eqn{K=k}, the additional numbers of true positives and true negatives are independent beta-binomial random variables with sizes \eqn{k} and \eqn{r-k} and the corresponding posterior shape parameters.
 #'
-#' The exact calculation finds the minimum correct count for each possible final denominator. If \eqn{S_k} and \eqn{C_k} are the conditional probabilities of meeting the two criteria at maximum enrolment, the joint predictive probability is
+#' For each possible final denominator, the exact calculation identifies the minimum number of correct classifications required for success. Let \eqn{S_k} and \eqn{C_k} denote the conditional probabilities of meeting the sensitivity and specificity criteria, respectively, given \eqn{K=k}. The joint predictive probability of success at the maximum sample size is
 #' \deqn{\sum_{k=0}^{r} P(K=k \mid y,n) S_k C_k.}
-#' Multiplying the two marginal predictions generally gives a different answer. Monte Carlo prediction estimates the same quantity using paired draws. Simulation noise near the futility threshold can change a stopping decision. Calibrate and evaluate the design using the same method and draw count.
+#' As both endpoints depend on the same reference count, multiplying the marginal predictive probabilities generally gives a different result.
 #'
-#' Predictions concern the endpoint criteria at the maximum sample size, ignoring subsequent interim decisions. The minimum reference counts in \code{\link{summarise_trials}} determine when stopping is allowed. Once met, these minima remain satisfied at later looks.
+#' Monte Carlo prediction uses paired draws from the same predictive distributions. Monte Carlo error near the futility threshold can affect the stopping decision. Use the same method and, where applicable, the same number of predictive draws when calibrating and evaluating a design.
+#'
+#' The prediction assumes recruitment continues to the maximum sample size, irrespective of subsequent interim decisions. The minimum reference counts specified in [summarise_trials()] determine when a decision can be made. Once attained, these minima remain satisfied at all later analyses.
 #'
 #' @section Reproducibility:
-#' Each trial has its own random number stream. With a fixed seed and random number generator settings, serial and parallel runs give the same simulations. For multiple workers, the function starts and closes a local socket cluster.
+#' Each simulated trial has its own random number stream. For a given seed and random number generator settings, sequential and parallel simulations give identical results. For parallel simulation, the function starts a local socket cluster and closes it on completion.
 #'
-#' @return Invisibly, a list with the original \code{call}, effective \code{args}, and a data frame \code{sims} containing one row per trial per look.
-#' \describe{
-#'   \item{\code{trial}, \code{stage}, \code{n}}{Trial number, look number, and cumulative sample size.}
-#'   \item{\code{tp}, \code{tn}, \code{fp}, \code{fn}}{Cumulative true positive, true negative, false positive, and false negative counts.}
-#'   \item{\code{pp_sens}, \code{pp_spec}}{Current posterior probabilities of exceeding each goal.}
-#'   \item{\code{ppp_succ_sens}, \code{ppp_succ_spec}, \code{ppp_succ_both}}{Predictive probabilities of success for sensitivity, specificity, and both endpoints. All three are \code{NA} at the final look.}
-#'   \item{\code{sens_hat}, \code{spec_hat}}{Posterior medians of sensitivity and specificity.}
-#'   \item{\code{sens_CrI2.5}, \code{sens_CrI97.5}, \code{spec_CrI2.5}, \code{spec_CrI97.5}}{Limits of the equal-tailed 95\% posterior credible intervals.}
-#' }
+#' @return A list returned invisibly with the original `call`, the argument values used (`args`), and a data frame (`sims`) with one row per trial at each analysis. The columns of `sims` are described below.
+#'
+#' * `trial`, `stage`, and `n` identify the trial, analysis number, and cumulative sample size, respectively.
+#' * `tp`, `tn`, `fp`, and `fn` give the cumulative numbers of true positives, true negatives, false positives, and false negatives.
+#' * `pp_sens` and `pp_spec` are the posterior probabilities of exceeding the respective performance goals.
+#' * `ppp_succ_sens`, `ppp_succ_spec`, and `ppp_succ_both` are the predictive probabilities of success for sensitivity, specificity, and both endpoints jointly. All three are `NA` at the final analysis.
+#' * `sens_hat` and `spec_hat` are the posterior medians of sensitivity and specificity.
+#' * `sens_CrI2.5` and `sens_CrI97.5` give the limits of the equal-tailed 95% credible interval for sensitivity. `spec_CrI2.5` and `spec_CrI97.5` give the corresponding limits for specificity.
+#'
+#' @seealso [summarise_trials()] for trial decisions and operating characteristics, and [binom_sample_size()] for a one-sided exact binomial test.
+#'
+#' @importFrom extraDistr dbbinom pbbinom rbbinom
+#' @importFrom rngtools RNGseed RNGseq
+#' @importFrom stats pbeta qbeta rbinom
+#' @export
+#'
 #' @examples
 #' fit <- multi_trial(
-#'   sens_true = 0.90, spec_true = 0.95, prev_true = 0.20,
-#'   n_at_looks = c(100, 200), n_trials = 10, seed = 123,
+#'   sens_true = 0.90,
+#'   spec_true = 0.95,
+#'   prev_true = 0.20,
+#'   n_at_looks = c(100, 200),
+#'   n_trials = 10,
+#'   seed = 123,
 #'   method = "exact"
 #' )
 #' head(fit$sims)
 #' summarise_trials(fit, min_pos = 15, fut = 0.05)
-#'
-#' @importFrom stats rbinom pbeta qbeta
-#' @importFrom extraDistr rbbinom dbbinom pbbinom
-#' @importFrom rngtools RNGseq RNGseed
-#' @export
 multi_trial <- function(
   sens_true,
   spec_true,
@@ -183,8 +192,8 @@ multi_trial <- function(
     )
   }
 
-  # Use the same trial streams as doRNG in version 0.1.1, without changing
-  # the user's registered parallel workers. An unseeded call advances the RNG.
+  # Retain the trial streams used by doRNG in version 0.1.1.
+  # Without a seed, the call advances the random number generator.
   if (is.null(RNGseed())) {
     rngtools::getRNG()
   }

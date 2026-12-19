@@ -9,29 +9,27 @@ template:
 
 home:
   title: Bayesian Adaptive Designs for Diagnostic Trials
-  description: >
-    Design adaptive trials for sensitivity, specificity, or both. Compare
-    stopping rules using exact or Monte Carlo prediction and assess type I
-    error, power, and mean enrolment.
+  description: Estimate power, type I error, and mean sample size for Bayesian adaptive diagnostic trials with sensitivity, specificity, or both as primary endpoints.
 
 navbar:
   structure:
-    left:  [intro, reference, articles, news]
+    left: [intro, reference, articles, news]
     right: [search, github, lightswitch]
   components:
     github:
-      icon: fab fa-github fa-lg
+      icon: fa-github
       href: https://github.com/graemeleehickey/adaptDiag
-      aria-label: GitHub
+      aria-label: GitHub repository
 
 reference:
   - title: Simulation
-    desc: Simulate and analyse multiple adaptive diagnostic trials.
+    desc: Simulate diagnostic trials and summarise their operating characteristics.
     contents:
       - multi_trial
       - summarise_trials
+
   - title: Sample size
-    desc: Calculate sample sizes for exact binomial tests.
+    desc: Calculate the sample size for a one-sided exact binomial test.
     contents:
       - binom_sample_size
 

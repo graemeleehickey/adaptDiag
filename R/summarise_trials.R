@@ -1,38 +1,50 @@
-#' Summarise operating characteristics and stopping decisions
+#' @title Summarise operating characteristics and stopping decisions
 #'
-#' Apply binding futility and success rules to simulations from \code{\link{multi_trial}}. Reuse the same trials to compare minimum case counts and futility thresholds.
+#' @description Apply the success and binding futility rules to simulations from [multi_trial()]. The same simulations can be used to compare futility thresholds and minimum reference counts.
 #'
-#' @param data Result of \code{\link{multi_trial}}.
-#' @param min_pos,min_neg Minimum numbers of reference positives and negatives required for any decision, including final success. Both are non-negative integers. Defaults of 1 and 0 retain the original rule for all endpoints. For specificity alone, consider \code{min_pos = 0} and a positive \code{min_neg}.
-#' @param fut Probability in [0, 1]. At an eligible interim look without success, stop for binding futility if the predictive probability of meeting the selected endpoint criteria at maximum enrolment is strictly below this value. Zero disables futility.
-#' @param details If \code{TRUE}, also return the stopping table and the decision for each trial.
-#' @param print_table If \code{TRUE}, print counts by decision and sample size.
+#' @param data A list returned by [multi_trial()].
+#' @param min_pos,min_neg Minimum numbers of reference positives and negatives required for a decision, including success at the final analysis. Both must be non-negative integers. The defaults are `min_pos = 1` and `min_neg = 0` for all designs. For specificity alone, consider setting `min_pos = 0` and specifying a positive `min_neg`.
+#' @param fut Futility threshold in \eqn{[0, 1]}. At an eligible interim analysis, stop for futility if the predictive probability of success at the maximum sample size is strictly below `fut` and the success criterion has not been met. The default `fut = 0` disables futility stopping.
+#' @param details If `TRUE`, return the decision counts and trial-level results in addition to the summary.
+#' @param print_table If `TRUE` (the default), print the number of trials by decision and sample size.
 #'
-#' @details At the first eligible look meeting all selected posterior thresholds, the trial succeeds. Success takes precedence over futility. A trial stopped for futility is unsuccessful even if the simulated final results would have met the success criteria. Trials still below either minimum at the final look are unsuccessful.
+#' @details The trial succeeds at the first analysis meeting the minimum reference counts and all posterior probability thresholds. Success takes precedence over futility. A trial stopped for futility is unsuccessful, even if it would have succeeded later. A trial that fails to attain either minimum count by the final analysis is also unsuccessful.
 #'
-#' For a sensitivity-only or specificity-only design the probability of success under the corresponding null measures type I error for that scenario. If both criteria must be met, the null holds whenever either test property is at or below its goal. Examine partial nulls, including cases where the other property is well above its goal.
+#' The proportion of successful trials estimates power under the alternative and the type I error rate under a specified null scenario. With co-primary endpoints, the null hypothesis holds if either sensitivity or specificity is at or below its goal. Include scenarios with one endpoint at its goal and the other well above its goal when assessing type I error.
 #'
-#' @return By default a one-row data frame containing the following estimates.
-#' \describe{
-#'   \item{\code{power}}{Proportion of trials achieving early or final success.}
-#'   \item{\code{stop_futility}}{Proportion stopping for binding futility.}
-#'   \item{\code{n_avg}}{Mean sample size at stopping.}
-#'   \item{\code{sens}, \code{spec}}{Means of the trial-specific posterior medians at stopping.}
-#'   \item{\code{mean_pos}}{Mean number of reference positives at stopping.}
-#'   \item{\code{power_mcse}, \code{stop_futility_mcse}, \code{n_avg_mcse}}{Monte Carlo standard errors based on the sample standard deviation across trials divided by the square root of the number of trials. These are \code{NA} for one trial. A zero estimate for a rare outcome does not establish that it is impossible.}
-#' }
-#' With \code{details = TRUE}, the result is a list with \code{summary} (the same data frame), \code{decisions} (counts by decision and planned sample size), and \code{trials} (one row per trial at stopping, including the decision).
+#' @return By default, a data frame with one row and the following columns.
+#'
+#' * `power` is the proportion of trials that succeed at an interim or final analysis.
+#' * `stop_futility` is the proportion of trials stopped for futility.
+#' * `n_avg` is the mean sample size at stopping.
+#' * `sens` and `spec` are the means of the trial-specific posterior medians of sensitivity and specificity at stopping.
+#' * `mean_pos` is the mean number of reference positives at stopping.
+#' * `power_mcse`, `stop_futility_mcse`, and `n_avg_mcse` give the corresponding Monte Carlo standard errors. Each is the sample standard deviation across trials divided by the square root of the number of trials, or `NA` for one trial. For rare outcomes, the estimate can be zero if no events are observed.
+#'
+#' With `details = TRUE`, the result is a list containing `summary` (the same data frame), `decisions` (counts by decision and sample size), and `trials` (one row per trial at stopping, including the decision).
+#'
+#' @export
 #'
 #' @examples
 #' fit <- multi_trial(
-#'   sens_true = 0.90, spec_true = 0.95, prev_true = 0.20,
-#'   n_at_looks = c(100, 200), n_trials = 20, method = "exact", seed = 123
+#'   sens_true = 0.90,
+#'   spec_true = 0.95,
+#'   prev_true = 0.20,
+#'   n_at_looks = c(100, 200),
+#'   n_trials = 20,
+#'   method = "exact",
+#'   seed = 123
 #' )
-#' result <- summarise_trials(fit, min_pos = 10, min_neg = 10, fut = 0.05,
-#'                            details = TRUE, print_table = FALSE)
+#' result <- summarise_trials(
+#'   fit,
+#'   min_pos = 10,
+#'   min_neg = 10,
+#'   fut = 0.05,
+#'   details = TRUE,
+#'   print_table = FALSE
+#' )
 #' result$summary
 #' result$decisions
-#' @export
 summarise_trials <- function(
   data,
   min_pos = 1,
@@ -82,7 +94,7 @@ summarise_trials <- function(
   prediction <- x[[paste0("ppp_succ_", args$endpoint)]]
   futile <- eligible & !final & !success & prediction < fut
 
-  # Keep the first decision in each trial, including every final non-success.
+  # Retain the first decision, or the final analysis if the trial continues.
   rows <- which(success | futile | final)
   rows <- rows[!duplicated(x$trial[rows])]
   out <- x[rows, , drop = FALSE]

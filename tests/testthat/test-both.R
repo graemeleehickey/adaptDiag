@@ -8,14 +8,41 @@ test_that("the first eligible decision determines the summary and its precision"
     method = "exact",
     seed = 123
   )
-  # Trial 1 wins at equality despite low prediction. Trial 2 stops for
-  # futility before a later win. Trial 3 continues at futility equality.
-  fit$sims$pp_sens <- c(.95, .8, .8, .8, .99, 1, .8, .8, .95, .8, .8, .8)
-  fit$sims$pp_spec <- .95
-  fit$sims$ppp_succ_both <- c(0, 0, NA, .04, .9, NA, .05, .05, NA, .1, .1, NA)
+  # Trial 1 succeeds exactly at the posterior threshold.
+  # Trial 2 stops for futility before a later success.
+  # Trial 3 continues at equality with the futility threshold.
+  fit$sims$pp_sens <- c(
+    0.95,
+    0.8,
+    0.8,
+    0.8,
+    0.99,
+    1,
+    0.8,
+    0.8,
+    0.95,
+    0.8,
+    0.8,
+    0.8
+  )
+  fit$sims$pp_spec <- 0.95
+  fit$sims$ppp_succ_both <- c(
+    0,
+    0,
+    NA,
+    0.04,
+    0.9,
+    NA,
+    0.05,
+    0.05,
+    NA,
+    0.1,
+    0.1,
+    NA
+  )
   result <- summarise_trials(
     fit,
-    fut = .05,
+    fut = 0.05,
     details = TRUE,
     print_table = FALSE
   )
@@ -25,16 +52,16 @@ test_that("the first eligible decision determines the summary and its precision"
   )
   expect_equal(result$trials$n, c(20, 20, 60, 60))
   expect_equal(unname(colSums(result$decisions)), c(2, 0, 2))
-  expect_equal(result$summary$power, .5)
-  expect_equal(result$summary$stop_futility, .25)
+  expect_equal(result$summary$power, 0.5)
+  expect_equal(result$summary$stop_futility, 0.25)
   expect_equal(result$summary$n_avg, 40)
-  expect_equal(result$summary$power_mcse, sqrt(.25 / 3))
-  expect_equal(result$summary$stop_futility_mcse, .25)
+  expect_equal(result$summary$power_mcse, sqrt(0.25 / 3))
+  expect_equal(result$summary$stop_futility_mcse, 0.25)
   expect_equal(result$summary$n_avg_mcse, sd(c(20, 20, 60, 60)) / 2)
   expect_equal(result$summary$sens, mean(fit$sims$sens_hat[c(1, 4, 9, 12)]))
   expect_equal(result$summary$spec, mean(fit$sims$spec_hat[c(1, 4, 9, 12)]))
   expect_output(s <- summarise_trials(fit), "early win")
-  expect_equal(s$power, .75)
+  expect_equal(s$power, 0.75)
   expect_s3_class(s, "data.frame")
   expect_identical(
     names(s)[1:6],
@@ -75,7 +102,7 @@ test_that("reference group minima apply to interim and final decisions", {
 
   fit <- multi_trial(
     1,
-    .2,
+    0.2,
     1,
     endpoint = "spec",
     prior_spec = c(100, 1),
@@ -88,7 +115,7 @@ test_that("reference group minima apply to interim and final decisions", {
 })
 
 test_that("malformed results and invalid stopping arguments fail early", {
-  fit <- multi_trial(1, 1, .5, n_at_looks = 20, n_trials = 2, seed = 33)
+  fit <- multi_trial(1, 1, 0.5, n_at_looks = 20, n_trials = 2, seed = 33)
   expect_error(summarise_trials(NULL), "multi_trial")
   expect_error(summarise_trials(fit, min_pos = 1.5), "min_pos")
   expect_error(summarise_trials(fit, min_neg = -1), "min_neg")

@@ -13,10 +13,7 @@ Authors@R: c(
     person(given = "Becton, Dickinson and Company",
            role = "cph")
     )
-Description: Simulate adaptive diagnostic trials and estimate power, type I
-    error, stopping probabilities, and mean sample size. Posterior probabilities
-    determine success for sensitivity, specificity, or both. Binding futility
-    uses exact or Monte Carlo beta-binomial predictions of final success.
+Description: Simulates Bayesian adaptive diagnostic trials with sensitivity, specificity, or both as primary endpoints. Posterior probabilities determine success, and predictive probabilities determine futility. Supports exact and Monte Carlo prediction for estimating power, type I error, stopping probabilities, and mean sample size.
 License: GPL-3
 Encoding: UTF-8
 URL: https://graemeleehickey.github.io/adaptDiag/,
@@ -30,12 +27,13 @@ Imports:
     parallel,
     rngtools (>= 1.5.0),
     stats
-Language: en-US
-RoxygenNote: 7.3.3
 Suggests:
     rmarkdown,
     knitr,
     testthat (>= 3.0.0),
     covr
+Language: en-GB
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
 Config/testthat/edition: 3
 VignetteBuilder: knitr

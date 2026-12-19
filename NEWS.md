@@ -2,21 +2,24 @@
 
 ## Changes to existing analyses
 
-* `multi_trial()` now uses one worker unless `ncores` is supplied. Use named `seed` and `ncores` arguments when updating calls written before 0.1.1. Each trial retains its own random number stream, and simulations leave the user's registered parallel workers unchanged.
-* `summarise_trials()` adds `power_mcse`, `stop_futility_mcse`, and `n_avg_mcse` after the six existing columns. Use column names when combining summaries from different versions.
-* Monte Carlo prediction remains the default. If you switch to `method = "exact"`, repeat threshold calibration and power calculations. Removing the simulation error in predictive probabilities can change decisions near a futility boundary.
+* `multi_trial()` now runs sequentially by default. Set `ncores` to use multiple workers. Each trial has its own random number stream, and existing parallel workers are unaffected. When updating calls written before version 0.1.1, specify `seed` and `ncores` by name.
+* `summarise_trials()` now reports Monte Carlo standard errors for the probability of success, probability of stopping for futility, and mean sample size. The three new columns (`power_mcse`, `stop_futility_mcse`, and `n_avg_mcse`) follow the six original columns. Use column names when combining summaries from different versions.
+* Monte Carlo prediction remains the default. Changing to exact prediction can affect stopping decisions near the futility boundary. Repeat the calibration and power calculations if the prediction method changes.
 
 ## New features
 
-* `multi_trial(method = "exact")` integrates over future reference counts and the two conditional beta-binomial distributions to calculate marginal and joint predictive probabilities.
-* `summarise_trials()` accepts `min_neg` for a minimum number of reference negatives. Defaults of `min_pos = 1` and `min_neg = 0` preserve the existing rule, including at the final look. Set `details = TRUE` to return decision counts and each trial's stopping row. Set `print_table = FALSE` to suppress the printed counts.
+* `multi_trial(method = "exact")` calculates marginal and joint predictive probabilities of success by summing over the future reference counts and the two conditional beta-binomial distributions.
+* `summarise_trials()` now accepts `min_neg` for the minimum number of reference negatives. The defaults of `min_pos = 1` and `min_neg = 0` retain the original decision rule, including at the final analysis. Use `details = TRUE` to obtain decision counts and trial-level results at stopping, and `print_table = FALSE` to suppress the printed counts.
 
-## Corrections
+## Bug fixes
 
-* `binom_sample_size()` accepts power equal to the target and examines every positive sample size up to the first solution or `max_n`. It reports a clear error when the limit is reached.
-* `multi_trial()` honours default performance goals, success thresholds, and priors. It checks probabilities, prior shapes, counts, and strictly increasing analysis sizes before simulation. Single-trial runs now work, and parallel runs no longer warn about an unsupported progress bar.
-* The sample size examples account for random reference counts. The GeneSearch vignette distinguishes the design reported by Broglio et al. (2014) from the recalibrated examples. Both new designs use six analyses from 250 to 1,000 participants, a posterior threshold of 0.988, and at least 35 reference positives. The joint design also requires 100 reference negatives. The vignettes bound one-sided type I error across prevalences, including both partial nulls, and assess power at seven prevalences from 15% to 30%.
-* The help distinguishes Beta(0.1, 0.1) from the binomial Jeffreys prior, Beta(0.5, 0.5), and corrects the rendered posterior equations and credible intervals.
+* `binom_sample_size()` now checks successive sample sizes starting at 1 and accepts power equal to the target. It returns an error if the required power is not attained by `max_n`.
+* `multi_trial()` now uses the specified defaults for performance goals, success thresholds, and priors. It checks the probabilities, prior parameters, and sample sizes before simulation. A single trial can now be simulated, and parallel simulations no longer produce a warning about the progress bar.
+
+## Documentation
+
+* The fixed sample size examples now account for random reference counts. The GeneSearch vignette distinguishes the design reported by Broglio et al. (2014) from the recalibrated examples. Both revised designs specify six analyses between 250 and 1,000 participants, a posterior probability threshold of 0.988, and a minimum of 35 reference positives. The design with co-primary endpoints also requires at least 100 reference negatives. The examples derive upper bounds on one-sided type I error across prevalences, including both partial nulls, and assess power at seven prevalences from 15% to 30%.
+* The help for `multi_trial()` distinguishes the default Beta(0.1, 0.1) prior from the Jeffreys prior, Beta(0.5, 0.5), and corrects the presentation of the posterior distributions and credible intervals.
 
 # adaptDiag 0.1.1
 

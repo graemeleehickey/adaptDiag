@@ -1,6 +1,6 @@
 test_that("exact predictions agree with enumeration of all future tables", {
-  # Enumerate all possible reference and index test results for four more
-  # participants. Calculate masses directly from beta functions.
+  # Enumerate all paired test results for four additional participants.
+  # Calculate the probabilities directly from beta functions.
   mass <- function(n, a, b) {
     x <- 0:n
     choose(n, x) * beta(a + x, b + n - x) / beta(a, b)

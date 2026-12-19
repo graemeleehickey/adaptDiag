@@ -14,43 +14,55 @@ summarise_trials(
 )
 }
 \arguments{
-\item{data}{Result of \code{\link{multi_trial}}.}
+\item{data}{A list returned by \code{\link[=multi_trial]{multi_trial()}}.}
 
-\item{min_pos, min_neg}{Minimum numbers of reference positives and negatives required for any decision, including final success. Both are non-negative integers. Defaults of 1 and 0 retain the original rule for all endpoints. For specificity alone, consider \code{min_pos = 0} and a positive \code{min_neg}.}
+\item{min_pos, min_neg}{Minimum numbers of reference positives and negatives required for a decision, including success at the final analysis. Both must be non-negative integers. The defaults are \code{min_pos = 1} and \code{min_neg = 0} for all designs. For specificity alone, consider setting \code{min_pos = 0} and specifying a positive \code{min_neg}.}
 
-\item{fut}{Probability in [0, 1]. At an eligible interim look without success, stop for binding futility if the predictive probability of meeting the selected endpoint criteria at maximum enrolment is strictly below this value. Zero disables futility.}
+\item{fut}{Futility threshold in \eqn{[0, 1]}. At an eligible interim analysis, stop for futility if the predictive probability of success at the maximum sample size is strictly below \code{fut} and the success criterion has not been met. The default \code{fut = 0} disables futility stopping.}
 
-\item{details}{If \code{TRUE}, also return the stopping table and the decision for each trial.}
+\item{details}{If \code{TRUE}, return the decision counts and trial-level results in addition to the summary.}
 
-\item{print_table}{If \code{TRUE}, print counts by decision and sample size.}
+\item{print_table}{If \code{TRUE} (the default), print the number of trials by decision and sample size.}
 }
 \value{
-By default a one-row data frame containing the following estimates.
-\describe{
-  \item{\code{power}}{Proportion of trials achieving early or final success.}
-  \item{\code{stop_futility}}{Proportion stopping for binding futility.}
-  \item{\code{n_avg}}{Mean sample size at stopping.}
-  \item{\code{sens}, \code{spec}}{Means of the trial-specific posterior medians at stopping.}
-  \item{\code{mean_pos}}{Mean number of reference positives at stopping.}
-  \item{\code{power_mcse}, \code{stop_futility_mcse}, \code{n_avg_mcse}}{Monte Carlo standard errors based on the sample standard deviation across trials divided by the square root of the number of trials. These are \code{NA} for one trial. A zero estimate for a rare outcome does not establish that it is impossible.}
+By default, a data frame with one row and the following columns.
+\itemize{
+\item \code{power} is the proportion of trials that succeed at an interim or final analysis.
+\item \code{stop_futility} is the proportion of trials stopped for futility.
+\item \code{n_avg} is the mean sample size at stopping.
+\item \code{sens} and \code{spec} are the means of the trial-specific posterior medians of sensitivity and specificity at stopping.
+\item \code{mean_pos} is the mean number of reference positives at stopping.
+\item \code{power_mcse}, \code{stop_futility_mcse}, and \code{n_avg_mcse} give the corresponding Monte Carlo standard errors. Each is the sample standard deviation across trials divided by the square root of the number of trials, or \code{NA} for one trial. For rare outcomes, the estimate can be zero if no events are observed.
 }
-With \code{details = TRUE}, the result is a list with \code{summary} (the same data frame), \code{decisions} (counts by decision and planned sample size), and \code{trials} (one row per trial at stopping, including the decision).
+
+With \code{details = TRUE}, the result is a list containing \code{summary} (the same data frame), \code{decisions} (counts by decision and sample size), and \code{trials} (one row per trial at stopping, including the decision).
 }
 \description{
-Apply binding futility and success rules to simulations from \code{\link{multi_trial}}. Reuse the same trials to compare minimum case counts and futility thresholds.
+Apply the success and binding futility rules to simulations from \code{\link[=multi_trial]{multi_trial()}}. The same simulations can be used to compare futility thresholds and minimum reference counts.
 }
 \details{
-At the first eligible look meeting all selected posterior thresholds, the trial succeeds. Success takes precedence over futility. A trial stopped for futility is unsuccessful even if the simulated final results would have met the success criteria. Trials still below either minimum at the final look are unsuccessful.
+The trial succeeds at the first analysis meeting the minimum reference counts and all posterior probability thresholds. Success takes precedence over futility. A trial stopped for futility is unsuccessful, even if it would have succeeded later. A trial that fails to attain either minimum count by the final analysis is also unsuccessful.
 
-For a sensitivity-only or specificity-only design the probability of success under the corresponding null measures type I error for that scenario. If both criteria must be met, the null holds whenever either test property is at or below its goal. Examine partial nulls, including cases where the other property is well above its goal.
+The proportion of successful trials estimates power under the alternative and the type I error rate under a specified null scenario. With co-primary endpoints, the null hypothesis holds if either sensitivity or specificity is at or below its goal. Include scenarios with one endpoint at its goal and the other well above its goal when assessing type I error.
 }
 \examples{
 fit <- multi_trial(
-  sens_true = 0.90, spec_true = 0.95, prev_true = 0.20,
-  n_at_looks = c(100, 200), n_trials = 20, method = "exact", seed = 123
+  sens_true = 0.90,
+  spec_true = 0.95,
+  prev_true = 0.20,
+  n_at_looks = c(100, 200),
+  n_trials = 20,
+  method = "exact",
+  seed = 123
 )
-result <- summarise_trials(fit, min_pos = 10, min_neg = 10, fut = 0.05,
-                           details = TRUE, print_table = FALSE)
+result <- summarise_trials(
+  fit,
+  min_pos = 10,
+  min_neg = 10,
+  fut = 0.05,
+  details = TRUE,
+  print_table = FALSE
+)
 result$summary
 result$decisions
 }

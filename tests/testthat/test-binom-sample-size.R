@@ -12,7 +12,7 @@ test_that("binom_sample_size N is at least as large as successes", {
 })
 
 test_that("binom_sample_size returns known reference values", {
-  # From the package documentation example
+  # Sensitivity example in the help for binom_sample_size().
   result <- binom_sample_size(alpha = 0.05, power = 0.9, p0 = 0.7, p1 = 0.824)
   expect_equal(result$N, 104L)
 })
@@ -46,31 +46,37 @@ test_that("binom_sample_size increases N with smaller effect size", {
 
 test_that("exact search includes equality and extends beyond a normal approximation", {
   expect_equal(
-    binom_sample_size(.05, .90, .04, .90),
+    binom_sample_size(0.05, 0.90, 0.04, 0.90),
     list(successes = 1, N = 1)
   )
   expect_equal(
-    binom_sample_size(.05, .90, .05, .90),
+    binom_sample_size(0.05, 0.90, 0.05, 0.90),
     list(successes = 1, N = 1)
   )
   expect_equal(
-    binom_sample_size(.01, .95, .02, .96),
+    binom_sample_size(0.01, 0.95, 0.02, 0.96),
     list(successes = 2, N = 3)
   )
   expect_equal(
-    binom_sample_size(.05, .90, .90, .963),
+    binom_sample_size(0.05, 0.90, 0.90, 0.963),
     list(successes = 134, N = 142)
   )
-  expect_equal(binom_sample_size(.05, .90, 0, .5), list(successes = 1, N = 4))
-  expect_equal(binom_sample_size(.05, .90, .5, 1), list(successes = 5, N = 5))
-  expect_error(binom_sample_size(.01, .95, .02, .96, max_n = 2), "max_n")
+  expect_equal(
+    binom_sample_size(0.05, 0.90, 0, 0.5),
+    list(successes = 1, N = 4)
+  )
+  expect_equal(
+    binom_sample_size(0.05, 0.90, 0.5, 1),
+    list(successes = 5, N = 5)
+  )
+  expect_error(binom_sample_size(0.01, 0.95, 0.02, 0.96, max_n = 2), "max_n")
 })
 
 test_that("sample size and critical count agree with independent enumeration", {
   for (settings in list(
-    c(.05, .90, .70, .824),
-    c(.025, .80, .90, .945),
-    c(.10, .90, .38, .58)
+    c(0.05, 0.90, 0.70, 0.824),
+    c(0.025, 0.80, 0.90, 0.945),
+    c(0.10, 0.90, 0.38, 0.58)
   )) {
     alpha <- settings[1]
     power <- settings[2]
@@ -92,16 +98,16 @@ test_that("sample size and critical count agree with independent enumeration", {
 test_that("binomial inputs must be feasible probabilities and counts", {
   expect_error(binom_sample_size(alpha = 0), "alpha")
   expect_error(binom_sample_size(power = 1), "power")
-  expect_error(binom_sample_size(p0 = -.1), "p0")
+  expect_error(binom_sample_size(p0 = -0.1), "p0")
   expect_error(binom_sample_size(p1 = NA), "p1")
   expect_error(binom_sample_size(max_n = Inf), "max_n")
 })
 
 test_that("rounding at a binomial jump does not exclude equality", {
-  p <- seq(.01, .99, by = .01)
+  p <- seq(0.01, 0.99, by = 0.01)
   n <- vapply(
     p,
-    function(v) binom_sample_size(.05, v, .001, v, max_n = 1)$N,
+    function(v) binom_sample_size(0.05, v, 0.001, v, max_n = 1)$N,
     numeric(1)
   )
   expect_true(all(n == 1))

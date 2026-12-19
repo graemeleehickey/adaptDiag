@@ -1,30 +1,28 @@
 #' @title Minimum sample size for a one-sided exact binomial test
 #'
-#' @description Find the smallest sample size with the requested power for
-#'   testing whether a probability exceeds a performance goal.
+#' @description Calculate the minimum sample size and critical number of successes for a one-sided exact binomial test against a performance goal.
 #'
-#' @param alpha One-sided significance level in (0, 1).
-#' @param power Minimum power in (0, 1) under the alternative.
-#' @param p0 Probability under the null boundary.
-#' @param p1 Probability under the alternative, with \eqn{0 \le p_0 < p_1 \le 1}.
-#' @param max_n Largest sample size to consider. Increase this limit if the
-#'   target power cannot be reached within the search range.
+#' @param alpha One-sided significance level in \eqn{(0, 1)}.
+#' @param power Required power in \eqn{(0, 1)} under the alternative hypothesis.
+#' @param p0 Probability of success at the null boundary.
+#' @param p1 Probability of success under the alternative hypothesis, with \eqn{0 \le p_0 < p_1 \le 1}.
+#' @param max_n Largest sample size to consider.
 #'
-#' @details For \eqn{X \sim \mathrm{Binomial}(n, p)}, the hypotheses are
-#'   \eqn{H_0: p \le p_0} and \eqn{H_1: p > p_0}. At each sample size the test
-#'   rejects for \eqn{X \ge c}, where \eqn{c} is the smallest count with
-#'   \eqn{P_{p_0}(X \ge c) \le \alpha}. Power can decrease when the critical
-#'   count changes, so the search examines sample sizes in increasing order.
+#' @details For \eqn{X \sim \mathrm{Binomial}(n, p)}, we test \eqn{H_0: p \le p_0} against \eqn{H_1: p > p_0}. At each sample size, the rejection region is \eqn{X \ge c}, where \eqn{c} is the smallest integer satisfying \eqn{P_{p_0}(X \ge c) \le \alpha}. Power can decrease when the critical value increases. The search therefore considers successive sample sizes starting at 1.
 #'
-#' For sensitivity, the denominator is the number of reference positives.
-#' For specificity, it is the number of reference negatives. With random
-#' recruitment, dividing the required positive count by prevalence gives the
-#' expected recruitment to reach that count. To assess power for a fixed
-#' total, average conditional power over the distribution of the denominator.
+#' For sensitivity, the sample size is the number of reference-positive participants. For specificity, it is the number of reference-negative participants. Dividing the required number of reference positives by the prevalence gives the expected total enrolment if recruitment continues until that number is observed. For a fixed total enrolment, power depends on the distribution of the reference counts, as illustrated below.
 #'
-#' @return A list with \code{successes}, the minimum number of successes for
-#'   rejection, and \code{N}, the smallest sample size attaining at least the
-#'   requested power. An error is raised if no solution is found by \code{max_n}.
+#' @return A list with two components.
+#'
+#' * `successes` is the minimum number of successes required to reject the null hypothesis.
+#' * `N` is the smallest sample size attaining the required power.
+#'
+#' The function returns an error if no sample size up to `max_n` attains the required power.
+#'
+#' @seealso [multi_trial()] for simulating adaptive diagnostic trials.
+#'
+#' @importFrom stats pbinom qbinom
+#' @export
 #'
 #' @examples
 #' # Sensitivity requires 81 true positives among 104 reference positives.
@@ -40,9 +38,6 @@
 #' se <- pbinom(qbinom(0.95, pos, 0.70), pos, 0.824, lower.tail = FALSE)
 #' sp <- pbinom(qbinom(0.95, neg, 0.90), neg, 0.963, lower.tail = FALSE)
 #' sum(dbinom(pos, 520, 0.20) * se * sp)
-#'
-#' @importFrom stats qbinom pbinom
-#' @export
 binom_sample_size <- function(
   alpha = 0.05,
   power = 0.9,

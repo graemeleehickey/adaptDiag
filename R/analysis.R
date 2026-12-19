@@ -1,5 +1,5 @@
-# For each possible final denominator, find the first count meeting the
-# posterior criterion. A cutoff of n + 1 indicates that success is impossible.
+# Find the minimum count for success at each possible final denominator.
+# A cutoff of n + 1 means that success is impossible.
 required_correct <- function(n_max, goal, threshold, prior) {
   n <- seq.int(0, n_max)
   low <- rep(0, length(n))
@@ -20,8 +20,7 @@ required_correct <- function(n_max, goal, threshold, prior) {
   low
 }
 
-# The numbers of additional successes needed depend on the final split
-# between reference positives and negatives. Sum over that shared split.
+# Average over the same future reference counts for both endpoints.
 predict_exact <- function(
   remaining,
   tp,
@@ -37,8 +36,8 @@ predict_exact <- function(
   neg <- remaining - pos
   weight <- dbbinom(pos, remaining, prev[1], prev[2])
 
-  # Express each upper tail as the probability of at most the allowed
-  # number of errors. This avoids subtracting nearly equal probabilities.
+  # Calculate the upper tail as the probability of at most this many errors.
+  # This avoids subtracting nearly equal probabilities.
   allowed_sens <- tp + pos - cutoffs$sens[tp + fn + pos + 1]
   allowed_spec <- tn + neg - cutoffs$spec[tn + fp + neg + 1]
   se <- pbbinom(allowed_sens, pos, sens[2], sens[1])
