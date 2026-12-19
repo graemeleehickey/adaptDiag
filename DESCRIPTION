@@ -7,7 +7,7 @@ Authors@R: c(
            email = "graemeleehickey@gmail.com", 
            role = c("cre", "aut")),
     person("Yongqiang", "Zhang",
-           email = "yongqiang.zhang@bd.com", 
+           email = "9zhangyq@gmail.com",
            role = "aut"),
     person(given = "Becton, Dickinson and Company",
            role = "cph")
