@@ -2,7 +2,8 @@
 
 ## Simulation
 
-Simulate and analyse multiple adaptive diagnostic trials.
+Simulate diagnostic trials and summarise their operating
+characteristics.
 
 - [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
   : Simulate Bayesian adaptive diagnostic trials
@@ -11,7 +12,7 @@ Simulate and analyse multiple adaptive diagnostic trials.
 
 ## Sample size
 
-Calculate sample sizes for exact binomial tests.
+Calculate the sample size for a one-sided exact binomial test.
 
 - [`binom_sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/binom_sample_size.md)
   : Minimum sample size for a one-sided exact binomial test

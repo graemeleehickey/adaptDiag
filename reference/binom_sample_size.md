@@ -1,7 +1,7 @@
 # Minimum sample size for a one-sided exact binomial test
 
-Find the smallest sample size with the requested power for testing
-whether a probability exceeds a performance goal.
+Calculate the minimum sample size and critical number of successes for a
+one-sided exact binomial test against a performance goal.
 
 ## Usage
 
@@ -19,45 +19,58 @@ binom_sample_size(
 
 - alpha:
 
-  One-sided significance level in (0, 1).
+  One-sided significance level in \\(0, 1)\\.
 
 - power:
 
-  Minimum power in (0, 1) under the alternative.
+  Required power in \\(0, 1)\\ under the alternative hypothesis.
 
 - p0:
 
-  Probability under the null boundary.
+  Probability of success at the null boundary.
 
 - p1:
 
-  Probability under the alternative, with \\0 \le p_0 \< p_1 \le 1\\.
+  Probability of success under the alternative hypothesis, with \\0 \le
+  p_0 \< p_1 \le 1\\.
 
 - max_n:
 
-  Largest sample size to consider. Increase this limit if the target
-  power cannot be reached within the search range.
+  Largest sample size to consider.
 
 ## Value
 
-A list with `successes`, the minimum number of successes for rejection,
-and `N`, the smallest sample size attaining at least the requested
-power. An error is raised if no solution is found by `max_n`.
+A list with two components.
+
+- `successes` is the minimum number of successes required to reject the
+  null hypothesis.
+
+- `N` is the smallest sample size attaining the required power.
+
+The function returns an error if no sample size up to `max_n` attains
+the required power.
 
 ## Details
 
-For \\X \sim \mathrm{Binomial}(n, p)\\, the hypotheses are \\H_0: p \le
-p_0\\ and \\H_1: p \> p_0\\. At each sample size the test rejects for
-\\X \ge c\\, where \\c\\ is the smallest count with \\P\_{p_0}(X \ge c)
-\le \alpha\\. Power can decrease when the critical count changes, so the
-search examines sample sizes in increasing order.
+For \\X \sim \mathrm{Binomial}(n, p)\\, we test \\H_0: p \le p_0\\
+against \\H_1: p \> p_0\\. At each sample size, the rejection region is
+\\X \ge c\\, where \\c\\ is the smallest integer satisfying \\P\_{p_0}(X
+\ge c) \le \alpha\\. Power can decrease when the critical value
+increases. The search therefore considers successive sample sizes
+starting at 1.
 
-For sensitivity, the denominator is the number of reference positives.
-For specificity, it is the number of reference negatives. With random
-recruitment, dividing the required positive count by prevalence gives
-the expected recruitment to reach that count. To assess power for a
-fixed total, average conditional power over the distribution of the
-denominator.
+For sensitivity, the sample size is the number of reference-positive
+participants. For specificity, it is the number of reference-negative
+participants. Dividing the required number of reference positives by the
+prevalence gives the expected total enrolment if recruitment continues
+until that number is observed. For a fixed total enrolment, power
+depends on the distribution of the reference counts, as illustrated
+below.
+
+## See also
+
+[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
+for simulating adaptive diagnostic trials.
 
 ## Examples
 

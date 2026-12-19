@@ -1,25 +1,30 @@
 # adaptDiag ![adaptDiag hex logo](reference/figures/hex.png)
 
-`adaptDiag` simulates Bayesian adaptive trials of a diagnostic test
-against a reference standard. A trial can require sensitivity,
-specificity, or both to exceed prespecified performance goals. At each
-eligible look, the trial can succeed, stop for binding futility, or
-continue enrolment. The design builds on the Goldilocks approach of
-Broglio et al. (2014).
+`adaptDiag` implements Bayesian adaptive designs for diagnostic accuracy
+studies. The objective is to demonstrate that sensitivity, specificity,
+or both exceed prespecified performance goals. The designs are based on
+the Goldilocks approach of Broglio et al. (2014).
+
+At each interim analysis, the posterior probability of exceeding the
+performance goal determines whether the trial can stop for success. If
+the success criterion is not met, the trial can stop for futility on the
+basis of the predictive probability of success at the maximum sample
+size.
 
 ## Installation
 
-Install the released version from CRAN.
+The released version of `adaptDiag` is available from CRAN.
 
 ``` r
 
 install.packages("adaptDiag")
 ```
 
-The examples below use the development version, which adds exact
-prediction, minimum reference-negative counts, and Monte Carlo standard
-errors. Install it from
-[GitHub](https://github.com/graemeleehickey/adaptDiag).
+The example below uses the development version, available from
+[GitHub](https://github.com/graemeleehickey/adaptDiag). This version
+includes exact calculation of predictive probabilities, a minimum number
+of reference negatives for a decision, and Monte Carlo standard errors
+for the operating characteristics.
 
 ``` r
 
@@ -27,41 +32,68 @@ errors. Install it from
 remotes::install_github("graemeleehickey/adaptDiag", build_vignettes = TRUE)
 ```
 
-## Compare futility rules on the same trials
+## Comparing futility rules
 
-Suppose sensitivity and specificity must exceed 0.70 and 0.90,
-respectively. Both posterior probabilities must reach 0.985 at the same
-look. We simulate every planned look, including those after a potential
-stop. This small example illustrates the workflow. The thresholds have
-not been calibrated for this design.
+Suppose that sensitivity and specificity are co-primary endpoints, with
+performance goals of 0.70 and 0.90, respectively. Analyses are planned
+after 200, 300, and 400 participants. For the trial to succeed, the
+posterior probability of exceeding each goal must be at least 0.985 at
+the same analysis. These thresholds are illustrative and have not been
+calibrated for this design.
+
+We simulate 100 trials at a true sensitivity of 0.824, specificity of
+0.963, and prevalence of 20%.
+[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
+analyses the data at each planned look, irrespective of whether the
+trial would have stopped at an earlier analysis.
 
 ``` r
 
 library(adaptDiag)
 
 fit <- multi_trial(
-  sens_true = 0.824, spec_true = 0.963, prev_true = 0.20,
-  endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
-  succ_sens = 0.985, succ_spec = 0.985,
-  prior_sens = c(0.1, 0.1), prior_spec = c(0.1, 0.1),
-  prior_prev = c(0.1, 0.1), n_at_looks = c(200, 300, 400),
-  method = "exact", n_trials = 100, seed = 1234L
+  sens_true = 0.824,
+  spec_true = 0.963,
+  prev_true = 0.20,
+  endpoint = "both",
+  sens_pg = 0.70,
+  spec_pg = 0.90,
+  succ_sens = 0.985,
+  succ_spec = 0.985,
+  prior_sens = c(0.1, 0.1),
+  prior_spec = c(0.1, 0.1),
+  prior_prev = c(0.1, 0.1),
+  n_at_looks = c(200, 300, 400),
+  method = "exact",
+  n_trials = 100,
+  seed = 1234L
 )
 ```
 
-Require at least 30 reference positives and 50 reference negatives
-before a decision. Compare no futility stopping with a rule that stops
-when the predictive probability of meeting both criteria at maximum
-enrolment falls below 5%.
+We use
+[`summarise_trials()`](https://graemeleehickey.github.io/adaptDiag/reference/summarise_trials.md)
+to compare the same simulated trials with and without binding futility.
+Both designs require at least 30 reference positives and 50 reference
+negatives for a decision. With `fut = 0.05`, a trial that has not
+already succeeded stops for futility if the predictive probability of
+meeting both criteria at 400 participants is below 5%.
 
 ``` r
 
 without <- summarise_trials(
-  fit, min_pos = 30, min_neg = 50, fut = 0, print_table = FALSE
+  fit,
+  min_pos = 30,
+  min_neg = 50,
+  fut = 0,
+  print_table = FALSE
 )
 with_futility <- summarise_trials(
-  fit, min_pos = 30, min_neg = 50, fut = 0.05,
-  details = TRUE, print_table = FALSE
+  fit,
+  min_pos = 30,
+  min_neg = 50,
+  fut = 0.05,
+  details = TRUE,
+  print_table = FALSE
 )
 comparison <- rbind(no_futility = without, futility = with_futility$summary)
 comparison[, c("power", "power_mcse", "stop_futility", "n_avg", "n_avg_mcse")]
@@ -77,26 +109,31 @@ with_futility$decisions
 #>   stop for futility   8   3   0
 ```
 
-The default `method = "mc"` draws possible future results at each
-interim look. With `method = "exact"`, the package sums over the
-beta-binomial distributions. Both methods simulate the trials, so
-estimates of operating characteristics still have Monte Carlo
-uncertainty. Increase `n_trials` to improve precision.
+In this example, 11 of the 100 trials stop for futility. Mean enrolment
+falls from 300 to 281 participants. Estimated power is 75% under both
+rules, although 100 trials give limited precision.
 
-Reuse `fit` when changing `fut`, `min_pos`, or `min_neg`. Rerun
-[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
-when changing success thresholds, priors, performance goals, or planned
-looks. For a fixed design,
+With `method = "exact"`, the predictive probability is calculated by
+summing over the beta-binomial distributions. The default,
+`method = "mc"`, uses `n_mc` predictive draws per interim analysis. Both
+methods simulate the trial data, so the precision of the estimated
+operating characteristics still depends on `n_trials`.
+
+The same `fit` can be used to vary `fut`, `min_pos`, and `min_neg`.
+Changes to the success thresholds, priors, performance goals, or
+analysis schedule require a new call to
+[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md).
+For a fixed design,
 [`binom_sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/binom_sample_size.md)
 gives the required number of reference positives or negatives for a
-one-sided exact test.
+one-sided exact binomial test.
 
 ## Vignettes
 
-| Task | R command |
+| Vignette | R command |
 |:---|:---|
-| [Evaluate a design requiring both sensitivity and specificity](https://graemeleehickey.github.io/adaptDiag/articles/julian.html) | [`vignette("julian", package = "adaptDiag")`](https://graemeleehickey.github.io/adaptDiag/articles/julian.md) |
-| [Calibrate and independently assess a success threshold](https://graemeleehickey.github.io/adaptDiag/articles/type1-error.html) | [`vignette("type1-error", package = "adaptDiag")`](https://graemeleehickey.github.io/adaptDiag/articles/type1-error.md) |
+| [Evaluating sensitivity and specificity for the GeneSearch assay](https://graemeleehickey.github.io/adaptDiag/articles/julian.html) | [`vignette("julian", package = "adaptDiag")`](https://graemeleehickey.github.io/adaptDiag/articles/julian.md) |
+| [Calibrating a success threshold for sensitivity](https://graemeleehickey.github.io/adaptDiag/articles/type1-error.html) | [`vignette("type1-error", package = "adaptDiag")`](https://graemeleehickey.github.io/adaptDiag/articles/type1-error.md) |
 
 ## Reference
 
@@ -109,7 +146,8 @@ Biopharmaceutical Statistics*, **24**(3), 685–705.
 
 ## Simulation
 
-Simulate and analyse multiple adaptive diagnostic trials.
+Simulate diagnostic trials and summarise their operating
+characteristics.
 
 - [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
   : Simulate Bayesian adaptive diagnostic trials
@@ -118,7 +156,7 @@ Simulate and analyse multiple adaptive diagnostic trials.
 
 ## Sample size
 
-Calculate sample sizes for exact binomial tests.
+Calculate the sample size for a one-sided exact binomial test.
 
 - [`binom_sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/binom_sample_size.md)
   : Minimum sample size for a one-sided exact binomial test
