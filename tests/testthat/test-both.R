@@ -1,83 +1,101 @@
-test_that("both endpoint works", {
-  set.seed(4712)
-  data <- multi_trial(
-    sens_true = 0.9,
-    spec_true = 0.95,
-    prev_true = 0.1,
-    endpoint = "both",
-    sens_pg = 0.8,
-    spec_pg = 0.8,
-    prior_sens = c(1, 1),
-    prior_spec = c(1, 1),
-    prior_prev = c(1, 1),
-    succ_sens = 0.95,
-    succ_spec = 0.95,
-    n_at_looks = c(200, 400, 600, 800, 1000),
-    n_mc = 10000,
-    n_trials = 20,
-    ncores = 1L
+test_that("the first eligible decision determines the summary and its precision", {
+  fit <- multi_trial(
+    1,
+    1,
+    1,
+    n_at_looks = c(20, 40, 60),
+    n_trials = 4,
+    method = "exact",
+    seed = 123
   )
-
-  result <- summarise_trials(data, fut = 0.05)
-  expect_s3_class(result, "data.frame")
-  expect_equal(nrow(result), 1L)
-  expect_named(
-    result,
+  # Trial 1 wins at equality despite low prediction. Trial 2 stops for
+  # futility before a later win. Trial 3 continues at futility equality.
+  fit$sims$pp_sens <- c(.95, .8, .8, .8, .99, 1, .8, .8, .95, .8, .8, .8)
+  fit$sims$pp_spec <- .95
+  fit$sims$ppp_succ_both <- c(0, 0, NA, .04, .9, NA, .05, .05, NA, .1, .1, NA)
+  result <- summarise_trials(
+    fit,
+    fut = .05,
+    details = TRUE,
+    print_table = FALSE
+  )
+  expect_equal(
+    result$trials$decision,
+    c("early win", "stop for futility", "late win", "no stopping")
+  )
+  expect_equal(result$trials$n, c(20, 20, 60, 60))
+  expect_equal(unname(colSums(result$decisions)), c(2, 0, 2))
+  expect_equal(result$summary$power, .5)
+  expect_equal(result$summary$stop_futility, .25)
+  expect_equal(result$summary$n_avg, 40)
+  expect_equal(result$summary$power_mcse, sqrt(.25 / 3))
+  expect_equal(result$summary$stop_futility_mcse, .25)
+  expect_equal(result$summary$n_avg_mcse, sd(c(20, 20, 60, 60)) / 2)
+  expect_equal(result$summary$sens, mean(fit$sims$sens_hat[c(1, 4, 9, 12)]))
+  expect_equal(result$summary$spec, mean(fit$sims$spec_hat[c(1, 4, 9, 12)]))
+  expect_output(s <- summarise_trials(fit), "early win")
+  expect_equal(s$power, .75)
+  expect_s3_class(s, "data.frame")
+  expect_identical(
+    names(s)[1:6],
     c("power", "stop_futility", "n_avg", "sens", "spec", "mean_pos")
   )
 })
 
-test_that("summarise_trials min_pos triggers insufficient positive cases decision", {
-  set.seed(8821)
-  # Use high min_pos so most/all trials at early looks won't meet the threshold
-  data <- multi_trial(
-    sens_true = 0.9,
-    spec_true = 0.95,
-    prev_true = 0.05,
-    endpoint = "both",
-    sens_pg = 0.8,
-    spec_pg = 0.8,
-    prior_sens = c(1, 1),
-    prior_spec = c(1, 1),
-    prior_prev = c(1, 1),
-    succ_sens = 0.95,
-    succ_spec = 0.95,
+test_that("reference group minima apply to interim and final decisions", {
+  fit <- multi_trial(
+    1,
+    1,
+    0,
+    endpoint = "spec",
     n_at_looks = c(50, 100),
-    n_mc = 1000,
-    n_trials = 20,
-    ncores = 1L
+    n_trials = 2,
+    method = "exact",
+    seed = 321
   )
+  result <- function(pos, neg) {
+    summarise_trials(
+      fit,
+      min_pos = pos,
+      min_neg = neg,
+      details = TRUE,
+      print_table = FALSE
+    )
+  }
+  expect_equal(result(1, 0)$summary$power, 0)
+  expect_equal(result(0, 50)$summary$n_avg, 50)
+  expect_equal(result(0, 100)$summary$power, 1)
+  expect_equal(result(0, 100)$summary$n_avg, 100)
+  expect_match(result(0, 101)$trials$decision, "insufficient negative")
+  expect_match(
+    result(1, 101)$trials$decision,
+    "insufficient positive and negative"
+  )
+  expect_match(result(1, 0)$trials$decision, "insufficient positive")
 
-  # Set min_pos very high so trials are forced into the insufficient branch
-  result <- summarise_trials(data, fut = 0, min_pos = 500)
-  expect_s3_class(result, "data.frame")
-  decisions <- unique(attr(by(data$sims, data$sims$trial, \(x) x), "dimnames"))
-  # All trials should end with "no stopping - insufficient positive cases"
-  expect_equal(result$power, 0)
+  fit <- multi_trial(
+    1,
+    .2,
+    1,
+    endpoint = "spec",
+    prior_spec = c(100, 1),
+    n_at_looks = 20,
+    n_trials = 1,
+    seed = 99
+  )
+  expect_equal(result(1, 0)$summary$power, 1)
+  expect_equal(result(1, 1)$summary$power, 0)
 })
 
-test_that("spec endpoint futility stopping works", {
-  set.seed(3307)
-  # Use true spec close to PG and tight fut threshold to encourage futility stops
-  data <- multi_trial(
-    sens_true = 0.9,
-    spec_true = 0.81,
-    prev_true = 0.5,
-    endpoint = "spec",
-    sens_pg = NULL,
-    spec_pg = 0.9,
-    prior_sens = c(1, 1),
-    prior_spec = c(1, 1),
-    prior_prev = c(1, 1),
-    succ_sens = 0.95,
-    succ_spec = 0.95,
-    n_at_looks = c(100, 200, 300),
-    n_mc = 1000,
-    n_trials = 50,
-    ncores = 1L
-  )
-
-  result <- summarise_trials(data, fut = 0.99)
-  expect_s3_class(result, "data.frame")
-  expect_gte(result$stop_futility, 0)
+test_that("malformed results and invalid stopping arguments fail early", {
+  fit <- multi_trial(1, 1, .5, n_at_looks = 20, n_trials = 2, seed = 33)
+  expect_error(summarise_trials(NULL), "multi_trial")
+  expect_error(summarise_trials(fit, min_pos = 1.5), "min_pos")
+  expect_error(summarise_trials(fit, min_neg = -1), "min_neg")
+  expect_error(summarise_trials(fit, fut = 1.1), "fut")
+  expect_error(summarise_trials(fit, details = NA), "details")
+  expect_error(summarise_trials(fit, print_table = 0), "print_table")
+  fit$sims$tp[1] <- 0
+  fit$sims$tn[1] <- 0
+  expect_error(summarise_trials(fit), "ordered row")
 })

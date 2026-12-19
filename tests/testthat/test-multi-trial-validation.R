@@ -152,24 +152,99 @@ test_that("multi_trial is reproducible with a seed", {
   expect_equal(result1$sims, result2$sims)
 })
 
-test_that("multi_trial uses ncores default when missing", {
-  result <- multi_trial(
-    sens_true = 0.9,
-    spec_true = 0.95,
-    prev_true = 0.1,
-    endpoint = "both",
-    sens_pg = 0.8,
-    spec_pg = 0.8,
-    prior_sens = c(1, 1),
-    prior_spec = c(1, 1),
-    prior_prev = c(1, 1),
-    succ_sens = 0.95,
-    succ_spec = 0.95,
-    n_at_looks = c(500),
-    n_mc = 100,
-    n_trials = 2,
-    ncores = 1
+test_that("omitted arguments take their defaults, even for a single trial", {
+  fit <- multi_trial(
+    .9,
+    .95,
+    .2,
+    n_at_looks = c(10, 30, 50),
+    n_trials = 1,
+    seed = 42L
   )
-  expect_type(result, "list")
-  expect_named(result, c("sims", "call", "args"))
+  expect_named(fit, c("sims", "call", "args"))
+  expect_equal(fit$args$ncores, 1)
+  expect_equal(fit$args$prior_sens, c(.1, .1))
+  expect_equal(fit$args$sens_pg, .8)
+  expect_equal(fit$args$succ_spec, .95)
+  expect_equal(fit$args$method, "mc")
+  expect_equal(fit$sims$trial, rep(1L, 3))
+  expect_equal(with(fit$sims, tp + tn + fp + fn), fit$sims$n)
+  s <- summarise_trials(fit, print_table = FALSE)
+  expect_true(all(is.na(s[grep("_mcse$", names(s))])))
+})
+
+test_that("look schedules and input ranges are checked before simulation", {
+  for (looks in list(
+    NULL,
+    numeric(),
+    c(50, 20),
+    c(20, 20),
+    2.2,
+    0,
+    -3,
+    NA,
+    Inf,
+    "5",
+    matrix(1:2)
+  )) {
+    expect_error(multi_trial(.9, .95, .2, n_at_looks = looks), "n_at_looks")
+  }
+  expect_error(multi_trial(.9, .95, 1.2, n_at_looks = 1), "prev_true")
+  expect_error(multi_trial(.9, NA, .1, n_at_looks = 1), "spec_true")
+  expect_error(multi_trial(c(.8, .9), .95, .1, n_at_looks = 1), "sens_true")
+  expect_error(multi_trial(n_at_looks = 1), "True values")
+  fit <- function(...) multi_trial(.9, .95, .2, n_at_looks = c(2, 3), ...)
+  expect_error(fit(sens_pg = Inf), "sens_pg")
+  expect_error(fit(spec_pg = -.1), "spec_pg")
+  expect_error(fit(succ_sens = 1.01), "succ_sens")
+  expect_error(fit(succ_spec = c(.9, .95)), "succ_spec")
+  expect_error(fit(prior_sens = 1), "prior_sens")
+  expect_error(fit(prior_spec = c(1, 0)), "prior_spec")
+  expect_error(fit(prior_prev = c(1, NA)), "prior_prev")
+  expect_error(fit(n_mc = 0), "n_mc")
+  expect_error(fit(n_trials = 1.5), "n_trials")
+  expect_error(fit(ncores = NA), "ncores")
+  expect_error(fit(seed = 2.1), "seed")
+  expect_error(fit(method = "invalid"), "arg")
+  expect_silent(fit(method = "exact", n_mc = NULL, n_trials = 1))
+})
+
+test_that("seeded calls preserve the caller's RNG and unseeded calls advance it", {
+  set.seed(325)
+  before <- .Random.seed
+  fit <- function(seed) {
+    multi_trial(.9, .95, .2, n_at_looks = 50, n_trials = 2, seed = seed)
+  }
+  first <- fit(37L)
+  expect_identical(.Random.seed, before)
+  expect_identical(fit(37L)$sims, first$sims)
+  random <- fit(NULL)
+  expect_false(identical(.Random.seed, before))
+  set.seed(325)
+  expect_identical(fit(NULL)$sims, random$sims)
+})
+
+test_that("two workers reproduce serial trial streams for both methods", {
+  skip_on_cran()
+  # Workers must load the same installed package as the main R process.
+  skip_if_not(file.exists(system.file(
+    "Meta/package.rds",
+    package = "adaptDiag"
+  )))
+  for (method in c("mc", "exact")) {
+    run <- function(cores) {
+      multi_trial(
+        .8,
+        .9,
+        .2,
+        n_at_looks = c(10, 20),
+        n_mc = 100,
+        n_trials = 4,
+        seed = 84L,
+        ncores = cores,
+        method = method
+      )
+    }
+    expect_identical(run(2)$sims, run(1)$sims)
+  }
 })

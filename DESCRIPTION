@@ -1,20 +1,22 @@
 Package: adaptDiag
 Type: Package
 Title: Bayesian Adaptive Designs for Diagnostic Trials
-Version: 0.1.1
+Version: 0.1.1.9000
 Authors@R: c(
     person("Graeme L.", "Hickey",
-           email = "graemeleehickey@gmail.com", 
-           role = c("cre", "aut")),
+           email = "graemeleehickey@gmail.com",
+           role = c("cre", "aut"),
+           comment = c(ORCID = "0000-0002-4989-0054")),
     person("Yongqiang", "Zhang",
            email = "9zhangyq@gmail.com",
            role = "aut"),
     person(given = "Becton, Dickinson and Company",
            role = "cph")
     )
-Description: Simulate clinical trials for diagnostic test devices and evaluate 
-    the operating characteristics under an adaptive design with futility
-    assessment determined via the posterior predictive probabilities.
+Description: Simulate adaptive diagnostic trials and estimate power, type I
+    error, stopping probabilities, and mean sample size. Posterior probabilities
+    determine success for sensitivity, specificity, or both. Binding futility
+    uses exact or Monte Carlo beta-binomial predictions of final success.
 License: GPL-3
 Encoding: UTF-8
 URL: https://graemeleehickey.github.io/adaptDiag/,
@@ -24,19 +26,16 @@ BugReports: https://github.com/graemeleehickey/adaptDiag/issues
 Depends:
     R (>= 3.6.0)
 Imports:
-    doParallel,
-    doRNG,
     extraDistr,
-    foreach,
     parallel,
+    rngtools (>= 1.5.0),
     stats
 Language: en-US
 RoxygenNote: 7.3.3
-Suggests: 
+Suggests:
     rmarkdown,
     knitr,
     testthat (>= 3.0.0),
-    VGAM,
     covr
 Config/testthat/edition: 3
 VignetteBuilder: knitr

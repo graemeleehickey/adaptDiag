@@ -43,3 +43,66 @@ test_that("binom_sample_size increases N with smaller effect size", {
   )
   expect_lt(large_effect$N, small_effect$N)
 })
+
+test_that("exact search includes equality and extends beyond a normal approximation", {
+  expect_equal(
+    binom_sample_size(.05, .90, .04, .90),
+    list(successes = 1, N = 1)
+  )
+  expect_equal(
+    binom_sample_size(.05, .90, .05, .90),
+    list(successes = 1, N = 1)
+  )
+  expect_equal(
+    binom_sample_size(.01, .95, .02, .96),
+    list(successes = 2, N = 3)
+  )
+  expect_equal(
+    binom_sample_size(.05, .90, .90, .963),
+    list(successes = 134, N = 142)
+  )
+  expect_equal(binom_sample_size(.05, .90, 0, .5), list(successes = 1, N = 4))
+  expect_equal(binom_sample_size(.05, .90, .5, 1), list(successes = 5, N = 5))
+  expect_error(binom_sample_size(.01, .95, .02, .96, max_n = 2), "max_n")
+})
+
+test_that("sample size and critical count agree with independent enumeration", {
+  for (settings in list(
+    c(.05, .90, .70, .824),
+    c(.025, .80, .90, .945),
+    c(.10, .90, .38, .58)
+  )) {
+    alpha <- settings[1]
+    power <- settings[2]
+    p0 <- settings[3]
+    p1 <- settings[4]
+    ans <- binom_sample_size(alpha, power, p0, p1)
+    for (n in seq_len(ans$N)) {
+      null <- cumsum(dbinom(n:0, n, p0))
+      rejected <- which(null <= alpha)
+      test_power <- sum(dbinom((n:0)[rejected], n, p1))
+      if (test_power >= power) break
+    }
+    expect_equal(ans$N, n)
+    expect_equal(ans$successes, min((n:0)[rejected]))
+    expect_gte(test_power, power)
+  }
+})
+
+test_that("binomial inputs must be feasible probabilities and counts", {
+  expect_error(binom_sample_size(alpha = 0), "alpha")
+  expect_error(binom_sample_size(power = 1), "power")
+  expect_error(binom_sample_size(p0 = -.1), "p0")
+  expect_error(binom_sample_size(p1 = NA), "p1")
+  expect_error(binom_sample_size(max_n = Inf), "max_n")
+})
+
+test_that("rounding at a binomial jump does not exclude equality", {
+  p <- seq(.01, .99, by = .01)
+  n <- vapply(
+    p,
+    function(v) binom_sample_size(.05, v, .001, v, max_n = 1)$N,
+    numeric(1)
+  )
+  expect_true(all(n == 1))
+})

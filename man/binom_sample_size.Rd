@@ -2,63 +2,63 @@
 % Please edit documentation in R/binom_test_power.R
 \name{binom_sample_size}
 \alias{binom_sample_size}
-\title{Calculate the minimum number of samples required for a one-sided
-  exact binomial test}
+\title{Minimum sample size for a one-sided exact binomial test}
 \usage{
-binom_sample_size(alpha = 0.05, power = 0.9, p0 = 0.9, p1 = 0.95)
+binom_sample_size(
+  alpha = 0.05,
+  power = 0.9,
+  p0 = 0.9,
+  p1 = 0.95,
+  max_n = 1000000L
+)
 }
 \arguments{
-\item{alpha}{scalar. The desired false positive rate (probability of
-incorrectly rejecting the null). Must be be between 0 and 1. Default value
-is \code{alpha = 0.05}.}
+\item{alpha}{One-sided significance level in (0, 1).}
 
-\item{power}{scalar. The minimum probability of correctly rejecting the
-null when the alternate is true.}
+\item{power}{Minimum power in (0, 1) under the alternative.}
 
-\item{p0}{scalar. The expected proportion of successes under the null.}
+\item{p0}{Probability under the null boundary.}
 
-\item{p1}{scalar. The proportion of successes under the alternate
-hypothesis.}
+\item{p1}{Probability under the alternative, with \eqn{0 \le p_0 < p_1 \le 1}.}
+
+\item{max_n}{Largest sample size to consider. Increase this limit if the
+target power cannot be reached within the search range.}
 }
 \value{
-A list containing the required sample size and the number of
-  successful trials required.
+A list with \code{successes}, the minimum number of successes for
+  rejection, and \code{N}, the smallest sample size attaining at least the
+  requested power. An error is raised if no solution is found by \code{max_n}.
 }
 \description{
-Calculate the minimum number of samples required for a
-  one-sided exact binomial test to distinguish between two success
-  probabilities with specified alpha and power.
+Find the smallest sample size with the requested power for
+  testing whether a probability exceeds a performance goal.
 }
 \details{
-This is a one-sided function, such that \eqn{p_0 < p_1}. It
-  determines the minimum sample size to evaluate the hypothesis test:
+For \eqn{X \sim \mathrm{Binomial}(n, p)}, the hypotheses are
+  \eqn{H_0: p \le p_0} and \eqn{H_1: p > p_0}. At each sample size the test
+  rejects for \eqn{X \ge c}, where \eqn{c} is the smallest count with
+  \eqn{P_{p_0}(X \ge c) \le \alpha}. Power can decrease when the critical
+  count changes, so the search examines sample sizes in increasing order.
 
-\deqn{H_0: \, p_1 \le p_0, \, vs.}
-\deqn{H_1: \, p_1 > p_0}
+For sensitivity, the denominator is the number of reference positives.
+For specificity, it is the number of reference negatives. With random
+recruitment, dividing the required positive count by prevalence gives the
+expected recruitment to reach that count. To assess power for a fixed
+total, average conditional power over the distribution of the denominator.
 }
 \examples{
-
-# The minimum number of reference positive cases required to demonstrate
-# the true sensitivity is >0.7, assuming that the true value is 0.824, with
-# 90\% power is
-
+# Sensitivity requires 81 true positives among 104 reference positives.
 binom_sample_size(alpha = 0.05, power = 0.9, p0 = 0.7, p1 = 0.824)
 
-# With a sample size of n = 104, if the true prevalence is 0.2, we would
-# require a sample size of at least n = 520 randomly sampled subjects to
-# have adequate power to demonstrate the sensitivity of the new test.
-
-# The minimum number of reference negative cases required to demonstrate
-# the true specificity is >0.9, assuming that the true value is 0.963, with
-# 90\% power is
-
+# Specificity requires 134 true negatives among 142 reference negatives.
 binom_sample_size(alpha = 0.05, power = 0.9, p0 = 0.9, p1 = 0.963)
 
-# The proposed total sample size of n = 520 would be sufficient to
-# demonstrate both endpoint goals are met.
+# Joint power for a fixed total of 520 and prevalence of 0.20.
+# The two tests are independent conditional on the reference counts.
+pos <- 0:520
+neg <- 520 - pos
+se <- pbinom(qbinom(0.95, pos, 0.70), pos, 0.824, lower.tail = FALSE)
+sp <- pbinom(qbinom(0.95, neg, 0.90), neg, 0.963, lower.tail = FALSE)
+sum(dbinom(pos, 520, 0.20) * se * sp)
 
-}
-\references{
-Chow S-C, Shao J, Wang H, Lokhnygina Y. (2017) \emph{Sample Size
-Calculations in Clinical Research}, Boca Raton, FL: CRC Press.
 }

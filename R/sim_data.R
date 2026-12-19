@@ -1,31 +1,13 @@
-#' @title Simulate a complete dataset
-#'
-#' @description Simulate a single dataset for a diagnostic test under the
-#'   assumption of a gold standard reference and potentially adaptive
-#'   group-sequential design.
-#'
-#' @param n integer. Maximum sample size for the trial.
-#' @inheritParams multi_trial
-#'
-#' @importFrom stats rbinom
-#'
-#' @return Simulated data frame with columns for:
-#'
-#' - Subject ID
-#' - Reference test outcome (\code{1 =} positive, \code{0 =} negative)
-#' - Diagnostic test outcome (\code{1 =} positive, \code{0 =} negative)
-#' - Stage of the adaptive analysis (integer)
-#'
-#' @noRd
-simulate_data <- function(n, n_at_looks, sens_true, spec_true, prev_true) {
-  id <- seq_len(n)
-  stage <- vector(length = n)
-  for (i in length(n_at_looks):1) {
-    stage[id <= n_at_looks[i]] <- i
-  }
-  ref_pos <- rbinom(n, 1, prev_true)
-  test_pos <- rbinom(n, 1, ifelse(ref_pos == 1, sens_true, 1 - spec_true))
-  dat <- data.frame(id, ref_pos, test_pos, stage)
-
-  return(dat)
+# Generate both test results before computing cumulative counts. This keeps
+# the same random draws for a given trial across predictive methods.
+simulate_data <- function(n_at_looks, sens_true, spec_true, prev_true) {
+  n <- max(n_at_looks)
+  positive <- rbinom(n, 1, prev_true)
+  test <- rbinom(n, 1, ifelse(positive == 1, sens_true, 1 - spec_true))
+  list(
+    tp = cumsum(positive == 1 & test == 1)[n_at_looks],
+    tn = cumsum(positive == 0 & test == 0)[n_at_looks],
+    fp = cumsum(positive == 0 & test == 1)[n_at_looks],
+    fn = cumsum(positive == 1 & test == 0)[n_at_looks]
+  )
 }

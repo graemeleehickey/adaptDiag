@@ -3,18 +3,21 @@ url: https://graemeleehickey.github.io/adaptDiag/
 template:
   bootstrap: 5
   light-switch: true
+  theme: github-light
+  theme-dark: github-dark
+  math-rendering: katex
 
 home:
   title: Bayesian Adaptive Designs for Diagnostic Trials
   description: >
-    Simulate clinical trials for diagnostic test devices and evaluate operating
-    characteristics under an adaptive design with futility assessment determined
-    via posterior predictive probabilities.
+    Design adaptive trials for sensitivity, specificity, or both. Compare
+    stopping rules using exact or Monte Carlo prediction and assess type I
+    error, power, and mean enrolment.
 
 navbar:
   structure:
     left:  [intro, reference, articles, news]
-    right: [search, github]
+    right: [search, github, lightswitch]
   components:
     github:
       icon: fab fa-github fa-lg

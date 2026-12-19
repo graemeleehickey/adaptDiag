@@ -2,69 +2,55 @@
 % Please edit documentation in R/summarise_trials.R
 \name{summarise_trials}
 \alias{summarise_trials}
-\title{Summarise results of multiple simulated trials to give the operating
-  characteristics}
+\title{Summarise operating characteristics and stopping decisions}
 \usage{
-summarise_trials(data, min_pos = 1, fut = 0)
+summarise_trials(
+  data,
+  min_pos = 1,
+  fut = 0,
+  min_neg = 0,
+  details = FALSE,
+  print_table = TRUE
+)
 }
 \arguments{
-\item{data}{list. Output from the \code{\link{multi_trial}} function.}
+\item{data}{Result of \code{\link{multi_trial}}.}
 
-\item{min_pos}{integer. The minimum number of reference positive cases before
-stopping is allowed. Default is \code{min_pos = 1}.}
+\item{min_pos, min_neg}{Minimum numbers of reference positives and negatives required for any decision, including final success. Both are non-negative integers. Defaults of 1 and 0 retain the original rule for all endpoints. For specificity alone, consider \code{min_pos = 0} and a positive \code{min_neg}.}
 
-\item{fut}{scalar. A probability threshold at which the posterior predictive
-probability of eventual success is compared to. If the probability is less
-than \code{fut}, the trial stops for binding futility. Default is \code{fut
-= 0}, which corresponds to no stopping for futility.}
+\item{fut}{Probability in [0, 1]. At an eligible interim look without success, stop for binding futility if the predictive probability of meeting the selected endpoint criteria at maximum enrolment is strictly below this value. Zero disables futility.}
+
+\item{details}{If \code{TRUE}, also return the stopping table and the decision for each trial.}
+
+\item{print_table}{If \code{TRUE}, print counts by decision and sample size.}
 }
 \value{
-A data frame of row length 1, with the following columns:
-
-\itemize{
-    \item{\code{power}:} Power is defined as the proportion of trials that
-    result in success, irrespective of whether it is an early stop for
-    success or not. Trials that stop for futility, but which subsequently go
-    on to be successful, are not considered as a success. In other words, the
-    futility decision is binding, and in practice, if a trial triggered a
-    futility rule, the sponsor would not see the eventual outcome if the
-    trial were to continue enrolling. When the performance goals are set
-    equal to the respective true values, the power returned is the type I
-    error.
-    \item{\code{stop_futility}:} The proportion of trials that stopped early
-    for expected futility.
-    \item{\code{n_avg}:} The average sample size for trials at the stage they
-    stopped.
-    \item{\code{sens}:} The average sensitivity for trials at the stage they
-    stopped.
-    \item{\code{spec}:} The average specificity for trials at the stage they
-    stopped.
-    \item{\code{mean_pos}:} The average number of reference positive cases
-    for trials at the stage they stopped.
+By default a one-row data frame containing the following estimates.
+\describe{
+  \item{\code{power}}{Proportion of trials achieving early or final success.}
+  \item{\code{stop_futility}}{Proportion stopping for binding futility.}
+  \item{\code{n_avg}}{Mean sample size at stopping.}
+  \item{\code{sens}, \code{spec}}{Means of the trial-specific posterior medians at stopping.}
+  \item{\code{mean_pos}}{Mean number of reference positives at stopping.}
+  \item{\code{power_mcse}, \code{stop_futility_mcse}, \code{n_avg_mcse}}{Monte Carlo standard errors based on the sample standard deviation across trials divided by the square root of the number of trials. These are \code{NA} for one trial. A zero estimate for a rare outcome does not establish that it is impossible.}
 }
+With \code{details = TRUE}, the result is a list with \code{summary} (the same data frame), \code{decisions} (counts by decision and planned sample size), and \code{trials} (one row per trial at stopping, including the decision).
 }
 \description{
-Summarise results of multiple simulated trials to give the operating
-  characteristics
+Apply binding futility and success rules to simulations from \code{\link{multi_trial}}. Reuse the same trials to compare minimum case counts and futility thresholds.
+}
+\details{
+At the first eligible look meeting all selected posterior thresholds, the trial succeeds. Success takes precedence over futility. A trial stopped for futility is unsuccessful even if the simulated final results would have met the success criteria. Trials still below either minimum at the final look are unsuccessful.
+
+For a sensitivity-only or specificity-only design the probability of success under the corresponding null measures type I error for that scenario. If both criteria must be met, the null holds whenever either test property is at or below its goal. Examine partial nulls, including cases where the other property is well above its goal.
 }
 \examples{
-data <- multi_trial(
-    sens_true = 0.9,
-    spec_true = 0.95,
-    prev_true = 0.1,
-    endpoint = "both",
-    sens_pg = 0.8,
-    spec_pg = 0.8,
-    prior_sens = c(1, 1),
-    prior_spec = c(1, 1),
-    prior_prev = c(1, 1),
-    succ_sens = 0.95,
-    succ_spec = 0.95,
-    n_at_looks = c(200, 400, 600, 800, 1000),
-    n_mc = 10000,
-    n_trials = 20,
-    ncores = 1
-    )
-
-summarise_trials(data, fut = 0.05, min_pos = 10)
+fit <- multi_trial(
+  sens_true = 0.90, spec_true = 0.95, prev_true = 0.20,
+  n_at_looks = c(100, 200), n_trials = 20, method = "exact", seed = 123
+)
+result <- summarise_trials(fit, min_pos = 10, min_neg = 10, fut = 0.05,
+                           details = TRUE, print_table = FALSE)
+result$summary
+result$decisions
 }

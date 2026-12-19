@@ -1,90 +1,86 @@
-#' @title Calculate the minimum number of samples required for a one-sided
-#'   exact binomial test
+#' @title Minimum sample size for a one-sided exact binomial test
 #'
-#' @description Calculate the minimum number of samples required for a
-#'   one-sided exact binomial test to distinguish between two success
-#'   probabilities with specified alpha and power.
+#' @description Find the smallest sample size with the requested power for
+#'   testing whether a probability exceeds a performance goal.
 #'
-#' @param alpha scalar. The desired false positive rate (probability of
-#'   incorrectly rejecting the null). Must be be between 0 and 1. Default value
-#'   is \code{alpha = 0.05}.
-#' @param power scalar. The minimum probability of correctly rejecting the
-#'   null when the alternate is true.
-#' @param p0 scalar. The expected proportion of successes under the null.
-#' @param p1 scalar. The proportion of successes under the alternate
-#'   hypothesis.
+#' @param alpha One-sided significance level in (0, 1).
+#' @param power Minimum power in (0, 1) under the alternative.
+#' @param p0 Probability under the null boundary.
+#' @param p1 Probability under the alternative, with \eqn{0 \le p_0 < p_1 \le 1}.
+#' @param max_n Largest sample size to consider. Increase this limit if the
+#'   target power cannot be reached within the search range.
 #'
-#' @details This is a one-sided function, such that \eqn{p_0 < p_1}. It
-#'   determines the minimum sample size to evaluate the hypothesis test:
+#' @details For \eqn{X \sim \mathrm{Binomial}(n, p)}, the hypotheses are
+#'   \eqn{H_0: p \le p_0} and \eqn{H_1: p > p_0}. At each sample size the test
+#'   rejects for \eqn{X \ge c}, where \eqn{c} is the smallest count with
+#'   \eqn{P_{p_0}(X \ge c) \le \alpha}. Power can decrease when the critical
+#'   count changes, so the search examines sample sizes in increasing order.
 #'
-#' \deqn{H_0: \, p_1 \le p_0, \, vs.}
-#' \deqn{H_1: \, p_1 > p_0}
+#' For sensitivity, the denominator is the number of reference positives.
+#' For specificity, it is the number of reference negatives. With random
+#' recruitment, dividing the required positive count by prevalence gives the
+#' expected recruitment to reach that count. To assess power for a fixed
+#' total, average conditional power over the distribution of the denominator.
 #'
-#' @return A list containing the required sample size and the number of
-#'   successful trials required.
-#'
-#' @references
-#' Chow S-C, Shao J, Wang H, Lokhnygina Y. (2017) \emph{Sample Size
-#' Calculations in Clinical Research}, Boca Raton, FL: CRC Press.
+#' @return A list with \code{successes}, the minimum number of successes for
+#'   rejection, and \code{N}, the smallest sample size attaining at least the
+#'   requested power. An error is raised if no solution is found by \code{max_n}.
 #'
 #' @examples
-#'
-#' # The minimum number of reference positive cases required to demonstrate
-#' # the true sensitivity is >0.7, assuming that the true value is 0.824, with
-#' # 90% power is
-#'
+#' # Sensitivity requires 81 true positives among 104 reference positives.
 #' binom_sample_size(alpha = 0.05, power = 0.9, p0 = 0.7, p1 = 0.824)
 #'
-#' # With a sample size of n = 104, if the true prevalence is 0.2, we would
-#' # require a sample size of at least n = 520 randomly sampled subjects to
-#' # have adequate power to demonstrate the sensitivity of the new test.
-#'
-#' # The minimum number of reference negative cases required to demonstrate
-#' # the true specificity is >0.9, assuming that the true value is 0.963, with
-#' # 90% power is
-#'
+#' # Specificity requires 134 true negatives among 142 reference negatives.
 #' binom_sample_size(alpha = 0.05, power = 0.9, p0 = 0.9, p1 = 0.963)
 #'
-#' # The proposed total sample size of n = 520 would be sufficient to
-#' # demonstrate both endpoint goals are met.
+#' # Joint power for a fixed total of 520 and prevalence of 0.20.
+#' # The two tests are independent conditional on the reference counts.
+#' pos <- 0:520
+#' neg <- 520 - pos
+#' se <- pbinom(qbinom(0.95, pos, 0.70), pos, 0.824, lower.tail = FALSE)
+#' sp <- pbinom(qbinom(0.95, neg, 0.90), neg, 0.963, lower.tail = FALSE)
+#' sum(dbinom(pos, 520, 0.20) * se * sp)
 #'
-#' @importFrom stats qnorm qbinom pbinom
-#'
+#' @importFrom stats qbinom pbinom
 #' @export
 binom_sample_size <- function(
   alpha = 0.05,
   power = 0.9,
   p0 = 0.9,
-  p1 = 0.95
+  p1 = 0.95,
+  max_n = 1000000L
 ) {
+  check_probability(alpha, "alpha", open = TRUE)
+  check_probability(power, "power", open = TRUE)
+  check_probability(p0, "p0")
+  check_probability(p1, "p1")
+  check_count(max_n, "max_n")
   if (p0 >= p1) {
     stop("p0 must be less than p1")
   }
 
-  # Initial estimate: normal approximation
-  # Chow et al. (2017), page 85
-  N_approx <- (qnorm(1 - alpha) *
-    sqrt(p0 * (1 - p0)) +
-    qnorm(power) * sqrt(p1 * (1 - p1)))^2 /
-    (p1 - p0)^2
+  # Use short blocks for small designs and bound memory for large searches.
+  first <- 1
+  block <- 256
+  # Allow for rounding at exact equality, relative to the smaller tail.
+  tolerance <- 8 * .Machine$double.eps
+  max_size <- alpha + tolerance * min(alpha, 1 - alpha)
+  min_power <- power - tolerance * min(power, 1 - power)
+  while (first <= max_n) {
+    last <- min(first + block - 1, max_n)
+    n <- seq.int(first, last)
+    cutoff <- qbinom(alpha, n, p0, lower.tail = FALSE)
+    # Check the size directly because qbinom allows rounding near a jump.
+    size <- pbinom(cutoff, n, p0, lower.tail = FALSE)
+    cutoff <- cutoff + (size > max_size)
+    achieved <- pbinom(cutoff, n, p1, lower.tail = FALSE)
+    i <- match(TRUE, achieved >= min_power)
+    if (!is.na(i)) {
+      return(list(successes = cutoff[i] + 1, N = n[i]))
+    }
+    first <- last + 1
+    block <- min(block * 2, 16384)
+  }
 
-  # Search range
-  N_start <- floor(0.5 * N_approx)
-  N_stop <- ceiling(4 * N_approx)
-  N <- N_start:N_stop
-
-  # Required number of events at each sample size under null
-  # hypothesis (critical value)
-  crit.val <- qbinom(p = 1 - alpha, size = N, prob = p0)
-
-  # Calculate beta (type II error) for each N under alternate
-  # hypothesis; 1 - beta is the power
-  Power <- 1 - pbinom(crit.val, N, p1)
-
-  # Find the smallest sample size yielding at least the required power
-  samp.size <- min(which(Power > power))
-
-  # Get the required number of events to reject the null
-  # given the sample size required
-  return(list(successes = crit.val[samp.size] + 1, N = N[samp.size]))
+  stop("Target power was not reached by max_n = ", max_n, ". Increase max_n.")
 }
