@@ -5,14 +5,15 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Bayesian Adaptive Designs for Diagnostic Trials • adaptDiag</title>
-<script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="katex-auto.js"></script><script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Bayesian Adaptive Designs for Diagnostic Trials">
-<meta name="description" content="Simulate clinical trials for diagnostic test devices and evaluate operating characteristics under an adaptive design with futility assessment determined via posterior predictive probabilities.
+<meta name="description" content="Design adaptive trials for sensitivity, specificity, or both. Compare stopping rules using exact or Monte Carlo prediction and assess type I error, power, and mean enrolment.
 ">
-<meta property="og:description" content="Simulate clinical trials for diagnostic test devices and evaluate operating characteristics under an adaptive design with futility assessment determined via posterior predictive probabilities.
+<meta property="og:description" content="Design adaptive trials for sensitivity, specificity, or both. Compare stopping rules using exact or Monte Carlo prediction and assess type I error, power, and mean enrolment.
 ">
 </head>
 <body>
@@ -23,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="index.html">adaptDiag</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,8 +37,8 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/julian.html">Example: GeneSearch Breast Lymph Node Assay</a></li>
-    <li><a class="dropdown-item" href="articles/type1-error.html">Type I error control</a></li>
+<li><a class="dropdown-item" href="articles/julian.html">Evaluating sensitivity and specificity for the GeneSearch assay</a></li>
+    <li><a class="dropdown-item" href="articles/type1-error.html">Calibrating a success threshold for sensitivity</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -56,6 +57,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/graemeleehickey/adaptDiag" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -68,19 +77,85 @@
 </h1></div>
 <!-- badges: start -->
 
-<p>The goal of <code>adaptDiag</code> is to simplify the process of designing adaptive trials for diagnostic test studies. With accumulating data in a clinical trial of a new diagnostic test compared to a gold-standard reference, decisions can be made at interim analyses to either stop the trial for early success, stop the trial for expected futility, or continue to the next sample size look. Designs can be focused around test sensitivity, specificity, or both. The package is heavily influenced by the seminal article by Broglio et al. (2014).</p>
-<div class="section level2">
-<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
-</h2>
-<p>Broglio KR, Connor JT, Berry SM. Not too big, not too small: a Goldilocks approach to sample size selection. <em>Journal of Biopharmaceutical Statistics</em>, 2014; <strong>24(3)</strong>: 685–705.</p>
-</div>
+<p><code>adaptDiag</code> simulates Bayesian adaptive trials of a diagnostic test against a reference standard. A trial can require sensitivity, specificity, or both to exceed prespecified performance goals. At each eligible look, the trial can succeed, stop for binding futility, or continue enrolment. The design builds on the Goldilocks approach of Broglio et al. (2014).</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>You can install the development version of <code>adaptDiag</code> <a href="https://github.com/" class="external-link">GitHub</a> with:</p>
+<p>Install the released version from CRAN.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("devtools")</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"graemeleehickey/adaptDiag"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"adaptDiag"</span><span class="op">)</span></span></code></pre></div>
+<p>The examples below use the development version, which adds exact prediction, minimum reference-negative counts, and Monte Carlo standard errors. Install it from <a href="https://github.com/graemeleehickey/adaptDiag" class="external-link">GitHub</a>.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"graemeleehickey/adaptDiag"</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="compare-futility-rules-on-the-same-trials">Compare futility rules on the same trials<a class="anchor" aria-label="anchor" href="#compare-futility-rules-on-the-same-trials"></a>
+</h2>
+<p>Suppose sensitivity and specificity must exceed 0.70 and 0.90, respectively. Both posterior probabilities must reach 0.985 at the same look. We simulate every planned look, including those after a potential stop. This small example illustrates the workflow. The thresholds have not been calibrated for this design.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://graemeleehickey.github.io/adaptDiag/">adaptDiag</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/multi_trial.html">multi_trial</a></span><span class="op">(</span></span>
+<span>  sens_true <span class="op">=</span> <span class="fl">0.824</span>, spec_true <span class="op">=</span> <span class="fl">0.963</span>, prev_true <span class="op">=</span> <span class="fl">0.20</span>,</span>
+<span>  endpoint <span class="op">=</span> <span class="st">"both"</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
+<span>  succ_sens <span class="op">=</span> <span class="fl">0.985</span>, succ_spec <span class="op">=</span> <span class="fl">0.985</span>,</span>
+<span>  prior_sens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>, prior_spec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
+<span>  prior_prev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>, n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">300</span>, <span class="fl">400</span><span class="op">)</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"exact"</span>, n_trials <span class="op">=</span> <span class="fl">100</span>, seed <span class="op">=</span> <span class="fl">1234L</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>Require at least 30 reference positives and 50 reference negatives before a decision. Compare no futility stopping with a rule that stops when the predictive probability of meeting both criteria at maximum enrolment falls below 5%.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">without</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/summarise_trials.html">summarise_trials</a></span><span class="op">(</span></span>
+<span>  <span class="va">fit</span>, min_pos <span class="op">=</span> <span class="fl">30</span>, min_neg <span class="op">=</span> <span class="fl">50</span>, fut <span class="op">=</span> <span class="fl">0</span>, print_table <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">with_futility</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/summarise_trials.html">summarise_trials</a></span><span class="op">(</span></span>
+<span>  <span class="va">fit</span>, min_pos <span class="op">=</span> <span class="fl">30</span>, min_neg <span class="op">=</span> <span class="fl">50</span>, fut <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>  details <span class="op">=</span> <span class="cn">TRUE</span>, print_table <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">comparison</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>no_futility <span class="op">=</span> <span class="va">without</span>, futility <span class="op">=</span> <span class="va">with_futility</span><span class="op">$</span><span class="va">summary</span><span class="op">)</span></span>
+<span><span class="va">comparison</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"power"</span>, <span class="st">"power_mcse"</span>, <span class="st">"stop_futility"</span>, <span class="st">"n_avg"</span>, <span class="st">"n_avg_mcse"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;             power power_mcse stop_futility n_avg n_avg_mcse</span></span>
+<span><span class="co">#&gt; no_futility  0.75 0.04351941          0.00   300   8.876254</span></span>
+<span><span class="co">#&gt; futility     0.75 0.04351941          0.11   281   8.491826</span></span>
+<span><span class="va">with_futility</span><span class="op">$</span><span class="va">decisions</span></span>
+<span><span class="co">#&gt;                    n</span></span>
+<span><span class="co">#&gt; decision            200 300 400</span></span>
+<span><span class="co">#&gt;   early win          39  22   0</span></span>
+<span><span class="co">#&gt;   late win            0   0  14</span></span>
+<span><span class="co">#&gt;   no stopping         0   0  14</span></span>
+<span><span class="co">#&gt;   stop for futility   8   3   0</span></span></code></pre></div>
+<p>The default <code>method = "mc"</code> draws possible future results at each interim look. With <code>method = "exact"</code>, the package sums over the beta-binomial distributions. Both methods simulate the trials, so estimates of operating characteristics still have Monte Carlo uncertainty. Increase <code>n_trials</code> to improve precision.</p>
+<p>Reuse <code>fit</code> when changing <code>fut</code>, <code>min_pos</code>, or <code>min_neg</code>. Rerun <code><a href="reference/multi_trial.html">multi_trial()</a></code> when changing success thresholds, priors, performance goals, or planned looks. For a fixed design, <code><a href="reference/binom_sample_size.html">binom_sample_size()</a></code> gives the required number of reference positives or negatives for a one-sided exact test.</p>
+</div>
+<div class="section level2">
+<h2 id="vignettes">Vignettes<a class="anchor" aria-label="anchor" href="#vignettes"></a>
+</h2>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th align="left">Task</th>
+<th align="left">R command</th>
+</tr></thead>
+<tbody>
+<tr>
+<td align="left"><a href="https://graemeleehickey.github.io/adaptDiag/articles/julian.html">Evaluate a design requiring both sensitivity and specificity</a></td>
+<td align="left"><code><a href="articles/julian.html">vignette("julian", package = "adaptDiag")</a></code></td>
+</tr>
+<tr>
+<td align="left"><a href="https://graemeleehickey.github.io/adaptDiag/articles/type1-error.html">Calibrate and independently assess a success threshold</a></td>
+<td align="left"><code><a href="articles/type1-error.html">vignette("type1-error", package = "adaptDiag")</a></code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level2">
+<h2 id="reference">Reference<a class="anchor" aria-label="anchor" href="#reference"></a>
+</h2>
+<p>Broglio KR, Connor JT, Berry SM (2014). Not too big, not too small: a Goldilocks approach to sample size selection. <em>Journal of Biopharmaceutical Statistics</em>, <strong>24</strong>(3), 685–705. <a href="https://doi.org/10.1080/10543406.2014.888569" class="external-link">doi:10.1080/10543406.2014.888569</a>.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
@@ -110,7 +185,7 @@
 <div class="developers">
 <h2 data-toc-skip>Developers</h2>
 <ul class="list-unstyled">
-<li>Graeme L. Hickey <br><small class="roles"> Maintainer, author </small>   </li>
+<li>Graeme L. Hickey <br><small class="roles"> Maintainer, author </small> <a href="https://orcid.org/0000-0002-4989-0054" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 <li>Yongqiang Zhang <br><small class="roles"> Author </small>   </li>
 <li><a href="authors.html">More about authors...</a></li>
 </ul>

@@ -1,41 +1,21 @@
-# Type I error control
+# Calibrating a success threshold for sensitivity
+
+Can a trial with 11 analyses achieve 90% power while keeping the
+one-sided type I error below 5%? We first calculate a fixed sample size
+benchmark, then screen posterior thresholds for an adaptive design. We
+assess the selected threshold on independent simulated trials.
+
+## Fixed sample size benchmark
+
+The test must demonstrate sensitivity above 0.70. We plan for a true
+sensitivity of 0.824 under the alternative and a prevalence of 20%. We
+assume that all participants have both a reference and an index test
+result available at analysis.
 
 ``` r
 
 library(adaptDiag)
-```
-
-For studies that incorporate multiple looks, it is usually necessary to
-control the type I error by ensuring the success threshold is
-sufficiently large that the overall type I error is controlled at the
-required level. When incorporating a futility stopping rule that is
-binding and based on posterior predictive probabilities, it can
-ameliorate the inherent type I error inflation. However, to what degree
-is unknown, and there are no simple formulae to calculate this. It is
-therefore necessary to use simulation methods to tune the threshold.
-
-## Example
-
-Assume we want to compare a new test to a gold standard reference. The
-gold standard reference is expensive and invasive, meaning that if the
-new test was reliable, it would be cost effective. It is required that
-the new test have sensitivity $`>0.7`$ with high probability. In
-designing the study, the sponsor would like a sample size to have 90%
-power to reject the null hypothesis at $`\alpha = 0.05`$:
-
-``` math
-H_0: \pi_1 \le 0.7 \, \text{vs.} \, H_1: \pi > 0.7.
-```
-
-Based on an exact binomial sample size calculation, and assuming no
-interim looks, we can determine the sample size we would need assuming
-the true sensitivity is 0.824. The value of 0.824 derives from the
-sensitivity point estimate from a pilot study. The following tells us
-the number of reference-positive cases we would need:
-
-``` r
-
-ss <- binom_sample_size(alpha = 0.05, power = 0.9, p0 = 0.7, p1 = 0.824)
+ss <- binom_sample_size(alpha = 0.05, power = 0.90, p0 = 0.70, p1 = 0.824)
 ss
 #> $successes
 #> [1] 81
@@ -44,131 +24,164 @@ ss
 #> [1] 104
 ```
 
-It is necessary to adjust the sample size to allow for
-reference-negative cases. If we assume the true prevalence is 20%, then
-we would need a sample size of 104 / 0.2 $`=`$ 520. Using this sample
-size, the sponsor proposes to run multiple early looks under a Bayesian
-framework subject to the following conditions:
-
-1.  The trial stops for futility if the posterior predictive probability
-    of eventual success is \<5%.
-2.  The trial cannot stop early if the number of reference positive
-    cases is \<35.
-3.  The trial stops for early success if the probability of success is
-    sufficiently high, such that the type I error is controlled at the
-    5% level.
-4.  The trial will make interim analyses at $`n =`$ 100, 150, 200, …,
-    550, 600.
-5.  The expected specificity is 0.963. This parameter is needed for
-    simulation of the cases where $`n_\text{max}`$ is reached.
-
-The probability threshold for early success is unknown at this point,
-hence it is necessary to explore a range of values to explore at what
-value the type I error is controlled.
-
-## Simulations
-
-We can create a grid of success probability thresholds ranging from
-0.950 up to 0.995 as
+With exactly 104 reference positives, at least 81 true positives are
+required. Enrolling until the 104th reference positive gives an expected
+total of 520 participants. Fixing the total at that value instead leaves
+the denominator random. Conditional power varies with the reference
+count and can decrease when the critical count increases.
 
 ``` r
 
-p_thresh <- seq(0.95, 0.995, 0.005)
+fixed_power <- function(total) {
+  pos <- 0:total
+  critical <- qbinom(0.95, pos, 0.70)
+  conditional <- pbinom(critical, pos, 0.824, lower.tail = FALSE)
+  sum(dbinom(pos, total, 0.20) * conditional)
+}
+fixed_power(520)
+#> [1] 0.8869807
+power_by_total <- vapply(1:600, fixed_power, numeric(1))
+which(power_by_total >= 0.90)[1]
+#> [1] 544
 ```
 
-For each probability determine the type I error. **Note**: the code
-below takes about 20 minutes to run.
+A fixed total of 520 gives 88.70% power. The first fixed total attaining
+90% power is 544. This benchmark uses a one-sided exact binomial test.
+We allow up to 600 participants in the adaptive example to explore
+whether early stopping can reduce mean enrolment while retaining the
+target power.
+
+## Specify the adaptive rules
+
+At 100 participants and every 50 thereafter up to 600, apply the
+following rules in order.
+
+1.  Require at least 35 reference positives for any decision. A trial
+    reaching 600 without them is unsuccessful.
+2.  Declare success if the posterior probability that sensitivity
+    exceeds 0.70 is at least the chosen threshold.
+3.  At an interim look, stop for binding futility if the predictive
+    probability of satisfying the success criterion at 600 is below
+    0.05.
+4.  Otherwise continue to the next look, or declare failure at 600.
+
+The same posterior threshold applies throughout. Specificity is
+simulated at 0.963 and does not enter the decision. We use independent
+Beta(0.1, 0.1) priors and exact beta-binomial prediction. The trial
+outcomes still vary across simulations. The intervals below are
+two-sided 95% exact binomial intervals for the simulated probability of
+success under each scenario.
 
 ``` r
 
-tab <- NULL
+library(adaptDiag)
+RNGkind("Mersenne-Twister", "Inversion", "Rejection")
+workers <- 4L
 
-for (i in seq_along(p_thresh)) {
-  fit_p <- multi_trial(
-    sens_true = 0.7,
-    spec_true = 0.963,
-    prev_true = 0.20,
-    endpoint = "sens",
-    sens_pg = 0.7,
-    spec_pg = NULL,
-    prior_sens = c(0.1, 0.1),
-    prior_spec = c(0.1, 0.1),
-    prior_prev = c(0.1, 0.1),
-    succ_sens = p_thresh[i],
-    n_at_looks = seq(100, 600, 50),
-    n_mc = 10000,
-    n_trials = 5000,
-    seed = 1234L,
-    ncores = 8L)
-
-  out <- summarise_trials(fit_p, min_pos = 35, fut = 0.05)
-  tab <- rbind(tab, out)
+summarise_design <- function(fit, min_pos) {
+  s <- summarise_trials(fit, min_pos = min_pos, min_neg = 0,
+                        fut = 0.05, print_table = FALSE)
+  n <- fit$args$n_trials
+  wins <- round(n * s$power)
+  ci <- binom.test(wins, n)$conf.int
+  data.frame(
+    seed = fit$args$seed, trials = n, successes = wins,
+    lower = ci[1], upper = ci[2], s
+  )
 }
 ```
 
-With this, we can look at the type I error by success threshold.
+``` r
+
+sensitivity_trial <- function(sensitivity, threshold, trials, seed) {
+  fit <- multi_trial(
+    sens_true = sensitivity, spec_true = 0.963, prev_true = 0.20,
+    endpoint = "sens", sens_pg = 0.70, succ_sens = threshold,
+    prior_sens = c(0.1, 0.1), prior_spec = c(0.1, 0.1),
+    prior_prev = c(0.1, 0.1), n_at_looks = seq(100, 600, 50),
+    method = "exact", n_trials = trials, seed = seed, ncores = workers
+  )
+  data.frame(sensitivity, threshold, summarise_design(fit, min_pos = 35))
+}
+```
+
+## Screen candidate thresholds
+
+For each candidate, simulate 5,000 trials at the null boundary. Use the
+same seed for each threshold so the observed test results match across
+candidates. Select the lowest threshold whose upper interval limit is
+below 5%. These are pointwise intervals. The selection rule is
+deliberately conservative, and the screen alone cannot confirm control.
 
 ``` r
 
-plot(p_thresh, tab$power,
-     xlab = "Probability success threshold",
-     ylab = "Type I error",
-     main = "",
-     type = "b",
-     bty  = "n")
-grid()
-abline(h = 0.05, col = 2)
-abline(h = 0.05 + 1.96 * sqrt(0.05 * 0.95 / 5000),
-       col = 2, lty = 2)
-abline(h = 0.05 - 1.96 * sqrt(0.05 * 0.95 / 5000),
-       col = 2, lty = 2)
+thresholds <- seq(0.950, 0.995, by = 0.005)
+screen <- do.call(rbind, lapply(thresholds, function(threshold) {
+  sensitivity_trial(0.70, threshold, trials = 5000L, seed = 1234L)
+}))
+eligible <- screen$threshold[screen$upper < 0.05]
+if (!length(eligible)) stop("No candidate met the screening criterion.")
+selected <- min(eligible)
 ```
 
-![](type1-error_files/figure-html/results-1.png)
+| Threshold | Successes | Type I error |     95% interval | Mean N |
+|----------:|----------:|-------------:|-----------------:|-------:|
+|     0.950 |       788 |       15.76% | 14.76% to 16.80% |  303.8 |
+|     0.955 |       707 |       14.14% | 13.19% to 15.14% |  303.7 |
+|     0.960 |       646 |       12.92% | 12.00% to 13.88% |  299.7 |
+|     0.965 |       577 |       11.54% | 10.67% to 12.46% |  299.5 |
+|     0.970 |       516 |       10.32% |  9.49% to 11.20% |  296.5 |
+|     0.975 |       437 |        8.74% |   7.97% to 9.56% |  291.8 |
+|     0.980 |       378 |        7.56% |   6.84% to 8.33% |  289.1 |
+|     0.985 |       307 |        6.14% |   5.49% to 6.84% |  283.6 |
+|     0.990 |       229 |        4.58% |   4.02% to 5.20% |  275.8 |
+|     0.995 |       124 |        2.48% |   2.07% to 2.95% |  263.2 |
 
-The solid red line is the intended level of type I error (5%). The
-dashed red lines either side denote a 95% confidence interval assuming a
-true type I error of 0.05 with 5000 simulations (as was the case here).
-We can see that a probability threshold of 0.985 would sufficient
-control the type I error at the 5% level. The empirically calculated
-type I error from the simulations in 0.0544.
+![Pointwise intervals for type I error decrease as the posterior
+threshold increases. Only 0.995 has an upper limit below five
+percent.](type1-error_files/figure-html/screen-plot-1.png)
 
-Once we have determined the threshold required, we can calculate the
-power.
+The dashed line marks the 5% target. The interval at 0.985 lies above
+the target. At 0.990, the point estimate is below 5%, but the interval
+includes 5%. Only 0.995 meets the screening criterion. More trials near
+the boundary or a finer grid could lead to a less conservative
+candidate.
+
+## Confirm the selected threshold and estimate power
+
+Keep the selected threshold fixed. Use fresh seeds for 20,000 null
+trials and 10,000 alternative trials.
 
 ``` r
 
-power <- multi_trial(
-    sens_true = 0.824,
-    spec_true = 0.963,
-    prev_true = 0.20,
-    endpoint = "sens",
-    sens_pg = 0.7,
-    spec_pg = NULL,
-    prior_sens = c(0.1, 0.1),
-    prior_spec = c(0.1, 0.1),
-    prior_prev = c(0.1, 0.1),
-    succ_sens = 0.985,
-    n_at_looks = seq(100, 600, 50),
-    n_mc = 10000,
-    n_trials = 5000,
-    seed = 5678L,
-    ncores = 8L)
+confirmation <- sensitivity_trial(0.70, selected, trials = 20000L, seed = 2345L)
+power <- sensitivity_trial(0.824, selected, trials = 10000L, seed = 5678L)
 ```
 
-``` r
+| Sensitivity | Trials | Success |     95% interval | Futility | Mean N |
+|------------:|-------:|--------:|-----------------:|---------:|-------:|
+|       0.700 |  20000 |   2.25% |   2.04% to 2.46% |   97.08% |  260.5 |
+|       0.824 |  10000 |  77.48% | 76.65% to 78.30% |   18.03% |  345.8 |
 
-summarise_trials(power, min_pos = 35, fut = 0.05)
-#>                    n
-#> decision             100  150  200  250  300  350  400  450  500  550  600
-#>   early win            2  345 1364  830  457  383  341  272  194  146    0
-#>   late win             0    0    0    0    0    0    0    0    0    0   92
-#>   no stopping          0    0    0    0    0    0    0    0    0    0  117
-#>   stop for futility    0    8   82   70   47   44   35   45   62   64    0
-#>    power stop_futility  n_avg      sens      spec mean_pos
-#> 1 0.8852        0.0914 305.99 0.8391559 0.9636968  61.2376
-```
+At the selected threshold of 0.995, the independent type I error
+estimate is 2.25%. This supports control for the null scenario examined.
+**Power is only 77.48%**, below the requested 90%. The mean enrolment of
+345.8 under the alternative therefore cannot be interpreted as a saving
+at equal power.
 
-The design provides slightly less than 90% power overall. However, on
-average, the design also only requires 306 subjects, which is far less
-than the 520 required under a classical design.
+Before proposing a design, reconsider the maximum sample size, timing of
+the first look, and futility threshold. Repeat screening and independent
+confirmation across plausible prevalences. If using Monte Carlo
+prediction, repeat these steps with the intended `n_mc`. Prediction
+noise near 0.05 can change stopping decisions.
+
+## Reproduce the simulations
+
+The tables and figure use saved results from `adaptDiag` 0.1.1.9000. The
+simulation chunks above come from the same script that generated the
+results. With this package version installed, run
+`Rscript data-raw/vignette-sims.R` from the package source directory to
+rebuild the results for both vignettes. The file
+`vignettes/vignette-sims.rda` contains the scenario summaries, seeds,
+generating code, R session information, and checksums of the package R
+files. Change `workers` to use fewer cores.

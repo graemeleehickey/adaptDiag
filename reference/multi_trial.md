@@ -1,9 +1,9 @@
-# Simulate and analyse multiple trials
+# Simulate Bayesian adaptive diagnostic trials
 
-Multiple trials and simulated and analysed up to the final analysis
-stage, irrespective of whether it would have been stopped for early
-success or expected futility. The output of the trials is handled
-elsewhere.
+Simulate a new diagnostic test against a reference standard and analyse
+all planned looks, including those after a potential stop. Use
+[`summarise_trials`](https://graemeleehickey.github.io/adaptDiag/reference/summarise_trials.md)
+to apply the stopping rules to the same simulated trials.
 
 ## Usage
 
@@ -24,269 +24,194 @@ multi_trial(
   n_mc = 10000,
   n_trials = 1000,
   seed = NULL,
-  ncores
+  ncores = 1L,
+  method = c("mc", "exact")
 )
 ```
 
 ## Arguments
 
-- sens_true:
+- sens_true, spec_true:
 
-  scalar. True assumed sensitivity (must be between 0 and 1).
-
-- spec_true:
-
-  scalar. True assumed specificity (must be between 0 and 1).
+  True sensitivity and specificity of the new test, each in \[0, 1\].
 
 - prev_true:
 
-  scalar. True assumed prevalence as measured by the gold-standard
-  reference test (must be between 0 and 1).
+  Probability of a positive reference test, in \[0, 1\].
 
 - endpoint:
 
-  character. The endpoint(s) that must meet a performance goal
-  criterion. The default is `endpoint = "both"`, which means that the
-  endpoint is based simultaneously on sensitivity and specificity.
-  Alternative options are to specify `endpoint = "sens"` or
-  `endpoint = "spec"` for sensitivity and specificity, respectively. If
-  only a single endpoint is selected (e.g. sensitivity), then the PG and
-  success probability threshold of the other statistic are set to 1, and
-  ignored for later analysis.
+  Use `"sens"` for sensitivity, `"spec"` for specificity, or `"both"` to
+  require both criteria at the same look.
 
-- sens_pg:
+- sens_pg, spec_pg:
 
-  scalar. Performance goal (PG) for the sensitivity endpoint, such that
-  the posterior probability that the PG is exceeded is calculated. Must
-  be between 0 and 1.
+  Performance goals in \[0, 1\]. For a single endpoint the unused goal
+  and threshold are set to 1, and the corresponding probabilities of
+  success are zero.
 
-- spec_pg:
+- prior_sens, prior_spec, prior_prev:
 
-  scalar. Performance goal (PG) for the specificity endpoint, such that
-  the posterior probability that the PG is exceeded is calculated. Must
-  be between 0 and 1.
+  Each is a pair of positive, finite shape parameters for an independent
+  beta prior on sensitivity, specificity, or prevalence. The default
+  Beta(0.1, 0.1) puts about 64% of its mass below 0.01 or above 0.99.
+  The binomial Jeffreys prior is Beta(0.5, 0.5), and Beta(1, 1) is
+  uniform. Assess sensitivity to the prior when a reference group is
+  small or absent.
 
-- prior_sens:
+- succ_sens, succ_spec:
 
-  vector. A vector of length 2 specifying the shape parameters
-  \\(\alpha, \beta)\\ of the Beta prior for sensitivity. `c(1, 1)` gives
-  a uniform (non-informative) prior. `c(0.1, 0.1)` is a near-Jeffreys
-  prior that is bimodal, placing most mass near 0 and 1; this can make
-  the posterior sensitive to early data. An informative prior derived
-  from a pilot study is recommended when available.
-
-- prior_spec:
-
-  vector. A vector of length 2 specifying the shape parameters
-  \\(\alpha, \beta)\\ of the Beta prior for specificity. See
-  `prior_sens` for guidance on prior choice.
-
-- prior_prev:
-
-  vector. A vector of length 2 specifying the shape parameters
-  \\(\alpha, \beta)\\ of the Beta prior for prevalence. See `prior_sens`
-  for guidance on prior choice.
-
-- succ_sens:
-
-  scalar. Probability threshold for the sensitivity to exceed in order
-  to declare a success. Must be between 0 and 1.
-
-- succ_spec:
-
-  scalar. Probability threshold for the specificity to exceed in order
-  to declare a success. Must be between 0 and 1.
+  Minimum posterior probabilities for sensitivity and specificity to
+  exceed their respective goals, each in \[0, 1\]. The same thresholds
+  apply at interim and final analyses.
 
 - n_at_looks:
 
-  vector. Sample sizes for each interim look. The final value (or only
-  value if no interim looks are planned) is the maximum allowable sample
-  size for the trial.
+  Strictly increasing positive integer cumulative sample sizes. The last
+  value gives the maximum sample size. Supply one value for a fixed
+  design.
 
 - n_mc:
 
-  integer. Number of Monte Carlo draws to use for sampling from the
-  Beta-Binomial distribution.
+  Positive integer number of predictive draws per interim look when
+  `method = "mc"`. Ignored for exact prediction and fixed designs.
 
 - n_trials:
 
-  integer. The number of clinical trials to simulate overall, which will
-  be used to evaluate the operating characteristics.
+  Positive integer number of independent trials.
 
 - seed:
 
-  integer. Optional random seed passed to
-  [`set.seed`](https://rdrr.io/r/base/Random.html) before simulations
-  begin, to ensure reproducibility. Default is `NULL` (no seed set).
+  Optional integer seed for the trial streams. The default `NULL` uses
+  the current random number state.
 
 - ncores:
 
-  integer. The number of cores to use for parallel processing. If
-  \`ncores\` is missing, it defaults to the maximum number of cores
-  available (spare 1).
+  Number of workers. The default is one. At most one worker is used per
+  trial.
+
+- method:
+
+  Use `"mc"` for Monte Carlo prediction or `"exact"` to sum over the
+  beta-binomial distributions. Both methods simulate the observed trial
+  data.
 
 ## Value
 
-A list containing a data frame with rows for each stage of the trial
-(i.e. each sample size look), irrespective of whether the trial meets
-the stopping criteria. Multiple trial simulations are stacked longways
-and indicated by the \`trial\` column. The data frame has the following
-columns:
+Invisibly, a list with the original `call`, effective `args`, and a data
+frame `sims` containing one row per trial per look.
 
-- `stage`: Trial stage.
+- `trial`, `stage`, `n`:
 
-- `pp_sens`: Posterior probability of exceeding the performance goal for
-  sensitivity.
+  Trial number, look number, and cumulative sample size.
 
-- `pp_spec`: Posterior probability of exceeding the performance goal for
-  specificity.
+- `tp`, `tn`, `fp`, `fn`:
 
-- `ppp_succ_sens`: Posterior predictive probability of eventual success
-  for sensitivity at the maximum sample size.
+  Cumulative true positive, true negative, false positive, and false
+  negative counts.
 
-- `ppp_succ_spec`: Posterior predictive probability of eventual success
-  for specificity at the maximum sample size.
+- `pp_sens`, `pp_spec`:
 
-- `ppp_succ_both`: Posterior predictive probability of eventual success
-  for \*both\* sensitivity and specificity at the maximum sample size.
+  Current posterior probabilities of exceeding each goal.
 
-- `tp`: True positive count.
+- `ppp_succ_sens`, `ppp_succ_spec`, `ppp_succ_both`:
 
-- `tn`: True negative count.
+  Predictive probabilities of success for sensitivity, specificity, and
+  both endpoints. All three are `NA` at the final look.
 
-- `fp`: False positive count.
+- `sens_hat`, `spec_hat`:
 
-- `fn`: False negative count.
+  Posterior medians of sensitivity and specificity.
 
-- `sens_hat`: Posterior median estimate of the test sensitivity.
+- `sens_CrI2.5`, `sens_CrI97.5`, `spec_CrI2.5`, `spec_CrI97.5`:
 
-- `sens_CrI2.5`: Lower bound of the 95 the test sensitivity.
-
-- `sens_CrI97.5`: Upper bound of the 95 the test sensitivity.
-
-- `spec_hat`: Posterior median estimate of the test specificity.
-
-- `spec_CrI2.5`: Lower bound of the 95 the test specificity.
-
-- `spec_CrI97.5`: Upper bound of the 95 the test specificity.
-
-- `n`: The sample size at the given look for the row.
-
-- `trial`: The trial number, which will range from 1 to \`n_trials\`.
-
-The list also contains the arguments used and the call.
+  Limits of the equal-tailed 95% posterior credible intervals.
 
 ## Details
 
-This function simulates multiple trials and analyses each stage of the
-trial (i.e. at each interim analysis sample size look) irrespective of
-whether a stopping rule was triggered or not. The operating
-characteristics are handled by a separate function, which accounts for
-the stopping rules and any other trial constraints. By enumerating each
-stage of the trial, additional insights can be gained such as: for a
-trial that stopped early for futility, what is the probability that it
-would eventually go on to be successful if the trial had not stopped.
-The details on how each trial are simulated here are described below.
+Each participant has both test results available at their scheduled
+look. Reference status follows a Bernoulli distribution with probability
+`prev_true`. The probability of correct classification is `sens_true`
+for reference positives and `spec_true` for reference negatives.
 
-**Simulating a single trial**
+For a test property \\\theta \sim \mathrm{Beta}(a,b)\\, let \\x\\ of
+\\m\\ participants in the relevant reference group be correctly
+classified. Then \$\$\theta \mid x,m \sim \mathrm{Beta}(a+x,b+m-x).\$\$
+The endpoint criterion is met when \\P(\theta \> g \mid x,m) \ge c\\,
+where \\g\\ is the goal and \\c\\ is the success threshold. If a group
+is empty, the posterior equals the prior.
 
-Given true values for the test sensitivity (`sens_true`), specificity
-(`spec_true`), and the prevalence (`prev_true`) of disease, along with a
-sample size look strategy (`n_at_looks`), it is straightforward to
-simulate a complete dataset using the binomial distribution. That is, a
-data frame with true disease status (reference test), and the new
-diagnostic test result.
+## Predictive probability of success
 
-**Posterior probability of exceeding PG at current look**
+At a look with \\y\\ reference positives among \\n\\ participants and
+\\r\\ participants remaining, the number of additional reference
+positives follows \$\$K \mid y,n \sim
+\mathrm{BetaBinomial}(r,a_0+y,b_0+n-y),\$\$ where \\a_0,b_0\\ are the
+prevalence prior shapes. Given \\K=k\\, the additional true positive and
+true negative counts are independent beta-binomial variables with sizes
+\\k\\ and \\r-k\\ and the respective posterior shapes.
 
-At a given sample size look, the posterior probability of an endpoint
-(e.g. sensitivity) exceeding the pre-specified PG (`sens_pg`) can be
-calculated as follows.
+The exact calculation finds the minimum correct count for each possible
+final denominator. If \\S_k\\ and \\C_k\\ are the conditional
+probabilities of meeting the two criteria at maximum enrolment, the
+joint predictive probability is \$\$\sum\_{k=0}^{r} P(K=k \mid y,n) S_k
+C_k.\$\$ Multiplying the two marginal predictions generally gives a
+different answer. Monte Carlo prediction estimates the same quantity
+using paired draws. Simulation noise near the futility threshold can
+change a stopping decision. Calibrate and evaluate the design using the
+same method and draw count.
 
-If we let \\\theta\\ be the test property of interest (e.g.
-sensitivity), and if we assume a prior distribution of the form
+Predictions concern the endpoint criteria at the maximum sample size,
+ignoring subsequent interim decisions. The minimum reference counts in
+[`summarise_trials`](https://graemeleehickey.github.io/adaptDiag/reference/summarise_trials.md)
+determine when stopping is allowed. Once met, these minima remain
+satisfied at later looks.
 
-\$\$\theta ~ Beta(\alpha, \beta),\$\$
+## Reproducibility
 
-then with \\X \| \theta \sim Bin(n, \theta)\\, where \\X\\ is the number
-of new test positive cases from the reference positive cases, the
-posterior distribution of \\\theta\\ is
-
-\$\$\theta \| X=x ~ Beta(\alpha + x, \beta + n - x).\$\$
-
-The posterior probability of exceeding the PG is then calculated as
-
-\\P\[\theta \ge sens_pg \| X = x, n\]\\.
-
-A similar calculation can be performed for the specificity, with
-corresponding PG, `spec_pg`.
-
-**Posterior predictive probability of eventual success**
-
-When at an interim sample size that is less the maximum (i.e.
-`max(n_at_looks)`), we can calculate the probability that the trial will
-go on to eventually meet the success criteria.
-
-At the \\j\\-th look, we have observed \\n_j\\ tests, with \\n_j^\* =
-n\_{max} - n_j\\ subjects yet to be enrolled for testing. For the
-\\n_j^\*\\ subjects remaining, we can simulate the number of reference
-positive results, \\y_j^\*\\, using the posterior predictive
-distribution for the prevalence (reference positive tests), which is off
-the form
-
-\$\$y_j^\* \| y_j, n_j, n_j^\* ~ Beta-Bin(n_j^\*, \alpha_0 + y_j,
-\beta + n_j - y_j),\$\$
-
-where \\y_j\\ is the observed number of reference positive cases.
-Conditional on the number of subjects with a positive reference test in
-the remaining sample together with \\n_j^\*\\, one can simulate the
-complete 2x2 contingency table by using the posterior predictive
-distributions for sensitivity and specificity, each of which has a
-Beta-Binomial form. Combining the observed \\n_j\\ subjects' data with a
-sample of the \\n_j^\*\\ subjects' data drawn from the predictive
-distribution, one can then calculate the posterior probability of trial
-success (exceeding a PG) for a specific endpoint. Repeating this many
-times and calculating the proportion of probabilities that exceed the
-probability success threshold yields the probability of eventual trial
-success at the maximum sample size.
-
-As well as calculating the predictive posterior probability of eventual
-success for sensitivity and specificity, separately, we can also
-calculate the probability for both endpoints simultaneously.
-
-## Parallelization
-
-To use multiple cores (where available), the argument `ncores` can be
-increased from the default of 1. Parallelization uses
-[`registerDoParallel`](https://rdrr.io/pkg/doParallel/man/registerDoParallel.html)
-with a PSOCK cluster, which works on all platforms including Windows.
-The [`%dorng%`](https://rdrr.io/pkg/doRNG/man/grapes-dorng-grapes.html)
-operator from the doRNG package is used in place of the standard
-`%dopar%`, ensuring that results are fully reproducible across all
-backends when a `seed` is supplied.
+Each trial has its own random number stream. With a fixed seed and
+random number generator settings, serial and parallel runs give the same
+simulations. For multiple workers, the function starts and closes a
+local socket cluster.
 
 ## Examples
 
 ``` r
-
-multi_trial(
-  sens_true = 0.9,
-  spec_true = 0.95,
-  prev_true = 0.1,
-  endpoint = "both",
-  sens_pg = 0.8,
-  spec_pg = 0.8,
-  prior_sens = c(0.1, 0.1),
-  prior_spec = c(0.1, 0.1),
-  prior_prev = c(0.1, 0.1),
-  succ_sens = 0.95,
-  succ_spec = 0.95,
-  n_at_looks = c(200, 400, 600, 800, 1000),
-  n_mc = 10000,
-  n_trials = 2,
-  ncores = 1
+fit <- multi_trial(
+  sens_true = 0.90, spec_true = 0.95, prev_true = 0.20,
+  n_at_looks = c(100, 200), n_trials = 10, seed = 123,
+  method = "exact"
 )
-#> Loading required package: foreach
-#> Loading required package: rngtools
-#> 
+head(fit$sims)
+#>   stage   pp_sens   pp_spec ppp_succ_sens ppp_succ_spec ppp_succ_both tp  tn fp
+#> 1     1 0.9089789 0.9999633     0.6275139     0.9999239    0.62746672 18  76  4
+#> 2     2 0.9195026 1.0000000            NA            NA            NA 36 154  5
+#> 3     1 0.5670859 0.9998892     0.0552518     0.9997235    0.05523725 21  70  4
+#> 4     2 0.7541592 0.9999995            NA            NA            NA 36 147 10
+#> 5     1 0.9910433 0.9999899     0.9597920     0.9999837    0.95977630 22  74  3
+#> 6     2 0.9735772 1.0000000            NA            NA            NA 38 151  7
+#>   fn  sens_hat sens_CrI2.5 sens_CrI97.5  spec_hat spec_CrI2.5 spec_CrI97.5   n
+#> 1  2 0.9090265   0.7346552    0.9854032 0.9525762   0.8914779    0.9854141 100
+#> 2  5 0.8823079   0.7612651    0.9568921 0.9699070   0.9356426    0.9893012 200
+#> 3  5 0.8131811   0.6369765    0.9298513 0.9487069   0.8829376    0.9842020 100
+#> 4  7 0.8408496   0.7129928    0.9290194 0.9375940   0.8926347    0.9684250 200
+#> 5  1 0.9649498   0.8387010    0.9983272 0.9637589   0.9064130    0.9912259 100
+#> 6  4 0.9091913   0.7983880    0.9716242 0.9570280   0.9179333    0.9815061 200
+#>   trial
+#> 1     1
+#> 2     1
+#> 3     2
+#> 4     2
+#> 5     3
+#> 6     3
+summarise_trials(fit, min_pos = 15, fut = 0.05)
+#>              n
+#> decision      100 200
+#>   early win     6   0
+#>   late win      0   2
+#>   no stopping   0   2
+#>   power stop_futility n_avg      sens      spec mean_pos power_mcse
+#> 1   0.8             0   140 0.9339991 0.9548944       28  0.1333333
+#>   stop_futility_mcse n_avg_mcse
+#> 1                  0   16.32993
 ```

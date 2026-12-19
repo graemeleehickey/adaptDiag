@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Example: GeneSearch Breast Lymph Node Assay • adaptDiag</title>
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>Evaluating sensitivity and specificity for the GeneSearch assay • adaptDiag</title>
+<!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Example: GeneSearch Breast Lymph Node Assay">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Evaluating sensitivity and specificity for the GeneSearch assay">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -19,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">adaptDiag</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,8 +33,8 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/julian.html">Example: GeneSearch Breast Lymph Node Assay</a></li>
-    <li><a class="dropdown-item" href="../articles/type1-error.html">Type I error control</a></li>
+<li><a class="dropdown-item" href="../articles/julian.html">Evaluating sensitivity and specificity for the GeneSearch assay</a></li>
+    <li><a class="dropdown-item" href="../articles/type1-error.html">Calibrating a success threshold for sensitivity</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -52,6 +53,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/graemeleehickey/adaptDiag" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -65,7 +74,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Example: GeneSearch Breast Lymph Node Assay</h1>
+      <h1>Evaluating sensitivity and specificity for the GeneSearch assay</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/graemeleehickey/adaptDiag/blob/main/vignettes/julian.Rmd" class="external-link"><code>vignettes/julian.Rmd</code></a></small>
@@ -74,213 +83,224 @@
 
     
     
+<p>Julian et al. (2008) evaluated an intraoperative assay for sentinel
+lymph node metastases in patients with early-stage breast cancer. Using
+this setting, we illustrate an adaptive design motivated by Broglio et
+al. (2014). The design assumptions below are illustrative. Our aim is to
+assess the proposed decision rules, including whether a 0.985 posterior
+threshold controls the probability of a false success.</p>
+<div class="section level2">
+<h2 id="design-and-decision-rules">Design and decision rules<a class="anchor" aria-label="anchor" href="#design-and-decision-rules"></a>
+</h2>
+<p>Compare the GeneSearch Breast Lymph Node assay with histology. Assume
+that paired test results are available for everyone at each analysis.
+Under the alternative, set sensitivity to 0.824, specificity to 0.963,
+and prevalence to 0.20. Assign sensitivity, specificity, and prevalence
+independent Beta(0.1, 0.1) priors. Each puts substantial mass near zero
+and one, so sensitivity to prior choice deserves particular attention
+when few participants are reference positive.</p>
+<p>Start at 200 participants and analyse every additional 50 through
+700. Require at least 30 reference positives for a decision, including
+final success. Use no minimum number of reference negatives in this
+example. The trial succeeds when both posterior conditions hold at the
+same eligible look.</p>
+<p><span class="math display">
+P(\mathrm{Se} &gt; 0.70 \mid D) \ge 0.985
+\quad \text{and} \quad
+P(\mathrm{Sp} &gt; 0.90 \mid D) \ge 0.985.
+</span></p>
+<p>If these conditions are unmet at an eligible interim look, stop for
+binding futility when the predictive probability of meeting both
+conditions at 700 is below 0.05. Otherwise continue. A trial without
+success by the final look is unsuccessful.</p>
+<p>The number of future reference positives determines how many future
+observations inform each endpoint. With <code>method = "exact"</code>,
+<code><a href="../reference/multi_trial.html">multi_trial()</a></code> calculates the two probabilities of success
+conditional on each possible reference count, multiplies them within
+that split, and averages over the predictive distribution of the count.
+Multiplying the marginal predictions would ignore their shared
+denominator structure.</p>
+</div>
+<div class="section level2">
+<h2 id="simulate-the-alternative-and-null-scenarios">Simulate the alternative and null scenarios<a class="anchor" aria-label="anchor" href="#simulate-the-alternative-and-null-scenarios"></a>
+</h2>
+<p>We use the same analysis settings for all scenarios. Each simulation
+generates all looks. The summary then applies the minimum counts and
+binding futility rule. The 95% intervals quantify Monte Carlo
+uncertainty across simulated trials.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://graemeleehickey.github.io/adaptDiag/">adaptDiag</a></span><span class="op">)</span></span></code></pre></div>
-<div class="section level2">
-<h2 id="problem">Problem<a class="anchor" aria-label="anchor" href="#problem"></a>
-</h2>
-<p>Broglio et al. (2014) describe an example diagnostic study from
-Julian et al. (2008). This was a single-arm diagnostic study of the
-GeneSearch Breast Lymph Node (BLN) Assay for patients with breast cancer
-undergoing sentinel lymph node (SLN) biopsy. The new BLN test yielded a
-result during the surgery, i.e. intra-operatively, which yielded a
-positive or negative test for metastasis. The gold standard reference
-test was histologic evaluation. Whilst histologic evaluation may not be
-known immediately, we assume it is available soon after, meaning both
-test results (BLN and reference) are known immediately.</p>
-<p>The trial would be declared successful if the new test sensitivity
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\pi_1</annotation></semantics></math>)
-and specificity
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\pi_0</annotation></semantics></math>)
-satisfy the following posterior probability inequalities:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo stretchy="false" form="prefix">[</mo><msub><mi>π</mi><mn>1</mn></msub><mo>&gt;</mo><mn>0.70</mn><mo stretchy="false" form="prefix">|</mo><mtext mathvariant="normal">Data</mtext><mo stretchy="false" form="postfix">]</mo><mo>≥</mo><mn>0.985</mn><mspace width="0.167em"></mspace><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> and </mtext><mspace width="0.333em"></mspace></mrow><mi>P</mi><mo stretchy="false" form="prefix">[</mo><msub><mi>π</mi><mn>0</mn></msub><mo>&gt;</mo><mn>0.90</mn><mo stretchy="false" form="prefix">|</mo><mtext mathvariant="normal">Data</mtext><mo stretchy="false" form="postfix">]</mo><mo>≥</mo><mn>0.985</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">
-P[\pi_1 &gt; 0.70 | \text{Data}] \ge 0.985 \, \text{  and } P[\pi_0 &gt; 0.90 | \text{Data}] \ge 0.985.
-</annotation></semantics></math></p>
-<p>Based on this, we know that</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sens_pg</span> <span class="op">&lt;-</span> <span class="fl">0.7</span></span>
-<span><span class="va">spec_pg</span> <span class="op">&lt;-</span> <span class="fl">0.9</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://graemeleehickey.github.io/adaptDiag/">adaptDiag</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">RNGkind</a></span><span class="op">(</span><span class="st">"Mersenne-Twister"</span>, <span class="st">"Inversion"</span>, <span class="st">"Rejection"</span><span class="op">)</span></span>
+<span><span class="va">workers</span> <span class="op">&lt;-</span> <span class="fl">4L</span></span>
 <span></span>
-<span><span class="va">succ_sens</span> <span class="op">&lt;-</span> <span class="fl">0.985</span></span>
-<span><span class="va">succ_spec</span> <span class="op">&lt;-</span> <span class="fl">0.985</span></span>
-<span></span>
-<span><span class="va">endpoint</span> <span class="op">&lt;-</span> <span class="st">"both"</span></span></code></pre></div>
-<p>The thresholds of 0.985 were reported as being chosen to control the
-overall type I error at &lt;5%. In general, when there are interim looks
-at the data, a type I error penalty must be paid. The choice of
-thresholds can be determined using simulation (in the null model space)
-at multiple sequential thresholds, and identify which threshold(s) lead
-to type I error below the required value.</p>
-<p>Their study did not specify what the assumed sensitivity,
-specificity, or true prevalence was. From the pilot (beta) study
-reported by Julian et al. (2008), we assume that the true values
-are:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sens_true</span> <span class="op">&lt;-</span> <span class="fl">0.824</span></span>
-<span><span class="va">spec_true</span> <span class="op">&lt;-</span> <span class="fl">0.963</span></span>
-<span><span class="va">prev_true</span> <span class="op">&lt;-</span> <span class="fl">0.2</span></span></code></pre></div>
-<p>There was no prevalence value reported from the pilot study, so we
-assume <code>prev_true &lt;- 0.20</code>.</p>
-<p>The prior distributions for <code>prior_sens</code>,
-<code>prior_spec</code>, and <code>prior_prev</code>, are all assumed to
-be independent
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Beta</mtext><mo stretchy="false" form="prefix">(</mo><mn>0.1</mn><mo>,</mo><mn>0.1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\text{Beta}(0.1, 0.1)</annotation></semantics></math>.
-This is passed as:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">prior_sens</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span></span>
-<span><span class="va">prior_spec</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span></span>
-<span><span class="va">prior_prev</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span></span></code></pre></div>
-<p>The trial sample size selection analyses were planned starting when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>200</mn></mrow><annotation encoding="application/x-tex">n=200</annotation></semantics></math>
-patients were enrolled, and after every additional
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">n=50</annotation></semantics></math>
-patients, up to a maximum of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>700</mn></mrow><annotation encoding="application/x-tex">n=700</annotation></semantics></math>.
-Hence, we can set:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">n_at_looks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq.int</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, by <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="simulation">Simulation<a class="anchor" aria-label="anchor" href="#simulation"></a>
-</h2>
-<p>We can simulate trials under this design using the
-<code>adaptDiag</code> package function <code><a href="../reference/multi_trial.html">multi_trial()</a></code>
-function as follows:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_power</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/multi_trial.html">multi_trial</a></span><span class="op">(</span></span>
-<span>  sens_true <span class="op">=</span> <span class="fl">0.824</span>,</span>
-<span>  spec_true <span class="op">=</span> <span class="fl">0.963</span>,</span>
-<span>  prev_true <span class="op">=</span> <span class="fl">0.20</span>,</span>
-<span>  endpoint <span class="op">=</span> <span class="st">"both"</span>,</span>
-<span>  sens_pg <span class="op">=</span> <span class="fl">0.7</span>,</span>
-<span>  spec_pg <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>  prior_sens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
-<span>  prior_spec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
-<span>  prior_prev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
-<span>  succ_sens <span class="op">=</span> <span class="fl">0.985</span>,</span>
-<span>  succ_spec <span class="op">=</span> <span class="fl">0.985</span>,</span>
-<span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, <span class="fl">50</span><span class="op">)</span>,</span>
-<span>  n_mc <span class="op">=</span> <span class="fl">10000</span>,</span>
-<span>  n_trials <span class="op">=</span> <span class="fl">200</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">1234L</span>,</span>
-<span>  ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Loading required package: foreach</span></span>
-<span><span class="co">#&gt; Loading required package: rngtools</span></span></code></pre></div>
-<p>Here, we have only simulated 200 trials here, using a total of 1
-core. In general, <code>n_trials</code> should be larger, and
-<code>ncores</code> should be set as large as possible dependent on the
-machine being used to perform the calculations. The Monte Carlo
-integration performed for futility assessment is based on
-<code>n_mc = 10000</code> draws.</p>
-<p>To determine the operating characteristics, we need to also specify
-the futility stopping rule. That is, we wish to calculate the posterior
-predictive probability of eventual trial success at the maximum sample
-size. Using conjugacy, the posterior predictive distribution of cases is
-Beta-Binomial (Broglio et al. 2014). For the GeneSearch BLN Assay study,
-the futility stopping rule was set at 5% – that is, if the posterior
-predictive probability of eventual study success is &lt;0.05, the study
-will terminate early.</p>
-<p>We add in an additional criterion that the study cannot stop for
-early success or futility until a fixed number of reference positive
-cases are observed. We implement these 2 criteria and extract the
-operating characteristic as follows:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/summarise_trials.html">summarise_trials</a></span><span class="op">(</span><span class="va">fit_power</span>, min_pos <span class="op">=</span> <span class="fl">30</span>, fut <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                    n</span></span>
-<span><span class="co">#&gt; decision            200 250 300 350 400 450 500 550 600 650 700</span></span>
-<span><span class="co">#&gt;   early win          62  28  21  23  16  10   9   6   5   4   0</span></span>
-<span><span class="co">#&gt;   late win            0   0   0   0   0   0   0   0   0   0   2</span></span>
-<span><span class="co">#&gt;   stop for futility   5   0   2   0   1   0   2   4   0   0   0</span></span>
-<span><span class="co">#&gt;   power stop_futility  n_avg      sens      spec mean_pos</span></span>
-<span><span class="co">#&gt; 1  0.93          0.07 323.25 0.8374433 0.9635257    64.43</span></span></code></pre></div>
-<p>The printed output shows a table with columns listing the sample size
-looks, and rows listing the reasons for the trial stopping. Below this
-table we also see estimates of the study power, average sample size,
-proportion of trials stopping for futility, as well as posterior
-estimates of the sensitivity and specificity.</p>
-<p>We also wish to evaluate the type I error. We can straightforwardly
-calculate this by assuming the true values are equal to the null.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_type1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">fit_power</span>,</span>
-<span>                    sens_true <span class="op">=</span> <span class="fl">0.7</span>,</span>
-<span>                    spec_true <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/summarise_trials.html">summarise_trials</a></span><span class="op">(</span><span class="va">fit_type1</span>, min_pos <span class="op">=</span> <span class="fl">30</span>, fut <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                    n</span></span>
-<span><span class="co">#&gt; decision            200 250 300 350 400 450 500 550</span></span>
-<span><span class="co">#&gt;   stop for futility 160  18  12   2   2   3   1   2</span></span>
-<span><span class="co">#&gt;   power stop_futility  n_avg      sens      spec mean_pos</span></span>
-<span><span class="co">#&gt; 1     0             1 222.75 0.6924178 0.8998399   44.405</span></span></code></pre></div>
-<p>The operating characteristics show the type I error is well
-controlled at the 5% level. <strong>Note</strong>: in practice, one
-should run many simulations (at least 10,000) to get accurate estimates
-of the type I error.</p>
-</div>
-<div class="section level2">
-<h2 id="grid-search">Grid search<a class="anchor" aria-label="anchor" href="#grid-search"></a>
-</h2>
-<p>The true prevalence was passed as <code>prev_true = 0.20</code>,
-commensurate with 20% of subjects in the trial testing positive with the
-reference histology test. We do not know what the actual value of the
-true prevalence was when the trial was originally designed. (In fact, we
-do not know what the input true parameters for sensitivity and
-specificity were either.) It is reasonably straightforward to search a
-grid of input parameters, as follows.</p>
-<p>Assume we are unsure of what the true prevalence might be. We believe
-it will be 15% and 30%. We then wish to evaluate the operating
-characteristics at a grid of plausible values. If we let , we can apply
-the <code><a href="../reference/multi_trial.html">multi_trial()</a></code> function within a loop:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">tab</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
-<span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">prev_true_vec</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">fit_power_i</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/multi_trial.html">multi_trial</a></span><span class="op">(</span></span>
-<span>  sens_true <span class="op">=</span> <span class="fl">0.824</span>,</span>
-<span>  spec_true <span class="op">=</span> <span class="fl">0.963</span>,</span>
-<span>  prev_true <span class="op">=</span> <span class="va">prev_true_vec</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>,</span>
-<span>  endpoint <span class="op">=</span> <span class="st">"both"</span>,</span>
-<span>  sens_pg <span class="op">=</span> <span class="fl">0.7</span>,</span>
-<span>  spec_pg <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>  prior_sens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
-<span>  prior_spec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
-<span>  prior_prev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
-<span>  succ_sens <span class="op">=</span> <span class="fl">0.985</span>,</span>
-<span>  succ_spec <span class="op">=</span> <span class="fl">0.985</span>,</span>
-<span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, <span class="fl">50</span><span class="op">)</span>,</span>
-<span>  n_mc <span class="op">=</span> <span class="fl">1000</span>,</span>
-<span>  n_trials <span class="op">=</span> <span class="fl">100</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">1234L</span>,</span>
-<span>  ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
-<span>  </span>
-<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/summarise_trials.html">summarise_trials</a></span><span class="op">(</span><span class="va">fit_power_i</span>, min_pos <span class="op">=</span> <span class="fl">30</span>, fut <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
-<span>  <span class="va">tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">tab</span>, <span class="va">out</span><span class="op">)</span></span>
+<span><span class="va">summarise_design</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span>, <span class="va">min_pos</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/summarise_trials.html">summarise_trials</a></span><span class="op">(</span><span class="va">fit</span>, min_pos <span class="op">=</span> <span class="va">min_pos</span>, min_neg <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>                        fut <span class="op">=</span> <span class="fl">0.05</span>, print_table <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>  <span class="va">n</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">args</span><span class="op">$</span><span class="va">n_trials</span></span>
+<span>  <span class="va">wins</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">n</span> <span class="op">*</span> <span class="va">s</span><span class="op">$</span><span class="va">power</span><span class="op">)</span></span>
+<span>  <span class="va">ci</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/binom.test.html" class="external-link">binom.test</a></span><span class="op">(</span><span class="va">wins</span>, <span class="va">n</span><span class="op">)</span><span class="op">$</span><span class="va">conf.int</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    seed <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">args</span><span class="op">$</span><span class="va">seed</span>, trials <span class="op">=</span> <span class="va">n</span>, successes <span class="op">=</span> <span class="va">wins</span>,</span>
+<span>    lower <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, upper <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">s</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>We can then use this to understand how the power changes with the
-assumed true prevalence value, as</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">prev_true_vec</span>, <span class="va">tab</span><span class="op">$</span><span class="va">power</span>,</span>
-<span>     xlab <span class="op">=</span> <span class="st">"True prevalence"</span>,</span>
-<span>     ylab <span class="op">=</span> <span class="st">"Power"</span>,</span>
-<span>     main <span class="op">=</span> <span class="st">"Prevalence vs. power"</span>,</span>
-<span>     type <span class="op">=</span> <span class="st">"b"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="julian_files/figure-html/plot-1.png" class="r-plt" alt="" width="480"></p>
-<p><strong>Note</strong>: to allow the vignette to compile quickly, we
-have only used <code>n_mc = 1000</code> and <code>n_trials = 100</code>.
-In practice, these values would both need substantially larger.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">joint_trial</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sensitivity</span>, <span class="va">specificity</span>, <span class="va">prevalence</span>, <span class="va">trials</span>, <span class="va">seed</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/multi_trial.html">multi_trial</a></span><span class="op">(</span></span>
+<span>    sens_true <span class="op">=</span> <span class="va">sensitivity</span>, spec_true <span class="op">=</span> <span class="va">specificity</span>, prev_true <span class="op">=</span> <span class="va">prevalence</span>,</span>
+<span>    endpoint <span class="op">=</span> <span class="st">"both"</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
+<span>    prior_sens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>, prior_spec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
+<span>    prior_prev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>, succ_sens <span class="op">=</span> <span class="fl">0.985</span>, succ_spec <span class="op">=</span> <span class="fl">0.985</span>,</span>
+<span>    n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, <span class="fl">50</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"exact"</span>,</span>
+<span>    n_trials <span class="op">=</span> <span class="va">trials</span>, seed <span class="op">=</span> <span class="va">seed</span>, ncores <span class="op">=</span> <span class="va">workers</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">sensitivity</span>, <span class="va">specificity</span>, <span class="va">prevalence</span>,</span>
+<span>             <span class="fu">summarise_design</span><span class="op">(</span><span class="va">fit</span>, min_pos <span class="op">=</span> <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">alternative</span> <span class="op">&lt;-</span> <span class="fu">joint_trial</span><span class="op">(</span><span class="fl">0.824</span>, <span class="fl">0.963</span>, <span class="fl">0.20</span>, trials <span class="op">=</span> <span class="fl">5000L</span>, seed <span class="op">=</span> <span class="fl">3456L</span><span class="op">)</span></span>
+<span><span class="va">nulls</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  <span class="fu">joint_trial</span><span class="op">(</span><span class="fl">0.70</span>, <span class="fl">0.90</span>, <span class="fl">0.20</span>, trials <span class="op">=</span> <span class="fl">10000L</span>, seed <span class="op">=</span> <span class="fl">4567L</span><span class="op">)</span>,</span>
+<span>  <span class="fu">joint_trial</span><span class="op">(</span><span class="fl">0.70</span>, <span class="fl">1.00</span>, <span class="fl">0.20</span>, trials <span class="op">=</span> <span class="fl">10000L</span>, seed <span class="op">=</span> <span class="fl">5678L</span><span class="op">)</span>,</span>
+<span>  <span class="fu">joint_trial</span><span class="op">(</span><span class="fl">1.00</span>, <span class="fl">0.90</span>, <span class="fl">0.20</span>, trials <span class="op">=</span> <span class="fl">10000L</span>, seed <span class="op">=</span> <span class="fl">6789L</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="power-and-enrolment">Power and enrolment<a class="anchor" aria-label="anchor" href="#power-and-enrolment"></a>
+</h3>
+<table class="table">
+<thead><tr class="header">
+<th align="right">Trials</th>
+<th align="right">Power</th>
+<th align="right">95% interval</th>
+<th align="right">Futility</th>
+<th align="right">Mean N</th>
+<th align="right">Mean positives</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td align="right">5000</td>
+<td align="right">91.42%</td>
+<td align="right">90.61% to 92.18%</td>
+<td align="right">7.12%</td>
+<td align="right">323.7</td>
+<td align="right">64.8</td>
+</tr></tbody>
+</table>
+<p>The simulated power is 91.42% under the stated alternative. Mean
+enrolment is 323.7 participants, with Monte Carlo standard error 1.96.
+These results must be considered alongside type I error.</p>
+</div>
+<div class="section level3">
+<h3 id="type-i-error-for-the-joint-claim">Type I error for the joint claim<a class="anchor" aria-label="anchor" href="#type-i-error-for-the-joint-claim"></a>
+</h3>
+<p>When success requires both endpoints, the null hypothesis is that
+sensitivity is at most 0.70 <strong>or</strong> specificity is at most
+0.90 (Stark and Zapf, 2020). Setting both endpoints to their goals
+examines only one point of this null. We also set one endpoint at its
+goal while the other has perfect true performance. These boundary
+scenarios make it easier to meet the other criterion.</p>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="17%">
+<col width="17%">
+<col width="14%">
+<col width="18%">
+<col width="21%">
+<col width="10%">
+</colgroup>
+<thead><tr class="header">
+<th align="right">Sensitivity</th>
+<th align="right">Specificity</th>
+<th align="right">Successes</th>
+<th align="right">Type I error</th>
+<th align="right">95% interval</th>
+<th align="right">Mean N</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="right">0.70</td>
+<td align="right">0.90</td>
+<td align="right">22</td>
+<td align="right">0.22%</td>
+<td align="right">0.14% to 0.33%</td>
+<td align="right">223.9</td>
+</tr>
+<tr class="even">
+<td align="right">0.70</td>
+<td align="right">1.00</td>
+<td align="right">592</td>
+<td align="right">5.92%</td>
+<td align="right">5.47% to 6.40%</td>
+<td align="right">307.1</td>
+</tr>
+<tr class="odd">
+<td align="right">1.00</td>
+<td align="right">0.90</td>
+<td align="right">645</td>
+<td align="right">6.45%</td>
+<td align="right">5.98% to 6.95%</td>
+<td align="right">305.7</td>
+</tr>
+</tbody>
+</table>
+<p>Each row uses 10,000 trials. When both endpoints are at their goals,
+only 0.22% of trials succeed. When only one endpoint is at its goal, the
+estimates are 5.92% and 6.45%. <strong>Both partial-null intervals lie
+above 5%.</strong> The proposed thresholds do not provide the intended
+control. These examples do not identify the worst case over every
+prevalence and endpoint combination.</p>
+<p>The <a href="type1-error.html">threshold calibration vignette</a>
+demonstrates screening and independent confirmation for a single
+endpoint. For the joint design, assess each candidate across both
+partial nulls and plausible prevalences. Reassess power with the
+selected thresholds.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="sensitivity-to-prevalence">Sensitivity to prevalence<a class="anchor" aria-label="anchor" href="#sensitivity-to-prevalence"></a>
+</h2>
+<p>Use common random numbers across the following grid to compare power
+at different prevalences. This exploration retains the original
+thresholds, so it describes the uncalibrated design.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">prevalence</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="fl">0.30</span>, by <span class="op">=</span> <span class="fl">0.025</span><span class="op">)</span></span>
+<span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">prevalence</span>, <span class="kw">function</span><span class="op">(</span><span class="va">p</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu">joint_trial</span><span class="op">(</span><span class="fl">0.824</span>, <span class="fl">0.963</span>, <span class="va">p</span>, trials <span class="op">=</span> <span class="fl">2000L</span>, seed <span class="op">=</span> <span class="fl">7890L</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="julian_files/figure-html/prevalence-plot-1.png" class="r-plt" alt="Power increases over the prevalence grid from 15 to 30 percent. Vertical lines show pointwise 95 percent Monte Carlo intervals." width="100%"></p>
+<p>The vertical lines are pointwise 95% binomial intervals. Each point
+uses 2,000 trials with a different seed from the primary power
+calculation. Higher prevalence gives more reference positives for
+estimating sensitivity and fewer reference negatives for estimating
+specificity. Power increases over this particular range. That pattern
+need not hold for other assumptions or higher prevalences.</p>
+</div>
+<div class="section level2">
+<h2 id="reproduce-the-simulations">Reproduce the simulations<a class="anchor" aria-label="anchor" href="#reproduce-the-simulations"></a>
+</h2>
+<p>The tables and figure use saved results from <code>adaptDiag</code>
+0.1.1.9000. The simulation chunks above come from the same script that
+generated the results. With this package version installed, run
+<code>Rscript data-raw/vignette-sims.R</code> from the package source
+directory to rebuild the results for both vignettes. The file
+<code>vignettes/vignette-sims.rda</code> contains the scenario
+summaries, seeds, generating code, R session information, and checksums
+of the package R files. Change <code>workers</code> to use fewer
+cores.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<p>Broglio KR, Connor JT, Berry SM. Not too big, not too small: a
+<p>Broglio KR, Connor JT, Berry SM (2014). Not too big, not too small: a
 Goldilocks approach to sample size selection. <em>Journal of
-Biopharmaceutical Statistics</em>, 2014; <strong>24(3)</strong>:
-685–705.</p>
-<p>Julian TB, Blumencranz P, Deck K, Whitworth P, Berry DA, Berry SM,
-Rosenberg A, et al. Novel intraoperative molecular test for sentinel
-lymph node metastases in patients with early-stage breast cancer.
-<em>Journal of Clinical Oncology: Official Journal of the American
-Society of Clinical Oncology</em>, 2008; <strong>26(20)</strong>:
-3338–3345.</p>
+Biopharmaceutical Statistics</em>, <strong>24</strong>(3), 685–705. <a href="https://doi.org/10.1080/10543406.2014.888569" class="external-link">doi:10.1080/10543406.2014.888569</a>.</p>
+<p>Julian TB, Blumencranz P, Deck K, Whitworth P, Berry DA, Berry SM, et
+al. (2008). Novel intraoperative molecular test for sentinel lymph node
+metastases in patients with early-stage breast cancer. <em>Journal of
+Clinical Oncology</em>, <strong>26</strong>(20), 3338–3345. <a href="https://doi.org/10.1200/JCO.2007.14.0665" class="external-link">doi:10.1200/JCO.2007.14.0665</a>.</p>
+<p>Stark M, Zapf A (2020). Sample size calculation and re-estimation
+based on the prevalence in a single-arm confirmatory diagnostic accuracy
+study. <em>Statistical Methods in Medical Research</em>,
+<strong>29</strong>(10), 2958–2971. <a href="https://doi.org/10.1177/0962280220913588" class="external-link">doi:10.1177/0962280220913588</a>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

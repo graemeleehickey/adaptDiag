@@ -1,244 +1,185 @@
-# Example: GeneSearch Breast Lymph Node Assay
+# Evaluating sensitivity and specificity for the GeneSearch assay
+
+Julian et al. (2008) evaluated an intraoperative assay for sentinel
+lymph node metastases in patients with early-stage breast cancer. Using
+this setting, we illustrate an adaptive design motivated by Broglio et
+al. (2014). The design assumptions below are illustrative. Our aim is to
+assess the proposed decision rules, including whether a 0.985 posterior
+threshold controls the probability of a false success.
+
+## Design and decision rules
+
+Compare the GeneSearch Breast Lymph Node assay with histology. Assume
+that paired test results are available for everyone at each analysis.
+Under the alternative, set sensitivity to 0.824, specificity to 0.963,
+and prevalence to 0.20. Assign sensitivity, specificity, and prevalence
+independent Beta(0.1, 0.1) priors. Each puts substantial mass near zero
+and one, so sensitivity to prior choice deserves particular attention
+when few participants are reference positive.
+
+Start at 200 participants and analyse every additional 50 through 700.
+Require at least 30 reference positives for a decision, including final
+success. Use no minimum number of reference negatives in this example.
+The trial succeeds when both posterior conditions hold at the same
+eligible look.
+
+P(\mathrm{Se} \> 0.70 \mid D) \ge 0.985 \quad \text{and} \quad
+P(\mathrm{Sp} \> 0.90 \mid D) \ge 0.985.
+
+If these conditions are unmet at an eligible interim look, stop for
+binding futility when the predictive probability of meeting both
+conditions at 700 is below 0.05. Otherwise continue. A trial without
+success by the final look is unsuccessful.
+
+The number of future reference positives determines how many future
+observations inform each endpoint. With `method = "exact"`,
+[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
+calculates the two probabilities of success conditional on each possible
+reference count, multiplies them within that split, and averages over
+the predictive distribution of the count. Multiplying the marginal
+predictions would ignore their shared denominator structure.
+
+## Simulate the alternative and null scenarios
+
+We use the same analysis settings for all scenarios. Each simulation
+generates all looks. The summary then applies the minimum counts and
+binding futility rule. The 95% intervals quantify Monte Carlo
+uncertainty across simulated trials.
 
 ``` r
 
 library(adaptDiag)
-```
+RNGkind("Mersenne-Twister", "Inversion", "Rejection")
+workers <- 4L
 
-## Problem
-
-Broglio et al. (2014) describe an example diagnostic study from Julian
-et al. (2008). This was a single-arm diagnostic study of the GeneSearch
-Breast Lymph Node (BLN) Assay for patients with breast cancer undergoing
-sentinel lymph node (SLN) biopsy. The new BLN test yielded a result
-during the surgery, i.e. intra-operatively, which yielded a positive or
-negative test for metastasis. The gold standard reference test was
-histologic evaluation. Whilst histologic evaluation may not be known
-immediately, we assume it is available soon after, meaning both test
-results (BLN and reference) are known immediately.
-
-The trial would be declared successful if the new test sensitivity
-($`\pi_1`$) and specificity ($`\pi_0`$) satisfy the following posterior
-probability inequalities:
-
-``` math
-P[\pi_1 > 0.70 | \text{Data}] \ge 0.985 \, \text{  and } P[\pi_0 > 0.90 | \text{Data}] \ge 0.985.
-```
-
-Based on this, we know that
-
-``` r
-
-sens_pg <- 0.7
-spec_pg <- 0.9
-
-succ_sens <- 0.985
-succ_spec <- 0.985
-
-endpoint <- "both"
-```
-
-The thresholds of 0.985 were reported as being chosen to control the
-overall type I error at \<5%. In general, when there are interim looks
-at the data, a type I error penalty must be paid. The choice of
-thresholds can be determined using simulation (in the null model space)
-at multiple sequential thresholds, and identify which threshold(s) lead
-to type I error below the required value.
-
-Their study did not specify what the assumed sensitivity, specificity,
-or true prevalence was. From the pilot (beta) study reported by Julian
-et al. (2008), we assume that the true values are:
-
-``` r
-
-sens_true <- 0.824
-spec_true <- 0.963
-prev_true <- 0.2
-```
-
-There was no prevalence value reported from the pilot study, so we
-assume `prev_true <- 0.20`.
-
-The prior distributions for `prior_sens`, `prior_spec`, and
-`prior_prev`, are all assumed to be independent
-$`\text{Beta}(0.1, 0.1)`$. This is passed as:
-
-``` r
-
-prior_sens <- c(0.1, 0.1)
-prior_spec <- c(0.1, 0.1)
-prior_prev <- c(0.1, 0.1)
-```
-
-The trial sample size selection analyses were planned starting when
-$`n=200`$ patients were enrolled, and after every additional $`n=50`$
-patients, up to a maximum of $`n=700`$. Hence, we can set:
-
-``` r
-
-n_at_looks <- seq.int(200, 700, by = 50)
-```
-
-## Simulation
-
-We can simulate trials under this design using the `adaptDiag` package
-function
-[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
-function as follows:
-
-``` r
-
-fit_power <- multi_trial(
-  sens_true = 0.824,
-  spec_true = 0.963,
-  prev_true = 0.20,
-  endpoint = "both",
-  sens_pg = 0.7,
-  spec_pg = 0.9,
-  prior_sens = c(0.1, 0.1),
-  prior_spec = c(0.1, 0.1),
-  prior_prev = c(0.1, 0.1),
-  succ_sens = 0.985,
-  succ_spec = 0.985,
-  n_at_looks = seq(200, 700, 50),
-  n_mc = 10000,
-  n_trials = 200,
-  seed = 1234L,
-  ncores = 1L)
-#> Loading required package: foreach
-#> Loading required package: rngtools
-```
-
-Here, we have only simulated 200 trials here, using a total of 1 core.
-In general, `n_trials` should be larger, and `ncores` should be set as
-large as possible dependent on the machine being used to perform the
-calculations. The Monte Carlo integration performed for futility
-assessment is based on `n_mc = 10000` draws.
-
-To determine the operating characteristics, we need to also specify the
-futility stopping rule. That is, we wish to calculate the posterior
-predictive probability of eventual trial success at the maximum sample
-size. Using conjugacy, the posterior predictive distribution of cases is
-Beta-Binomial (Broglio et al. 2014). For the GeneSearch BLN Assay study,
-the futility stopping rule was set at 5% – that is, if the posterior
-predictive probability of eventual study success is \<0.05, the study
-will terminate early.
-
-We add in an additional criterion that the study cannot stop for early
-success or futility until a fixed number of reference positive cases are
-observed. We implement these 2 criteria and extract the operating
-characteristic as follows:
-
-``` r
-
-summarise_trials(fit_power, min_pos = 30, fut = 0.05)
-#>                    n
-#> decision            200 250 300 350 400 450 500 550 600 650 700
-#>   early win          62  28  21  23  16  10   9   6   5   4   0
-#>   late win            0   0   0   0   0   0   0   0   0   0   2
-#>   stop for futility   5   0   2   0   1   0   2   4   0   0   0
-#>   power stop_futility  n_avg      sens      spec mean_pos
-#> 1  0.93          0.07 323.25 0.8374433 0.9635257    64.43
-```
-
-The printed output shows a table with columns listing the sample size
-looks, and rows listing the reasons for the trial stopping. Below this
-table we also see estimates of the study power, average sample size,
-proportion of trials stopping for futility, as well as posterior
-estimates of the sensitivity and specificity.
-
-We also wish to evaluate the type I error. We can straightforwardly
-calculate this by assuming the true values are equal to the null.
-
-``` r
-
-fit_type1 <- update(fit_power,
-                    sens_true = 0.7,
-                    spec_true = 0.9)
-
-summarise_trials(fit_type1, min_pos = 30, fut = 0.05)
-#>                    n
-#> decision            200 250 300 350 400 450 500 550
-#>   stop for futility 160  18  12   2   2   3   1   2
-#>   power stop_futility  n_avg      sens      spec mean_pos
-#> 1     0             1 222.75 0.6924178 0.8998399   44.405
-```
-
-The operating characteristics show the type I error is well controlled
-at the 5% level. **Note**: in practice, one should run many simulations
-(at least 10,000) to get accurate estimates of the type I error.
-
-## Grid search
-
-The true prevalence was passed as `prev_true = 0.20`, commensurate with
-20% of subjects in the trial testing positive with the reference
-histology test. We do not know what the actual value of the true
-prevalence was when the trial was originally designed. (In fact, we do
-not know what the input true parameters for sensitivity and specificity
-were either.) It is reasonably straightforward to search a grid of input
-parameters, as follows.
-
-Assume we are unsure of what the true prevalence might be. We believe it
-will be 15% and 30%. We then wish to evaluate the operating
-characteristics at a grid of plausible values. If we let , we can apply
-the
-[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
-function within a loop:
-
-``` r
-
-tab <- NULL
-
-for (i in seq_along(prev_true_vec)) {
-  fit_power_i <- multi_trial(
-  sens_true = 0.824,
-  spec_true = 0.963,
-  prev_true = prev_true_vec[i],
-  endpoint = "both",
-  sens_pg = 0.7,
-  spec_pg = 0.9,
-  prior_sens = c(0.1, 0.1),
-  prior_spec = c(0.1, 0.1),
-  prior_prev = c(0.1, 0.1),
-  succ_sens = 0.985,
-  succ_spec = 0.985,
-  n_at_looks = seq(200, 700, 50),
-  n_mc = 1000,
-  n_trials = 100,
-  seed = 1234L,
-  ncores = 1L)
-  
-  out <- summarise_trials(fit_power_i, min_pos = 30, fut = 0.05)
-  tab <- rbind(tab, out)
+summarise_design <- function(fit, min_pos) {
+  s <- summarise_trials(fit, min_pos = min_pos, min_neg = 0,
+                        fut = 0.05, print_table = FALSE)
+  n <- fit$args$n_trials
+  wins <- round(n * s$power)
+  ci <- binom.test(wins, n)$conf.int
+  data.frame(
+    seed = fit$args$seed, trials = n, successes = wins,
+    lower = ci[1], upper = ci[2], s
+  )
 }
 ```
 
-We can then use this to understand how the power changes with the
-assumed true prevalence value, as
+``` r
+
+joint_trial <- function(sensitivity, specificity, prevalence, trials, seed) {
+  fit <- multi_trial(
+    sens_true = sensitivity, spec_true = specificity, prev_true = prevalence,
+    endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
+    prior_sens = c(0.1, 0.1), prior_spec = c(0.1, 0.1),
+    prior_prev = c(0.1, 0.1), succ_sens = 0.985, succ_spec = 0.985,
+    n_at_looks = seq(200, 700, 50), method = "exact",
+    n_trials = trials, seed = seed, ncores = workers
+  )
+  data.frame(sensitivity, specificity, prevalence,
+             summarise_design(fit, min_pos = 30))
+}
+```
 
 ``` r
 
-plot(prev_true_vec, tab$power,
-     xlab = "True prevalence",
-     ylab = "Power",
-     main = "Prevalence vs. power",
-     type = "b")
+alternative <- joint_trial(0.824, 0.963, 0.20, trials = 5000L, seed = 3456L)
+nulls <- rbind(
+  joint_trial(0.70, 0.90, 0.20, trials = 10000L, seed = 4567L),
+  joint_trial(0.70, 1.00, 0.20, trials = 10000L, seed = 5678L),
+  joint_trial(1.00, 0.90, 0.20, trials = 10000L, seed = 6789L)
+)
 ```
 
-![](julian_files/figure-html/plot-1.png)
+### Power and enrolment
 
-**Note**: to allow the vignette to compile quickly, we have only used
-`n_mc = 1000` and `n_trials = 100`. In practice, these values would both
-need substantially larger.
+| Trials |  Power |     95% interval | Futility | Mean N | Mean positives |
+|-------:|-------:|-----------------:|---------:|-------:|---------------:|
+|   5000 | 91.42% | 90.61% to 92.18% |    7.12% |  323.7 |           64.8 |
+
+The simulated power is 91.42% under the stated alternative. Mean
+enrolment is 323.7 participants, with Monte Carlo standard error 1.96.
+These results must be considered alongside type I error.
+
+### Type I error for the joint claim
+
+When success requires both endpoints, the null hypothesis is that
+sensitivity is at most 0.70 **or** specificity is at most 0.90 (Stark
+and Zapf, 2020). Setting both endpoints to their goals examines only one
+point of this null. We also set one endpoint at its goal while the other
+has perfect true performance. These boundary scenarios make it easier to
+meet the other criterion.
+
+| Sensitivity | Specificity | Successes | Type I error |   95% interval | Mean N |
+|------------:|------------:|----------:|-------------:|---------------:|-------:|
+|        0.70 |        0.90 |        22 |        0.22% | 0.14% to 0.33% |  223.9 |
+|        0.70 |        1.00 |       592 |        5.92% | 5.47% to 6.40% |  307.1 |
+|        1.00 |        0.90 |       645 |        6.45% | 5.98% to 6.95% |  305.7 |
+
+Each row uses 10,000 trials. When both endpoints are at their goals,
+only 0.22% of trials succeed. When only one endpoint is at its goal, the
+estimates are 5.92% and 6.45%. **Both partial-null intervals lie above
+5%.** The proposed thresholds do not provide the intended control. These
+examples do not identify the worst case over every prevalence and
+endpoint combination.
+
+The [threshold calibration
+vignette](https://graemeleehickey.github.io/adaptDiag/articles/type1-error.md)
+demonstrates screening and independent confirmation for a single
+endpoint. For the joint design, assess each candidate across both
+partial nulls and plausible prevalences. Reassess power with the
+selected thresholds.
+
+## Sensitivity to prevalence
+
+Use common random numbers across the following grid to compare power at
+different prevalences. This exploration retains the original thresholds,
+so it describes the uncalibrated design.
+
+``` r
+
+prevalence <- seq(0.15, 0.30, by = 0.025)
+grid <- do.call(rbind, lapply(prevalence, function(p) {
+  joint_trial(0.824, 0.963, p, trials = 2000L, seed = 7890L)
+}))
+```
+
+![Power increases over the prevalence grid from 15 to 30 percent.
+Vertical lines show pointwise 95 percent Monte Carlo
+intervals.](julian_files/figure-html/prevalence-plot-1.png)
+
+The vertical lines are pointwise 95% binomial intervals. Each point uses
+2,000 trials with a different seed from the primary power calculation.
+Higher prevalence gives more reference positives for estimating
+sensitivity and fewer reference negatives for estimating specificity.
+Power increases over this particular range. That pattern need not hold
+for other assumptions or higher prevalences.
+
+## Reproduce the simulations
+
+The tables and figure use saved results from `adaptDiag` 0.1.1.9000. The
+simulation chunks above come from the same script that generated the
+results. With this package version installed, run
+`Rscript data-raw/vignette-sims.R` from the package source directory to
+rebuild the results for both vignettes. The file
+`vignettes/vignette-sims.rda` contains the scenario summaries, seeds,
+generating code, R session information, and checksums of the package R
+files. Change `workers` to use fewer cores.
 
 ## References
 
-Broglio KR, Connor JT, Berry SM. Not too big, not too small: a
+Broglio KR, Connor JT, Berry SM (2014). Not too big, not too small: a
 Goldilocks approach to sample size selection. *Journal of
-Biopharmaceutical Statistics*, 2014; **24(3)**: 685–705.
+Biopharmaceutical Statistics*, **24**(3), 685–705.
+[doi:10.1080/10543406.2014.888569](https://doi.org/10.1080/10543406.2014.888569).
 
-Julian TB, Blumencranz P, Deck K, Whitworth P, Berry DA, Berry SM,
-Rosenberg A, et al. Novel intraoperative molecular test for sentinel
-lymph node metastases in patients with early-stage breast cancer.
-*Journal of Clinical Oncology: Official Journal of the American Society
-of Clinical Oncology*, 2008; **26(20)**: 3338–3345.
+Julian TB, Blumencranz P, Deck K, Whitworth P, Berry DA, Berry SM, et
+al. (2008). Novel intraoperative molecular test for sentinel lymph node
+metastases in patients with early-stage breast cancer. *Journal of
+Clinical Oncology*, **26**(20), 3338–3345.
+[doi:10.1200/JCO.2007.14.0665](https://doi.org/10.1200/JCO.2007.14.0665).
+
+Stark M, Zapf A (2020). Sample size calculation and re-estimation based
+on the prevalence in a single-arm confirmatory diagnostic accuracy
+study. *Statistical Methods in Medical Research*, **29**(10), 2958–2971.
+[doi:10.1177/0962280220913588](https://doi.org/10.1177/0962280220913588).

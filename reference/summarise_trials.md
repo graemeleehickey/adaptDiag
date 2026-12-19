@@ -1,89 +1,121 @@
-# Summarise results of multiple simulated trials to give the operating characteristics
+# Summarise operating characteristics and stopping decisions
 
-Summarise results of multiple simulated trials to give the operating
-characteristics
+Apply binding futility and success rules to simulations from
+[`multi_trial`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md).
+Reuse the same trials to compare minimum case counts and futility
+thresholds.
 
 ## Usage
 
 ``` r
-summarise_trials(data, min_pos = 1, fut = 0)
+summarise_trials(
+  data,
+  min_pos = 1,
+  fut = 0,
+  min_neg = 0,
+  details = FALSE,
+  print_table = TRUE
+)
 ```
 
 ## Arguments
 
 - data:
 
-  list. Output from the
-  [`multi_trial`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
-  function.
+  Result of
+  [`multi_trial`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md).
 
-- min_pos:
+- min_pos, min_neg:
 
-  integer. The minimum number of reference positive cases before
-  stopping is allowed. Default is `min_pos = 1`.
+  Minimum numbers of reference positives and negatives required for any
+  decision, including final success. Both are non-negative integers.
+  Defaults of 1 and 0 retain the original rule for all endpoints. For
+  specificity alone, consider `min_pos = 0` and a positive `min_neg`.
 
 - fut:
 
-  scalar. A probability threshold at which the posterior predictive
-  probability of eventual success is compared to. If the probability is
-  less than `fut`, the trial stops for binding futility. Default is
-  `fut = 0`, which corresponds to no stopping for futility.
+  Probability in \[0, 1\]. At an eligible interim look without success,
+  stop for binding futility if the predictive probability of meeting the
+  selected endpoint criteria at maximum enrolment is strictly below this
+  value. Zero disables futility.
+
+- details:
+
+  If `TRUE`, also return the stopping table and the decision for each
+  trial.
+
+- print_table:
+
+  If `TRUE`, print counts by decision and sample size.
 
 ## Value
 
-A data frame of row length 1, with the following columns:
+By default a one-row data frame containing the following estimates.
 
-- `power`: Power is defined as the proportion of trials that result in
-  success, irrespective of whether it is an early stop for success or
-  not. Trials that stop for futility, but which subsequently go on to be
-  successful, are not considered as a success. In other words, the
-  futility decision is binding, and in practice, if a trial triggered a
-  futility rule, the sponsor would not see the eventual outcome if the
-  trial were to continue enrolling. When the performance goals are set
-  equal to the respective true values, the power returned is the type I
-  error.
+- `power`:
 
-- `stop_futility`: The proportion of trials that stopped early for
-  expected futility.
+  Proportion of trials achieving early or final success.
 
-- `n_avg`: The average sample size for trials at the stage they stopped.
+- `stop_futility`:
 
-- `sens`: The average sensitivity for trials at the stage they stopped.
+  Proportion stopping for binding futility.
 
-- `spec`: The average specificity for trials at the stage they stopped.
+- `n_avg`:
 
-- `mean_pos`: The average number of reference positive cases for trials
-  at the stage they stopped.
+  Mean sample size at stopping.
+
+- `sens`, `spec`:
+
+  Means of the trial-specific posterior medians at stopping.
+
+- `mean_pos`:
+
+  Mean number of reference positives at stopping.
+
+- `power_mcse`, `stop_futility_mcse`, `n_avg_mcse`:
+
+  Monte Carlo standard errors based on the sample standard deviation
+  across trials divided by the square root of the number of trials.
+  These are `NA` for one trial. A zero estimate for a rare outcome does
+  not establish that it is impossible.
+
+With `details = TRUE`, the result is a list with `summary` (the same
+data frame), `decisions` (counts by decision and planned sample size),
+and `trials` (one row per trial at stopping, including the decision).
+
+## Details
+
+At the first eligible look meeting all selected posterior thresholds,
+the trial succeeds. Success takes precedence over futility. A trial
+stopped for futility is unsuccessful even if the simulated final results
+would have met the success criteria. Trials still below either minimum
+at the final look are unsuccessful.
+
+For a sensitivity-only or specificity-only design the probability of
+success under the corresponding null measures type I error for that
+scenario. If both criteria must be met, the null holds whenever either
+test property is at or below its goal. Examine partial nulls, including
+cases where the other property is well above its goal.
 
 ## Examples
 
 ``` r
-data <- multi_trial(
-    sens_true = 0.9,
-    spec_true = 0.95,
-    prev_true = 0.1,
-    endpoint = "both",
-    sens_pg = 0.8,
-    spec_pg = 0.8,
-    prior_sens = c(1, 1),
-    prior_spec = c(1, 1),
-    prior_prev = c(1, 1),
-    succ_sens = 0.95,
-    succ_spec = 0.95,
-    n_at_looks = c(200, 400, 600, 800, 1000),
-    n_mc = 10000,
-    n_trials = 20,
-    ncores = 1
-    )
-#> 
-
-summarise_trials(data, fut = 0.05, min_pos = 10)
+fit <- multi_trial(
+  sens_true = 0.90, spec_true = 0.95, prev_true = 0.20,
+  n_at_looks = c(100, 200), n_trials = 20, method = "exact", seed = 123
+)
+result <- summarise_trials(fit, min_pos = 10, min_neg = 10, fut = 0.05,
+                           details = TRUE, print_table = FALSE)
+result$summary
+#>   power stop_futility n_avg     sens      spec mean_pos power_mcse
+#> 1   0.6           0.1   150 0.909881 0.9577555     29.7  0.1123903
+#>   stop_futility_mcse n_avg_mcse
+#> 1         0.06882472   11.47079
+result$decisions
 #>                    n
-#> decision            200 400 600 800 1000
-#>   early win           5   6   3   2    0
-#>   late win            0   0   0   0    2
-#>   stop for futility   1   0   0   1    0
-#> 
-#>   power stop_futility n_avg      sens      spec mean_pos
-#> 1   0.9           0.1   490 0.9024721 0.9525038    49.25
+#> decision            100 200
+#>   early win           8   0
+#>   late win            0   4
+#>   no stopping         0   6
+#>   stop for futility   2   0
 ```
