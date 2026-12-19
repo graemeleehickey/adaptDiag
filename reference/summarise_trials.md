@@ -72,9 +72,14 @@ By default, a data frame with one row and the following columns.
   trials, or `NA` for one trial. For rare outcomes, the estimate can be
   zero if no events are observed.
 
-With `details = TRUE`, the result is a list containing `summary` (the
-same data frame), `decisions` (counts by decision and sample size), and
-`trials` (one row per trial at stopping, including the decision).
+With `details = TRUE`, the result is an `adapt_diag_summary` list
+containing `summary` (the same data frame), `decisions` (counts by
+decision and sample size), and `trials` (one row per trial at stopping,
+including the decision). The `simulation` and `rules` components retain
+the original simulation and stopping rules for
+[trial_methods](https://graemeleehickey.github.io/adaptDiag/reference/trial_methods.md)
+and
+[trial_plots](https://graemeleehickey.github.io/adaptDiag/reference/trial_plots.md).
 
 ## Details
 

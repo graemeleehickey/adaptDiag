@@ -72,10 +72,24 @@
 
         </dt>
         <dd>Summarise operating characteristics and stopping decisions</dd>
-      </dl></div><div class="section level2">
-      <h2 id="sample-size">Sample size<a class="anchor" aria-label="anchor" href="#sample-size"></a></h2>
 
-      <div class="section-desc"><p>Calculate the sample size for a one-sided exact binomial test.</p></div>
+        <dt>
+
+          <code><a href="compare_rules.html">compare_rules()</a></code>
+
+        </dt>
+        <dd>Compare stopping rules on the same trials</dd>
+
+        <dt>
+
+          <code><a href="sim_grid.html">sim_grid()</a></code>
+
+        </dt>
+        <dd>Simulate a grid of diagnostic trial scenarios</dd>
+      </dl></div><div class="section level2">
+      <h2 id="reporting-results">Reporting results<a class="anchor" aria-label="anchor" href="#reporting-results"></a></h2>
+
+      <div class="section-desc"><p>Inspect trial decisions, plot the results, and assess estimation at stopping.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -84,10 +98,70 @@
 
       <dl><dt>
 
+          <code><a href="trial_methods.html">tidy()</a></code> <code><a href="trial_methods.html">glance()</a></code> <code><a href="trial_methods.html">augment()</a></code> <code><a href="trial_methods.html">print(<i>&lt;adapt_diag_sim&gt;</i>)</a></code> <code><a href="trial_methods.html">print(<i>&lt;adapt_diag_summary&gt;</i>)</a></code> <code><a href="trial_methods.html">summary(<i>&lt;adapt_diag_sim&gt;</i>)</a></code> <code><a href="trial_methods.html">summary(<i>&lt;adapt_diag_summary&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Inspect simulations and summarise operating characteristics</dd>
+
+        <dt>
+
+          <code><a href="trial_plots.html">plot(<i>&lt;adapt_diag_sim&gt;</i>)</a></code> <code><a href="trial_plots.html">plot(<i>&lt;adapt_diag_summary&gt;</i>)</a></code> <code><a href="trial_plots.html">autoplot(<i>&lt;adapt_diag_sim&gt;</i>)</a></code> <code><a href="trial_plots.html">autoplot(<i>&lt;adapt_diag_summary&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot diagnostic trial decisions and probabilities</dd>
+
+        <dt>
+
+          <code><a href="estimate_bias.html">estimate_bias()</a></code>
+
+        </dt>
+        <dd>Bias, root mean squared error, and coverage at stopping</dd>
+      </dl></div><div class="section level2">
+      <h2 id="design-and-sample-size">Design and sample size<a class="anchor" aria-label="anchor" href="#design-and-sample-size"></a></h2>
+
+      <div class="section-desc"><p>Search across adaptive designs or calculate a fixed sample size for an exact binomial test.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="calibrate_threshold.html">calibrate_threshold()</a></code> <code><a href="calibrate_threshold.html">sample_size()</a></code>
+
+        </dt>
+        <dd>Search for a posterior threshold or maximum adaptive sample size</dd>
+
+        <dt>
+
           <code><a href="binom_sample_size.html">binom_sample_size()</a></code>
 
         </dt>
         <dd>Minimum sample size for a one-sided exact binomial test</dd>
+      </dl></div><div class="section level2">
+      <h2 id="interim-analysis">Interim analysis<a class="anchor" aria-label="anchor" href="#interim-analysis"></a></h2>
+
+      <div class="section-desc"><p>Analyse observed results and tabulate the counts required for success.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="analyse_interim.html">analyse_interim()</a></code>
+
+        </dt>
+        <dd>Analyse a cumulative diagnostic table at one look</dd>
+
+        <dt>
+
+          <code><a href="stopping_boundaries.html">stopping_boundaries()</a></code>
+
+        </dt>
+        <dd>Minimum correct classifications for posterior success</dd>
       </dl></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

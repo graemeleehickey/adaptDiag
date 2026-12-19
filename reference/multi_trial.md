@@ -100,9 +100,10 @@ multi_trial(
 
 ## Value
 
-A list returned invisibly with the original `call`, the argument values
-used (`args`), and a data frame (`sims`) with one row per trial at each
-analysis. The columns of `sims` are described below.
+An `adapt_diag_sim` list returned invisibly with the original `call`,
+the argument values used (`args`), and a data frame (`sims`) with one
+row per trial at each analysis. The columns of `sims` are described
+below.
 
 - `trial`, `stage`, and `n` identify the trial, analysis number, and
   cumulative sample size, respectively.
@@ -190,9 +191,13 @@ function starts a local socket cluster and closes it on completion.
 ## See also
 
 [`summarise_trials()`](https://graemeleehickey.github.io/adaptDiag/reference/summarise_trials.md)
-for trial decisions and operating characteristics, and
-[`binom_sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/binom_sample_size.md)
-for a one-sided exact binomial test.
+for stopping decisions,
+[trial_methods](https://graemeleehickey.github.io/adaptDiag/reference/trial_methods.md)
+for summaries and broom methods,
+[trial_plots](https://graemeleehickey.github.io/adaptDiag/reference/trial_plots.md)
+for plots, and
+[`compare_rules()`](https://graemeleehickey.github.io/adaptDiag/reference/compare_rules.md)
+to compare stopping rules.
 
 ## Examples
 

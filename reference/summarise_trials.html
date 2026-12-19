@@ -99,7 +99,7 @@
 <li><p><code>sens</code> and <code>spec</code> are the means of the trial-specific posterior medians of sensitivity and specificity at stopping.</p></li>
 <li><p><code>mean_pos</code> is the mean number of reference positives at stopping.</p></li>
 <li><p><code>power_mcse</code>, <code>stop_futility_mcse</code>, and <code>n_avg_mcse</code> give the corresponding Monte Carlo standard errors. Each is the sample standard deviation across trials divided by the square root of the number of trials, or <code>NA</code> for one trial. For rare outcomes, the estimate can be zero if no events are observed.</p></li>
-</ul><p>With <code>details = TRUE</code>, the result is a list containing <code>summary</code> (the same data frame), <code>decisions</code> (counts by decision and sample size), and <code>trials</code> (one row per trial at stopping, including the decision).</p>
+</ul><p>With <code>details = TRUE</code>, the result is an <code>adapt_diag_summary</code> list containing <code>summary</code> (the same data frame), <code>decisions</code> (counts by decision and sample size), and <code>trials</code> (one row per trial at stopping, including the decision). The <code>simulation</code> and <code>rules</code> components retain the original simulation and stopping rules for <a href="trial_methods.html">trial_methods</a> and <a href="trial_plots.html">trial_plots</a>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

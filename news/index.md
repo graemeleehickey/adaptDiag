@@ -22,9 +22,50 @@
 
 ### New features
 
+- [`summary()`](https://rdrr.io/r/base/summary.html) applies stopping
+  rules to a
+  [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
+  simulation. Simulations and detailed summaries support
+  [`print()`](https://rdrr.io/r/base/print.html),
+  [`tidy()`](https://graemeleehickey.github.io/adaptDiag/reference/trial_methods.md),
+  [`glance()`](https://graemeleehickey.github.io/adaptDiag/reference/trial_methods.md),
+  and
+  [`augment()`](https://graemeleehickey.github.io/adaptDiag/reference/trial_methods.md).
+  The default data frame from
+  [`summarise_trials()`](https://graemeleehickey.github.io/adaptDiag/reference/summarise_trials.md)
+  is unchanged.
+
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
+  [`ggplot2::autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  show stopping decisions, enrolment, predictive probabilities, and
+  individual trial trajectories.
+  [`estimate_bias()`](https://graemeleehickey.github.io/adaptDiag/reference/estimate_bias.md)
+  assesses posterior medians and credible interval coverage at stopping.
+
+- [`compare_rules()`](https://graemeleehickey.github.io/adaptDiag/reference/compare_rules.md)
+  calculates paired differences and Monte Carlo standard errors on the
+  same simulated trials.
+  [`sim_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/sim_grid.md)
+  evaluates combinations of simulation settings and records the seed for
+  each run.
+
+- [`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
+  searches for a posterior threshold under specified null scenarios.
+  [`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
+  compares adaptive schedules under specified alternatives. Both
+  searches account for binding futility and use simultaneous one-sided
+  binomial limits for selection.
+
+- [`analyse_interim()`](https://graemeleehickey.github.io/adaptDiag/reference/analyse_interim.md)
+  applies the trial rules to a cumulative diagnostic table.
+  [`stopping_boundaries()`](https://graemeleehickey.github.io/adaptDiag/reference/stopping_boundaries.md)
+  tabulates how many correct classifications are required for posterior
+  success at each reference count.
+
 - `multi_trial(method = "exact")` calculates marginal and joint
   predictive probabilities of success by summing over the future
   reference counts and the two conditional beta-binomial distributions.
+
 - [`summarise_trials()`](https://graemeleehickey.github.io/adaptDiag/reference/summarise_trials.md)
   now accepts `min_neg` for the minimum number of reference negatives.
   The defaults of `min_pos = 1` and `min_neg = 0` retain the original
