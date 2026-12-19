@@ -35,7 +35,7 @@ By default, a data frame with one row and the following columns.
 \item \code{power_mcse}, \code{stop_futility_mcse}, and \code{n_avg_mcse} give the corresponding Monte Carlo standard errors. Each is the sample standard deviation across trials divided by the square root of the number of trials, or \code{NA} for one trial. For rare outcomes, the estimate can be zero if no events are observed.
 }
 
-With \code{details = TRUE}, the result is a list containing \code{summary} (the same data frame), \code{decisions} (counts by decision and sample size), and \code{trials} (one row per trial at stopping, including the decision).
+With \code{details = TRUE}, the result is an \code{adapt_diag_summary} list containing \code{summary} (the same data frame), \code{decisions} (counts by decision and sample size), and \code{trials} (one row per trial at stopping, including the decision). The \code{simulation} and \code{rules} components retain the original simulation and stopping rules for \link{trial_methods} and \link{trial_plots}.
 }
 \description{
 Apply the success and binding futility rules to simulations from \code{\link[=multi_trial]{multi_trial()}}. The same simulations can be used to compare futility thresholds and minimum reference counts.

@@ -49,3 +49,58 @@ check_prior <- function(x, name) {
     )
   }
 }
+
+check_looks <- function(n_at_looks) {
+  if (
+    !is.numeric(n_at_looks) ||
+      !length(n_at_looks) ||
+      !is.null(dim(n_at_looks)) ||
+      any(!is.finite(n_at_looks)) ||
+      any(n_at_looks != floor(n_at_looks)) ||
+      any(n_at_looks < 1) ||
+      any(n_at_looks > .Machine$integer.max) ||
+      is.unsorted(n_at_looks, strictly = TRUE)
+  ) {
+    stop("n_at_looks must contain strictly increasing positive integers")
+  }
+}
+
+check_rules <- function(min_pos, min_neg, fut) {
+  check_count(min_pos, "min_pos", 0)
+  check_count(min_neg, "min_neg", 0)
+  check_probability(fut, "fut")
+}
+
+check_flag <- function(x, name) {
+  if (!is.logical(x) || length(x) != 1L || is.na(x) || !is.null(dim(x))) {
+    stop(name, " must be TRUE or FALSE", call. = FALSE)
+  }
+}
+
+check_endpoint <- function(endpoint) {
+  if (
+    !is.character(endpoint) ||
+      length(endpoint) != 1L ||
+      !endpoint %in% c("both", "sens", "spec")
+  ) {
+    stop("endpoint should be either 'both', 'sens', or 'spec'", call. = FALSE)
+  }
+}
+
+check_analysis <- function(
+  sens_pg,
+  spec_pg,
+  succ_sens,
+  succ_spec,
+  prior_sens,
+  prior_spec,
+  prior_prev
+) {
+  check_probability(sens_pg, "sens_pg")
+  check_probability(spec_pg, "spec_pg")
+  check_probability(succ_sens, "succ_sens")
+  check_probability(succ_spec, "succ_spec")
+  check_prior(prior_sens, "prior_sens")
+  check_prior(prior_spec, "prior_spec")
+  check_prior(prior_prev, "prior_prev")
+}

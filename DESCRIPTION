@@ -13,7 +13,7 @@ Authors@R: c(
     person(given = "Becton, Dickinson and Company",
            role = "cph")
     )
-Description: Simulates Bayesian adaptive diagnostic trials with sensitivity, specificity, or both as primary endpoints. Posterior probabilities determine success, and predictive probabilities determine futility. Supports exact and Monte Carlo prediction for estimating power, type I error, stopping probabilities, and mean sample size.
+Description: Simulates Bayesian adaptive diagnostic trials with sensitivity, specificity, or both as primary endpoints. Posterior probabilities determine success, and predictive probabilities determine futility. Supports exact and Monte Carlo prediction for estimating power, type I error, stopping probabilities, and mean sample size. Compares stopping rules, searches for posterior thresholds and adaptive sample sizes, and analyses observed interim results.
 License: GPL-3
 Encoding: UTF-8
 URL: https://graemeleehickey.github.io/adaptDiag/,
@@ -24,10 +24,16 @@ Depends:
     R (>= 3.6.0)
 Imports:
     extraDistr,
+    generics,
+    graphics,
     parallel,
+    rlang,
     rngtools (>= 1.5.0),
-    stats
+    stats,
+    tibble
 Suggests:
+    broom,
+    ggplot2 (>= 3.4.0),
     rmarkdown,
     knitr,
     testthat (>= 3.0.0),

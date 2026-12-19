@@ -21,7 +21,7 @@ The released version of `adaptDiag` is available from CRAN.
 install.packages("adaptDiag")
 ```
 
-The example below uses the development version, available from [GitHub](https://github.com/graemeleehickey/adaptDiag). This version includes exact calculation of predictive probabilities, a minimum number of reference negatives for a decision, and Monte Carlo standard errors for the operating characteristics.
+The example below uses the development version, available from [GitHub](https://github.com/graemeleehickey/adaptDiag). It includes exact prediction, paired comparisons of stopping rules, and simulation-based searches for adaptive designs.
 
 ``` r
 # install.packages("remotes")
@@ -56,43 +56,62 @@ fit <- multi_trial(
 )
 ```
 
-We use `summarise_trials()` to compare the same simulated trials with and without binding futility. Both designs require at least 30 reference positives and 50 reference negatives for a decision. With `fut = 0.05`, a trial that has not already succeeded stops for futility if the predictive probability of meeting both criteria at 400 participants is below 5%.
+All rules require at least 30 reference positives and 50 reference negatives for a decision. With `fut = 0.05`, a trial that has not already succeeded stops for futility if the predictive probability of meeting both criteria at 400 participants is below 5%.
 
 ``` r
-without <- summarise_trials(
+comparison <- compare_rules(
   fit,
+  fut = c(0, 0.05, 0.10, 0.20, 0.30),
   min_pos = 30,
-  min_neg = 50,
-  fut = 0,
-  print_table = FALSE
+  min_neg = 50
 )
-with_futility <- summarise_trials(
-  fit,
-  min_pos = 30,
-  min_neg = 50,
-  fut = 0.05,
-  details = TRUE,
-  print_table = FALSE
-)
-comparison <- rbind(no_futility = without, futility = with_futility$summary)
-comparison[, c("power", "power_mcse", "stop_futility", "n_avg", "n_avg_mcse")]
-#>             power power_mcse stop_futility n_avg n_avg_mcse
-#> no_futility  0.75 0.04351941          0.00   300   8.876254
-#> futility     0.75 0.04351941          0.11   281   8.491826
-with_futility$decisions
-#>                    n
-#> decision            200 300 400
-#>   early win          39  22   0
-#>   late win            0   0  14
-#>   no stopping         0   0  14
-#>   stop for futility   8   3   0
+comparison[c("fut", "power", "stop_futility", "n_avg", "n_saved", "n_saved_mcse")]
+#>    fut power stop_futility n_avg n_saved n_saved_mcse
+#> 1 0.00  0.75          0.00   300       0     0.000000
+#> 2 0.05  0.75          0.11   281      19     5.630903
+#> 3 0.10  0.75          0.14   275      25     6.415732
+#> 4 0.20  0.71          0.20   264      36     7.456270
+#> 5 0.30  0.69          0.25   253      47     8.343025
 ```
 
-In this example, 11 of the 100 trials stop for futility. Mean enrolment falls from 300 to 281 participants. Estimated power is 75% under both rules, although 100 trials give limited precision.
+The first row, with futility stopping disabled, is the reference for all comparisons. At the 5% threshold, mean enrolment falls by 19 participants (paired Monte Carlo standard error 5.63). Both rules yield 75 successes in these 100 trials. A larger simulation is needed to assess any loss of power.
 
 With `method = "exact"`, the predictive probability is calculated by summing over the beta-binomial distributions. The default, `method = "mc"`, uses `n_mc` predictive draws per interim analysis. Both methods simulate the trial data, so the precision of the estimated operating characteristics still depends on `n_trials`.
 
 The same `fit` can be used to vary `fut`, `min_pos`, and `min_neg`. Changes to the success thresholds, priors, performance goals, or analysis schedule require a new call to `multi_trial()`. For a fixed design, `binom_sample_size()` gives the required number of reference positives or negatives for a one-sided exact binomial test.
+
+## Inspecting the results
+
+`summary()` applies one set of stopping rules. The broom methods return one row per operating characteristic (`tidy()`), one per design (`glance()`), or one per trial and look (`augment()`). The intervals below quantify Monte Carlo uncertainty.
+
+``` r
+result <- summary(fit, min_pos = 30, min_neg = 50, fut = 0.05)
+estimates <- tidy(result, conf.int = TRUE)
+knitr::kable(estimates, digits = 4)
+```
+
+| term          | estimate | std.error | conf.low | conf.high |
+|:--------------|---------:|----------:|---------:|----------:|
+| power         |   0.7500 |    0.0435 |   0.6534 |    0.8312 |
+| stop_futility |   0.1100 |    0.0314 |   0.0562 |    0.1883 |
+| n_avg         | 281.0000 |    8.4918 | 264.1504 |  297.8496 |
+| sens          |   0.8368 |    0.0058 |   0.8253 |    0.8484 |
+| spec          |   0.9637 |    0.0014 |   0.9610 |    0.9664 |
+| mean_pos      |  56.7200 |    1.8329 |  53.0832 |   60.3568 |
+
+Use `plot(result)` to see when and why trials stop. `ggplot2::autoplot(result)` returns a customisable figure. The plots exclude observations after stopping. To study bias and 95% credible interval coverage at stopping, use `estimate_bias(result)`.
+
+## Planning and analysing a trial
+
+| Task | Function |
+|:---|:---|
+| Vary prevalence, test accuracy, priors, or analysis schedules | `sim_grid()` |
+| Search for a common posterior threshold under specified null scenarios | `calibrate_threshold()` |
+| Compare adaptive schedules against a power target | `sample_size()` |
+| Tabulate the minimum correct classifications for each reference count | `stopping_boundaries()` |
+| Analyse an observed diagnostic table at a planned look | `analyse_interim()` |
+
+The two searches simulate binding futility when `fut > 0`. They use simultaneous one-sided binomial limits across all candidates and scenarios in each call. For co-primary endpoints, include both partial nulls. Assess the selected design independently with fresh seeds. The searches cover only the scenarios supplied.
 
 ## Vignettes
 

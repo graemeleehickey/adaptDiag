@@ -39,7 +39,7 @@
 #' @section Reproducibility:
 #' Each simulated trial has its own random number stream. For a given seed and random number generator settings, sequential and parallel simulations give identical results. For parallel simulation, the function starts a local socket cluster and closes it on completion.
 #'
-#' @return A list returned invisibly with the original `call`, the argument values used (`args`), and a data frame (`sims`) with one row per trial at each analysis. The columns of `sims` are described below.
+#' @return An `adapt_diag_sim` list returned invisibly with the original `call`, the argument values used (`args`), and a data frame (`sims`) with one row per trial at each analysis. The columns of `sims` are described below.
 #'
 #' * `trial`, `stage`, and `n` identify the trial, analysis number, and cumulative sample size, respectively.
 #' * `tp`, `tn`, `fp`, and `fn` give the cumulative numbers of true positives, true negatives, false positives, and false negatives.
@@ -48,7 +48,7 @@
 #' * `sens_hat` and `spec_hat` are the posterior medians of sensitivity and specificity.
 #' * `sens_CrI2.5` and `sens_CrI97.5` give the limits of the equal-tailed 95% credible interval for sensitivity. `spec_CrI2.5` and `spec_CrI97.5` give the corresponding limits for specificity.
 #'
-#' @seealso [summarise_trials()] for trial decisions and operating characteristics, and [binom_sample_size()] for a one-sided exact binomial test.
+#' @seealso [summarise_trials()] for stopping decisions, [trial_methods] for summaries and broom methods, [trial_plots] for plots, and [compare_rules()] to compare stopping rules.
 #'
 #' @importFrom extraDistr dbbinom pbbinom rbbinom
 #' @importFrom rngtools RNGseed RNGseq
@@ -108,9 +108,6 @@ multi_trial <- function(
       "Prior distribution parameters must be provided for sensitivity, specificity, and prevalence"
     )
   }
-  check_prior(prior_sens, "prior_sens")
-  check_prior(prior_spec, "prior_spec")
-  check_prior(prior_prev, "prior_prev")
 
   if (endpoint == "sens") {
     if (!missing(spec_pg) && !is.null(spec_pg)) {
@@ -129,24 +126,20 @@ multi_trial <- function(
   if (is.null(succ_sens) || is.null(succ_spec)) {
     stop("Missing probability threshold argument")
   }
-  check_probability(sens_pg, "sens_pg")
-  check_probability(spec_pg, "spec_pg")
-  check_probability(succ_sens, "succ_sens")
-  check_probability(succ_spec, "succ_spec")
+  check_analysis(
+    sens_pg,
+    spec_pg,
+    succ_sens,
+    succ_spec,
+    prior_sens,
+    prior_spec,
+    prior_prev
+  )
 
-  if (
-    missing(n_at_looks) ||
-      !is.numeric(n_at_looks) ||
-      !length(n_at_looks) ||
-      !is.null(dim(n_at_looks)) ||
-      any(!is.finite(n_at_looks)) ||
-      any(n_at_looks != floor(n_at_looks)) ||
-      any(n_at_looks < 1) ||
-      any(n_at_looks > .Machine$integer.max) ||
-      is.unsorted(n_at_looks, strictly = TRUE)
-  ) {
-    stop("n_at_looks must contain strictly increasing positive integers")
+  if (missing(n_at_looks)) {
+    stop("Supply n_at_looks")
   }
+  check_looks(n_at_looks)
   n_at_looks <- unname(n_at_looks)
   check_count(n_trials, "n_trials")
   if (method == "mc" && length(n_at_looks) > 1L) {
@@ -184,13 +177,7 @@ multi_trial <- function(
     method = method
   )
 
-  cutoffs <- NULL
-  if (method == "exact" && length(n_at_looks) > 1L) {
-    cutoffs <- list(
-      sens = required_correct(max(n_at_looks), sens_pg, succ_sens, prior_sens),
-      spec = required_correct(max(n_at_looks), spec_pg, succ_spec, prior_spec)
-    )
-  }
+  cutoffs <- prediction_cutoffs(design)
 
   # Retain the trial streams used by doRNG in version 0.1.1.
   # Without a seed, the call advances the random number generator.
@@ -211,5 +198,8 @@ multi_trial <- function(
   sims <- do.call(rbind, trials)
   sims$trial <- rep(seq_len(n_trials), each = length(n_at_looks))
   attr(sims, "rng") <- streams
-  invisible(list(sims = sims, call = Call, args = design))
+  invisible(structure(
+    list(sims = sims, call = Call, args = design),
+    class = "adapt_diag_sim"
+  ))
 }

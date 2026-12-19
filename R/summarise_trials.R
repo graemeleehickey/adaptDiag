@@ -21,7 +21,7 @@
 #' * `mean_pos` is the mean number of reference positives at stopping.
 #' * `power_mcse`, `stop_futility_mcse`, and `n_avg_mcse` give the corresponding Monte Carlo standard errors. Each is the sample standard deviation across trials divided by the square root of the number of trials, or `NA` for one trial. For rare outcomes, the estimate can be zero if no events are observed.
 #'
-#' With `details = TRUE`, the result is a list containing `summary` (the same data frame), `decisions` (counts by decision and sample size), and `trials` (one row per trial at stopping, including the decision).
+#' With `details = TRUE`, the result is an `adapt_diag_summary` list containing `summary` (the same data frame), `decisions` (counts by decision and sample size), and `trials` (one row per trial at stopping, including the decision). The `simulation` and `rules` components retain the original simulation and stopping rules for [trial_methods] and [trial_plots].
 #'
 #' @export
 #'
@@ -53,17 +53,9 @@ summarise_trials <- function(
   details = FALSE,
   print_table = TRUE
 ) {
-  check_count(min_pos, "min_pos", 0)
-  check_count(min_neg, "min_neg", 0)
-  check_probability(fut, "fut")
-  if (!is.logical(details) || length(details) != 1L || is.na(details)) {
-    stop("details must be TRUE or FALSE")
-  }
-  if (
-    !is.logical(print_table) || length(print_table) != 1L || is.na(print_table)
-  ) {
-    stop("print_table must be TRUE or FALSE")
-  }
+  check_rules(min_pos, min_neg, fut)
+  check_flag(details, "details")
+  check_flag(print_table, "print_table")
   if (!is.list(data) || !is.data.frame(data$sims) || !is.list(data$args)) {
     stop("data must be the result of multi_trial()")
   }
@@ -80,40 +72,17 @@ summarise_trials <- function(
     stop("Expected one complete, ordered row per trial and planned look")
   }
 
-  enough_pos <- x$tp + x$fn >= min_pos
-  enough_neg <- x$tn + x$fp >= min_neg
-  eligible <- enough_pos & enough_neg
-  final <- x$n == max(looks)
-  success <- eligible
-  if (args$endpoint != "spec") {
-    success <- success & x$pp_sens >= args$succ_sens
-  }
-  if (args$endpoint != "sens") {
-    success <- success & x$pp_spec >= args$succ_spec
-  }
-  prediction <- x[[paste0("ppp_succ_", args$endpoint)]]
-  futile <- eligible & !final & !success & prediction < fut
-
-  # Retain the first decision, or the final analysis if the trial continues.
-  rows <- which(success | futile | final)
+  status <- look_status(x, args, min_pos, min_neg, fut)
+  # The first decision includes any final non-success.
+  rows <- which(status$decision != "continue")
   rows <- rows[!duplicated(x$trial[rows])]
   out <- x[rows, , drop = FALSE]
   attr(out, "rng") <- NULL
   attr(out, "doRNG_version") <- NULL
   rownames(out) <- NULL
-  won <- success[rows]
-  stopped <- futile[rows]
-  decision <- rep("no stopping", nrow(out))
-  decision[!enough_pos[rows]] <- "no stopping - insufficient positive cases"
-  decision[!enough_neg[rows]] <- "no stopping - insufficient negative cases"
-  decision[!eligible[rows] & !enough_pos[rows] & !enough_neg[rows]] <-
-    "no stopping - insufficient positive and negative cases"
-  decision[won & !final[rows]] <- "early win"
-  decision[won & final[rows]] <- "late win"
-  decision[stopped] <- "stop for futility"
-  out$decision <- decision
-
-  mcse <- function(z) stats::sd(z) / sqrt(length(z))
+  decision <- out$decision <- status$decision[rows]
+  won <- is_win(decision)
+  stopped <- decision == "stop for futility"
   summary <- data.frame(
     power = mean(won),
     stop_futility = mean(stopped),
@@ -131,7 +100,49 @@ summarise_trials <- function(
     print(decisions)
   }
   if (details) {
-    return(list(summary = summary, decisions = decisions, trials = out))
+    rules <- list(min_pos = min_pos, min_neg = min_neg, fut = fut)
+    return(structure(
+      list(
+        summary = summary,
+        decisions = decisions,
+        trials = out,
+        simulation = data,
+        rules = rules
+      ),
+      class = "adapt_diag_summary"
+    ))
   }
   summary
+}
+
+mcse <- function(z) stats::sd(z) / sqrt(length(z))
+
+is_win <- function(decision) decision %in% c("early win", "late win")
+
+look_status <- function(x, args, min_pos, min_neg, fut) {
+  pos <- x$tp + x$fn >= min_pos
+  neg <- x$tn + x$fp >= min_neg
+  eligible <- pos & neg
+  final <- x$n == max(args$n_at_looks)
+  success <- eligible
+  if (args$endpoint != "spec") {
+    success <- success & x$pp_sens >= args$succ_sens
+  }
+  if (args$endpoint != "sens") {
+    success <- success & x$pp_spec >= args$succ_spec
+  }
+  prediction <- x[[paste0("ppp_succ_", args$endpoint)]]
+  futile <- eligible & !final & !success & prediction < fut
+
+  decision <- rep("continue", nrow(x))
+  decision[final] <- "no stopping"
+  decision[final & !pos] <- "no stopping - insufficient positive cases"
+  decision[final & !neg] <- "no stopping - insufficient negative cases"
+  decision[
+    final & !pos & !neg
+  ] <- "no stopping - insufficient positive and negative cases"
+  decision[success & !final] <- "early win"
+  decision[success & final] <- "late win"
+  decision[futile] <- "stop for futility"
+  list(eligible = eligible, decision = decision)
 }

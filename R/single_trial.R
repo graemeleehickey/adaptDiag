@@ -8,6 +8,32 @@ single_trial <- function(stream, design, cutoffs) {
     design$spec_true,
     design$prev_true
   )
+  analyse_counts(counts, n, design, cutoffs)
+}
+
+prediction_cutoffs <- function(design) {
+  if (design$method != "exact" || length(design$n_at_looks) < 2L) {
+    return(NULL)
+  }
+  n <- max(design$n_at_looks)
+  list(
+    sens = required_correct(
+      n,
+      design$sens_pg,
+      design$succ_sens,
+      design$prior_sens
+    ),
+    spec = required_correct(
+      n,
+      design$spec_pg,
+      design$succ_spec,
+      design$prior_spec
+    )
+  )
+}
+
+# Use the same posterior and predictive calculations for observed tables.
+analyse_counts <- function(counts, n, design, cutoffs) {
   tp <- counts$tp
   tn <- counts$tn
   fp <- counts$fp
@@ -21,8 +47,9 @@ single_trial <- function(stream, design, cutoffs) {
   b_prev <- design$prior_prev[2] + (tn + fp)
 
   predictions <- matrix(NA_real_, nrow = length(n), ncol = 3L)
-  for (i in seq_len(length(n) - 1L)) {
-    remaining <- max(n) - n[i]
+  n_max <- max(design$n_at_looks)
+  for (i in which(n < n_max)) {
+    remaining <- n_max - n[i]
     sens <- c(a_sens[i], b_sens[i])
     spec <- c(a_spec[i], b_spec[i])
     prev <- c(a_prev[i], b_prev[i])

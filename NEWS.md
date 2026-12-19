@@ -8,6 +8,12 @@
 
 ## New features
 
+* `summary()` applies stopping rules to a `multi_trial()` simulation. Simulations and detailed summaries support `print()`, `tidy()`, `glance()`, and `augment()`. The default data frame from `summarise_trials()` is unchanged.
+* `plot()` and `ggplot2::autoplot()` show stopping decisions, enrolment, predictive probabilities, and individual trial trajectories. `estimate_bias()` assesses posterior medians and credible interval coverage at stopping.
+* `compare_rules()` calculates paired differences and Monte Carlo standard errors on the same simulated trials. `sim_grid()` evaluates combinations of simulation settings and records the seed for each run.
+* `calibrate_threshold()` searches for a posterior threshold under specified null scenarios. `sample_size()` compares adaptive schedules under specified alternatives. Both searches account for binding futility and use simultaneous one-sided binomial limits for selection.
+* `analyse_interim()` applies the trial rules to a cumulative diagnostic table. `stopping_boundaries()` tabulates how many correct classifications are required for posterior success at each reference count.
+
 * `multi_trial(method = "exact")` calculates marginal and joint predictive probabilities of success by summing over the future reference counts and the two conditional beta-binomial distributions.
 * `summarise_trials()` now accepts `min_neg` for the minimum number of reference negatives. The defaults of `min_pos = 1` and `min_neg = 0` retain the original decision rule, including at the final analysis. Use `details = TRUE` to obtain decision counts and trial-level results at stopping, and `print_table = FALSE` to suppress the printed counts.
 

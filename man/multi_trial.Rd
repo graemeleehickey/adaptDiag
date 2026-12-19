@@ -50,7 +50,7 @@ multi_trial(
 \item{method}{Use \code{"mc"} (the default) for Monte Carlo prediction or \code{"exact"} for summation over the beta-binomial distributions. Both methods simulate the observed trial data.}
 }
 \value{
-A list returned invisibly with the original \code{call}, the argument values used (\code{args}), and a data frame (\code{sims}) with one row per trial at each analysis. The columns of \code{sims} are described below.
+An \code{adapt_diag_sim} list returned invisibly with the original \code{call}, the argument values used (\code{args}), and a data frame (\code{sims}) with one row per trial at each analysis. The columns of \code{sims} are described below.
 \itemize{
 \item \code{trial}, \code{stage}, and \code{n} identify the trial, analysis number, and cumulative sample size, respectively.
 \item \code{tp}, \code{tn}, \code{fp}, and \code{fn} give the cumulative numbers of true positives, true negatives, false positives, and false negatives.
@@ -106,5 +106,5 @@ head(fit$sims)
 summarise_trials(fit, min_pos = 15, fut = 0.05)
 }
 \seealso{
-\code{\link[=summarise_trials]{summarise_trials()}} for trial decisions and operating characteristics, and \code{\link[=binom_sample_size]{binom_sample_size()}} for a one-sided exact binomial test.
+\code{\link[=summarise_trials]{summarise_trials()}} for stopping decisions, \link{trial_methods} for summaries and broom methods, \link{trial_plots} for plots, and \code{\link[=compare_rules]{compare_rules()}} to compare stopping rules.
 }
