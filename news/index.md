@@ -2,6 +2,8 @@
 
 ## adaptDiag 0.1.1
 
+CRAN release: 2026-06-28
+
 - [`binom_sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/binom_sample_size.md):
   fixed the normal approximation used to initialise the sample size
   search. The previous formula used only $`p_1`$ in the variance term;
@@ -22,10 +24,9 @@
 - [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
   now uses a single `foreach` + `doRNG::%dorng%` dispatch path for all
   platforms, replacing the previous platform-specific branches
-  ([`pbmcapply::pbmclapply`](https://rdrr.io/pkg/pbmcapply/man/pbmclapply.html)
-  on Unix, `foreach::%dopar%` on Windows). This fixes a latent Windows
-  bug and simplifies the implementation. `pbmcapply` has been removed as
-  a dependency and `doRNG` added.
+  (`pbmcapply::pbmclapply` on Unix, `foreach::%dopar%` on Windows). This
+  fixes a latent Windows bug and simplifies the implementation.
+  `pbmcapply` has been removed as a dependency and `doRNG` added.
 - Fixed an error in
   [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
   that occurred at early interim looks with low prevalence, when zero
