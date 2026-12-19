@@ -234,3 +234,24 @@ test_that("extreme counts and no qualifying design are handled without extrapola
   expect_error(sample_size(alt, 10, seed = 1, conf.level = 1), "conf.level")
   expect_error(sample_size(alt, 10, seed = 1, extra = 1), "named")
 })
+
+test_that("search inputs cannot silently change the intended scenarios", {
+  null <- data.frame(sens_true = 0.8, spec_true = 1, prev_true = 0.2)
+  expect_error(
+    calibrate_threshold(null, numeric(), 10, seed = 1),
+    "non-empty vector"
+  )
+  expect_error(
+    calibrate_threshold(null, 0.99, 10, seed = 1, succ_sens = 0.9),
+    "Only priors"
+  )
+  nulls <- rbind(null, transform(null, prev_true = 0.4))
+  nulls$scenario <- "same label"
+  expect_error(
+    calibrate_threshold(nulls, 0.99, 10, seed = 1),
+    "unique scenario"
+  )
+  nulls$scenario <- c("first", "second")
+  nulls$prev_true[2] <- NA_real_
+  expect_error(calibrate_threshold(nulls, 0.99, 10, seed = 1), "prev_true")
+})

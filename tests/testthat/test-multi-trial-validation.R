@@ -174,6 +174,7 @@ test_that("omitted arguments take their defaults, even for a single trial", {
 })
 
 test_that("look schedules and input ranges are checked before simulation", {
+  expect_error(multi_trial(0.9, 0.95, 0.2), "n_at_looks")
   for (looks in list(
     NULL,
     numeric(),
