@@ -88,6 +88,11 @@
 
 ### Documentation
 
+- The GeneSearch vignette compares `adaptDiag` with the Appendix R code
+  of Broglio et al. (2014) under both partial nulls at 10% and 20%
+  prevalence. It illustrates how the minimum of 35 histology-positive
+  participants affects the timing of decisions and the one-sided type I
+  error rate.
 - The fixed sample size examples now account for random reference
   counts. The GeneSearch vignette distinguishes the design reported by
   Broglio et al. (2014) from the recalibrated examples. Both revised

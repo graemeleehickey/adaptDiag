@@ -18,42 +18,100 @@ one-sided type I error rate of at most 5%. The anticipated prevalence is
 The first analysis was planned after 200 participants, with subsequent
 analyses every 50 participants up to a maximum of 700. Success required
 both posterior probabilities of exceeding the respective performance
-goals to be at least 0.985. The R code in the Appendix requires at least
-35 histology-positive participants for a decision, with no minimum
-number of histology negatives. It specifies independent Beta(0.1, 0.1)
-priors for sensitivity, specificity, and prevalence, and uses 10,000
-predictive draws to assess futility.
+goals to be at least 0.985 at the same analysis. The R code in the
+Appendix requires at least 35 histology-positive participants for a
+decision, with no minimum number of histology negatives. It specifies
+independent Beta(0.1, 0.1) priors for sensitivity, specificity, and
+prevalence. At an eligible interim analysis, the trial stops for
+futility if the predictive probability of joint success at 700
+participants is at most 5%.
 
 Broglio et al. (2014, Section 6) report an overall type I error rate
-below 5%. The prevalence and combinations of sensitivity and specificity
-used for that assessment are not given in Section 6. We therefore
-examine two illustrative partial nulls at prevalences of 10% and 20%. In
-each case, one parameter is at its performance goal and the other is 1.
-The table gives our calculations for these scenarios.
+below 5%. They do not give the prevalence or the combinations of
+sensitivity and specificity used for that assessment. We consider two
+partial nulls. Under the sensitivity null, sensitivity is 0.70 and
+specificity is 1. Under the specificity null, sensitivity is 1 and
+specificity is 0.90. In either case, declaring joint success at any
+analysis is a type I error.
 
-| Prevalence | Se = 0.70, Sp = 1 | Se = 1, Sp = 0.90 |
-|-----------:|------------------:|------------------:|
-|     10.00% |             4.51% |             4.19% |
-|     20.00% |             5.79% |             5.93% |
+### Comparison with the Appendix R code
 
-For both partial nulls, the type I error rate is below 5% at 10%
-prevalence and above 5% at 20% prevalence. At lower prevalence, the
-requirement for 35 reference positives can delay the first eligible
-analysis. The results at 20% prevalence show that the published rules do
-not control the type I error rate over the full joint null hypothesis.
+We ran `sim.trial()` from the Appendix using VGAM and compared it with
+`adaptDiag` on 20,000 simulated trials per scenario. Each pair used the
+same participants and test results. The two Monte Carlo (MC)
+implementations used separate sets of 10,000 predictive draws at each
+eligible interim analysis. We also ran `adaptDiag` with exact prediction
+on the same trials. Here, “exact” refers to the predictive probability
+of success at 700 participants. We still estimate the type I error rate
+by simulation.
 
-We calculate the probability of reaching each analysis for each possible
-reference count and number of classification errors on the endpoint at
-its null boundary. The other endpoint has no observed errors, although
-its predictive distribution still allows for future errors.
+| Prevalence | Null | Appendix (95% CI) | adaptDiag MC | adaptDiag exact | Numerical |
+|---:|:---|---:|---:|---:|---:|
+| 10% | Sensitivity | 4.505% (4.22–4.80%) | 4.510% | 4.505% | 4.509% |
+| 10% | Specificity | 4.155% (3.88–4.44%) | 4.155% | 4.155% | 4.190% |
+| 20% | Sensitivity | 5.970% (5.65–6.31%) | 5.980% | 5.980% | 5.788% |
+| 20% | Specificity | 5.795% (5.48–6.13%) | 5.795% | 5.805% | 5.926% |
 
-If the joint predictive probability of success is q, the number of
-successful predictions in 10,000 draws follows a
-\mathrm{Binomial}(10000, q) distribution. For the table, we average over
-this distribution using the futility rule in the Appendix, which stops
-the trial at 500 or fewer successful predictions. The strict inequality
-in Section 6 corresponds to 499 or fewer. Both conventions give the same
-percentages to two decimal places in these scenarios.
+**Under both partial nulls, the one-sided type I error rate was below 5%
+at 10% prevalence and above 5% at 20% prevalence.** The pointwise 95%
+exact binomial confidence intervals for the Appendix estimates exclude
+5% in all four scenarios. The last column gives a separate numerical
+calculation that averages over the possible trial outcomes and the Monte
+Carlo sampling used to assess futility. All four values lie within the
+corresponding intervals.
+
+The largest absolute difference between the Appendix and `adaptDiag` MC
+was 0.010 percentage points. The two implementations disagreed on joint
+success in 9 of 80,000 pairs. In each case, one stopped for futility and
+the other continued to a later success.
+
+The Appendix stops for futility at 500 or fewer successful predictions
+in 10,000 draws. Section 6 and `adaptDiag` use a strict inequality,
+corresponding to 499 or fewer. Applying the inclusive rule to the same
+`adaptDiag` predictions changed the stopping sample size in 68 trials
+without changing any success decisions.
+
+### Why does the type I error depend on prevalence?
+
+The analyses are scheduled by total enrolment. At each analysis,
+however, the denominators for sensitivity and specificity are the
+numbers of histology positives and negatives, respectively. These counts
+determine how many classification errors each endpoint can tolerate and
+still meet its posterior probability criterion. The unconditional type I
+error rate averages over the possible sequences of reference counts,
+whose probabilities depend on prevalence.
+
+The effect is particularly marked at the first analysis. At prevalence
+p, the number of histology positives among the first 200 participants
+follows a \mathrm{Binomial}(200, p) distribution. The probability of
+having at least 35 positives is therefore **0.08% at 10% prevalence**
+and **83.44% at 20% prevalence**.
+
+The minimum of 35 positives applies under **both** partial nulls. Even
+with perfect sensitivity, a trial cannot declare success on the strength
+of the specificity results before this minimum is met. At 20%
+prevalence, more trials are eligible for early stopping. Each additional
+eligible analysis provides an opportunity to meet both success criteria
+by chance. An early success counts even if the criteria would no longer
+be met at 700 participants.
+
+![Cumulative probability of joint success by enrolment under each
+partial null. At 20% prevalence errors accrue earlier and exceed 5% by
+the final analysis. Both curves at 10% end below
+5%.](julian_files/figure-html/cumulative-error-1.png)
+
+The curves show the proportion of all Appendix trials in each scenario
+that had declared joint success by each analysis. The dashed line marks
+5%. Under the sensitivity null, for example, the cumulative type I error
+rate at 300 participants was 0.42% at 10% prevalence and 3.35% at 20%
+prevalence.
+
+The type I error rate need not increase with prevalence in general.
+Higher prevalence also reduces the number of participants contributing
+to specificity, and earlier eligibility allows earlier stopping for
+futility. The results at 20% prevalence are sufficient to show that the
+published rules do not control the one-sided type I error rate at 5%
+over the full joint null hypothesis.
 
 ## Revised design and decision rules
 
@@ -302,13 +360,30 @@ specificity, and the stated prediction method.
 
 ## Reproducing the calculations
 
-The function `published_error()` in `data-raw/vignette-sims.R` computes
-the two partial-null probabilities for the original rules. It uses the
-beta-binomial predictive distribution, including the possibility of no
-additional reference positives. The calculation discards less than
-10^{-10} total probability per scenario.
+The trial outcomes, design parameters, seeds, and R session information
+for the paired comparison are in `vignettes/broglio-pairs.rds`. The
+comparison used `adaptDiag` 0.1.1.9000 and VGAM 0.8-3. To repeat it,
+save the Appendix code through `sim.trial()` as `Appendix.R` and run
+`Rscript data-raw/broglio-pairs.R Appendix.R` from the repository root.
+The script also identifies a transcription in the package history and
+supports the newer VGAM function name `rbetabinom.ab()`.
 
-To reproduce both examples, install `adaptDiag` 0.1.1.9000 and run
+The function `published_error()` in `data-raw/vignette-sims.R`
+calculates the numerical values in the first table. It tracks the
+probabilities of reaching each analysis with each possible reference
+count and number of classification errors. Given a joint predictive
+probability q, it weights the continuing trials by the probability of
+more than 500 successes in 10{,}000 independent draws with probability
+q. The calculation discards less than 10^{-10} total probability per
+scenario.
+
+The Appendix replaces a simulated count of zero additional histology
+positives with one before drawing the test results. We retained this
+step in the VGAM simulations. Both `adaptDiag` and the numerical
+calculation allow zero additional positives.
+
+To reproduce the numerical calculation and the revised designs in both
+vignettes, install `adaptDiag` 0.1.1.9000 and run
 `Rscript data-raw/vignette-sims.R` from the package source directory.
 Set `workers` to the number of cores to use. Both vignettes read the
 code and results from `vignettes/vignette-sims.rda`, which also records
