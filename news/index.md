@@ -2,6 +2,20 @@
 
 ## adaptDiag (development version)
 
+### Performance
+
+- `multi_trial(method = "exact")` reuses beta-binomial weights and
+  conditional success probabilities across trials with matching counts.
+  Each worker stores up to 64 MiB of numeric values for the duration of
+  the simulation.
+- Monte Carlo prediction in
+  [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
+  and
+  [`analyse_interim()`](https://graemeleehickey.github.io/adaptDiag/reference/analyse_interim.md)
+  uses precomputed success cutoffs when there are enough predictive
+  draws to benefit. The random draws and the inclusive posterior success
+  criterion are unchanged.
+
 ### Changes to existing analyses
 
 - [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
@@ -75,6 +89,9 @@
 
 ### Bug fixes
 
+- Parallel simulations now use the main R session’s library paths, so
+  the workers can find the same package version when several versions
+  are installed.
 - [`binom_sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/binom_sample_size.md)
   now checks successive sample sizes starting at 1 and accepts power
   equal to the target. It returns an error if the required power is not

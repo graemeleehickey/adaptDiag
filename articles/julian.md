@@ -418,7 +418,7 @@ simulate_pairs <- function(workers) {
   } else {
     cl <- parallel::makePSOCKcluster(workers)
     on.exit(parallel::stopCluster(cl))
-    parallel::clusterCall(cl, .libPaths, .libPaths())
+    parallel::clusterCall(cl, ".libPaths", .libPaths())
     parallel::clusterEvalQ(cl, {
       library(adaptDiag)
       NULL

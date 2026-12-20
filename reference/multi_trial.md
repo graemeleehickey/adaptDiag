@@ -168,11 +168,21 @@ joint predictive probability of success at the maximum sample size is
 depend on the same reference count, multiplying the marginal predictive
 probabilities generally gives a different result.
 
+Within a simulation, exact prediction reuses the weights for a given
+analysis and reference-positive count. It also reuses the conditional
+probabilities when the number of errors for that endpoint is the same.
+Each worker stores up to 64 MiB of numeric values in at most 32,768
+entries, excluding R object overhead. The stored values are discarded
+after the simulation.
+
 Monte Carlo prediction uses paired draws from the same predictive
-distributions. Monte Carlo error near the futility threshold can affect
-the stopping decision. Use the same method and, where applicable, the
-same number of predictive draws when calibrating and evaluating a
-design.
+distributions. When there are enough draws to justify calculating the
+success cutoffs in advance, each draw is assessed against the minimum
+correct count for its final denominator. Otherwise the posterior
+probabilities are calculated directly. Monte Carlo error near the
+futility threshold can affect the stopping decision. Use the same method
+and, where applicable, the same number of predictive draws when
+calibrating and evaluating a design.
 
 The prediction assumes recruitment continues to the maximum sample size,
 irrespective of subsequent interim decisions. The minimum reference
@@ -181,7 +191,7 @@ counts specified in
 determine when a decision can be made. Once attained, these minima
 remain satisfied at all later analyses.
 
-## Reproducibility
+## Random number streams
 
 Each simulated trial has its own random number stream. For a given seed
 and random number generator settings, sequential and parallel

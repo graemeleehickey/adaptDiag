@@ -53,6 +53,12 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="adaptdiag-development-version">adaptDiag (development version)<a class="anchor" aria-label="anchor" href="#adaptdiag-development-version"></a></h2>
 <div class="section level3">
+<h3 id="performance-development-version">Performance<a class="anchor" aria-label="anchor" href="#performance-development-version"></a></h3>
+<ul><li>
+<code>multi_trial(method = "exact")</code> reuses beta-binomial weights and conditional success probabilities across trials with matching counts. Each worker stores up to 64 MiB of numeric values for the duration of the simulation.</li>
+<li>Monte Carlo prediction in <code><a href="../reference/multi_trial.html">multi_trial()</a></code> and <code><a href="../reference/analyse_interim.html">analyse_interim()</a></code> uses precomputed success cutoffs when there are enough predictive draws to benefit. The random draws and the inclusive posterior success criterion are unchanged.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="changes-to-existing-analyses-development-version">Changes to existing analyses<a class="anchor" aria-label="anchor" href="#changes-to-existing-analyses-development-version"></a></h3>
 <ul><li>
 <code><a href="../reference/multi_trial.html">multi_trial()</a></code> now runs sequentially by default. Set <code>ncores</code> to use multiple workers. Each trial has its own random number stream, and existing parallel workers are unaffected. When updating calls written before version 0.1.1, specify <code>seed</code> and <code>ncores</code> by name.</li>
@@ -72,7 +78,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
-<ul><li>
+<ul><li>Parallel simulations now use the main R session’s library paths, so the workers can find the same package version when several versions are installed.</li>
+<li>
 <code><a href="../reference/binom_sample_size.html">binom_sample_size()</a></code> now checks successive sample sizes starting at 1 and accepts power equal to the target. It returns an error if the required power is not attained by <code>max_n</code>.</li>
 <li>
 <code><a href="../reference/multi_trial.html">multi_trial()</a></code> now uses the specified defaults for performance goals, success thresholds, and priors. It checks the probabilities, prior parameters, and sample sizes before simulation. A single trial can now be simulated, and parallel simulations no longer produce a warning about the progress bar.</li>

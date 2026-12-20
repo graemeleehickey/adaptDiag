@@ -157,11 +157,12 @@ where \(a_0\) and \(b_0\) are the prior shape parameters for prevalence. Conditi
 <p>For each possible final denominator, the exact calculation identifies the minimum number of correct classifications required for success. Let \(S_k\) and \(C_k\) denote the conditional probabilities of meeting the sensitivity and specificity criteria, respectively, given \(K=k\). The joint predictive probability of success at the maximum sample size is
 $$\sum_{k=0}^{r} P(K=k \mid y,n) S_k C_k.$$
 As both endpoints depend on the same reference count, multiplying the marginal predictive probabilities generally gives a different result.</p>
-<p>Monte Carlo prediction uses paired draws from the same predictive distributions. Monte Carlo error near the futility threshold can affect the stopping decision. Use the same method and, where applicable, the same number of predictive draws when calibrating and evaluating a design.</p>
+<p>Within a simulation, exact prediction reuses the weights for a given analysis and reference-positive count. It also reuses the conditional probabilities when the number of errors for that endpoint is the same. Each worker stores up to 64 MiB of numeric values in at most 32,768 entries, excluding R object overhead. The stored values are discarded after the simulation.</p>
+<p>Monte Carlo prediction uses paired draws from the same predictive distributions. When there are enough draws to justify calculating the success cutoffs in advance, each draw is assessed against the minimum correct count for its final denominator. Otherwise the posterior probabilities are calculated directly. Monte Carlo error near the futility threshold can affect the stopping decision. Use the same method and, where applicable, the same number of predictive draws when calibrating and evaluating a design.</p>
 <p>The prediction assumes recruitment continues to the maximum sample size, irrespective of subsequent interim decisions. The minimum reference counts specified in <code><a href="summarise_trials.html">summarise_trials()</a></code> determine when a decision can be made. Once attained, these minima remain satisfied at all later analyses.</p>
     </div>
     <div class="section level2">
-    <h2 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a></h2>
+    <h2 id="random-number-streams">Random number streams<a class="anchor" aria-label="anchor" href="#random-number-streams"></a></h2>
 
 
 <p>Each simulated trial has its own random number stream. For a given seed and random number generator settings, sequential and parallel simulations give identical results. For parallel simulation, the function starts a local socket cluster and closes it on completion.</p>
