@@ -43,29 +43,102 @@ The objective is to demonstrate that sensitivity exceeds 0.70 and specificity ex
 
 ## The design reported by Broglio et al.
 
-The first analysis was planned after 200 participants, with subsequent analyses every 50 participants up to a maximum of 700. Success required both posterior probabilities of exceeding the respective performance goals to be at least 0.985. The R code in the Appendix requires at least 35 histology-positive participants for a decision, with no minimum number of histology negatives. It specifies independent Beta(0.1, 0.1) priors for sensitivity, specificity, and prevalence, and uses 10,000 predictive draws to assess futility.
+The first analysis was planned after 200 participants, with subsequent analyses every 50 participants up to a maximum of 700. Success required both posterior probabilities of exceeding the respective performance goals to be at least 0.985 at the same analysis. The R code in the Appendix requires at least 35 histology-positive participants for a decision, with no minimum number of histology negatives. It specifies independent Beta(0.1, 0.1) priors for sensitivity, specificity, and prevalence. At an eligible interim analysis, the trial stops for futility if the predictive probability of joint success at 700 participants is at most 5%.
 
-Broglio et al. (2014, Section 6) report an overall type I error rate below 5%. The prevalence and combinations of sensitivity and specificity used for that assessment are not given in Section 6. We therefore examine two illustrative partial nulls at prevalences of 10% and 20%. In each case, one parameter is at its performance goal and the other is 1. The table gives our calculations for these scenarios.
+Broglio et al. (2014, Section 6) report an overall type I error rate below 5%. They do not give the prevalence or the combinations of sensitivity and specificity used for that assessment. We consider two partial nulls. Under the sensitivity null, sensitivity is 0.70 and specificity is 1. Under the specificity null, sensitivity is 1 and specificity is 0.90. In either case, declaring joint success at any analysis is a type I error.
+
+### Comparison with the Appendix R code
+
+We ran `sim.trial()` from the Appendix using VGAM and compared it with `adaptDiag` on 20,000 simulated trials per scenario. Each pair used the same participants and test results. The two Monte Carlo (MC) implementations used separate sets of 10,000 predictive draws at each eligible interim analysis. We also ran `adaptDiag` with exact prediction on the same trials. Here, “exact” refers to the predictive probability of success at 700 participants. We still estimate the type I error rate by simulation.
 
 ```{r published-table, echo = FALSE}
+broglio <- readRDS("broglio-pairs.rds")
+sc <- broglio$scenarios
+trials <- broglio$trials
+# Code 3 denotes joint success at any analysis.
+by_scenario <- split(trials, factor(trials$scenario, levels = sc$scenario))
+stopifnot(all(vapply(by_scenario, nrow, integer(1)) == 20000L))
+estimates <- do.call(rbind, lapply(by_scenario, function(x) {
+  ci <- binom.test(sum(x$vgam == 3), nrow(x))$conf.int
+  data.frame(
+    appendix = mean(x$vgam == 3),
+    lower = ci[1], upper = ci[2],
+    mc = mean(x$mc == 3), exact = mean(x$exact == 3)
+  )
+}))
 original <- subset(results$published, last_futile == 500)
+index <- match(sc$prevalence, original$prevalence)
+sens_null <- sc$sensitivity == 0.70
+numerical <- ifelse(sens_null, original$sens_null[index], original$spec_null[index])
+rate <- function(x) sprintf("%.3f%%", 100 * x)
 knitr::kable(
   data.frame(
-    Prevalence = pct(original$prevalence),
-    "Se = 0.70, Sp = 1" = pct(original$sens_null),
-    "Se = 1, Sp = 0.90" = pct(original$spec_null),
+    Prevalence = sprintf("%.0f%%", 100 * sc$prevalence),
+    Null = ifelse(sens_null, "Sensitivity", "Specificity"),
+    "Appendix (95% CI)" = sprintf(
+      "%s (%.2f–%.2f%%)", rate(estimates$appendix),
+      100 * estimates$lower, 100 * estimates$upper
+    ),
+    "adaptDiag MC" = rate(estimates$mc),
+    "adaptDiag exact" = rate(estimates$exact),
+    Numerical = rate(numerical),
     check.names = FALSE
   ),
   row.names = FALSE,
-  align = rep("r", 3)
+  align = c("r", "l", rep("r", 4))
 )
 ```
 
-For both partial nulls, the type I error rate is below 5% at 10% prevalence and above 5% at 20% prevalence. At lower prevalence, the requirement for 35 reference positives can delay the first eligible analysis. The results at 20% prevalence show that the published rules do not control the type I error rate over the full joint null hypothesis.
+**Under both partial nulls, the one-sided type I error rate was below 5% at 10% prevalence and above 5% at 20% prevalence.** The pointwise 95% exact binomial confidence intervals for the Appendix estimates exclude 5% in all four scenarios. The last column gives a separate numerical calculation that averages over the possible trial outcomes and the Monte Carlo sampling used to assess futility. All four values lie within the corresponding intervals.
 
-We calculate the probability of reaching each analysis for each possible reference count and number of classification errors on the endpoint at its null boundary. The other endpoint has no observed errors, although its predictive distribution still allows for future errors.
+```{r paired-decisions, include = FALSE}
+discordant <- with(trials, (vgam == 3) != (mc == 3))
+stopifnot(
+  all(with(trials[discordant, ], vgam == 1 | mc == 1)),
+  all((trials$inclusive == 3) == (trials$mc == 3))
+)
+```
 
-If the joint predictive probability of success is $q$, the number of successful predictions in 10,000 draws follows a $\mathrm{Binomial}(10000, q)$ distribution. For the table, we average over this distribution using the futility rule in the Appendix, which stops the trial at 500 or fewer successful predictions. The strict inequality in Section 6 corresponds to 499 or fewer. Both conventions give the same percentages to two decimal places in these scenarios.
+The largest absolute difference between the Appendix and `adaptDiag` MC was `r sprintf("%.3f", 100 * max(abs(estimates$appendix - estimates$mc)))` percentage points. The two implementations disagreed on joint success in `r sum(discordant)` of `r format(nrow(trials), big.mark = ",")` pairs. In each case, one stopped for futility and the other continued to a later success.
+
+The Appendix stops for futility at 500 or fewer successful predictions in 10,000 draws. Section 6 and `adaptDiag` use a strict inequality, corresponding to 499 or fewer. Applying the inclusive rule to the same `adaptDiag` predictions changed the stopping sample size in `r sum(trials$n_inclusive != trials$n_mc)` trials without changing any success decisions.
+
+### Why does the type I error depend on prevalence?
+
+The analyses are scheduled by total enrolment. At each analysis, however, the denominators for sensitivity and specificity are the numbers of histology positives and negatives, respectively. These counts determine how many classification errors each endpoint can tolerate and still meet its posterior probability criterion. The unconditional type I error rate averages over the possible sequences of reference counts, whose probabilities depend on prevalence.
+
+The effect is particularly marked at the first analysis. At prevalence $p$, the number of histology positives among the first 200 participants follows a $\mathrm{Binomial}(200, p)$ distribution. The probability of having at least 35 positives is therefore **`r pct(pbinom(34, 200, 0.10, lower.tail = FALSE))` at 10% prevalence** and **`r pct(pbinom(34, 200, 0.20, lower.tail = FALSE))` at 20% prevalence**.
+
+The minimum of 35 positives applies under **both** partial nulls. Even with perfect sensitivity, a trial cannot declare success on the strength of the specificity results before this minimum is met. At 20% prevalence, more trials are eligible for early stopping. Each additional eligible analysis provides an opportunity to meet both success criteria by chance. An early success counts even if the criteria would no longer be met at 700 participants.
+
+```{r cumulative-error, echo = FALSE, fig.height = 3.4, fig.alt = "Cumulative probability of joint success by enrolment under each partial null. At 20% prevalence errors accrue earlier and exceed 5% by the final analysis. Both curves at 10% end below 5%."}
+planned <- broglio$design$looks
+cumulative <- vapply(by_scenario, function(x) {
+  wins <- x$n_vgam[x$vgam == 3]
+  cumsum(tabulate(match(wins, planned), nbins = length(planned))) / nrow(x)
+}, numeric(length(planned)))
+rownames(cumulative) <- planned
+stopifnot(all(cumulative[nrow(cumulative), ] == estimates$appendix))
+par(mfrow = c(1, 2), mar = c(4, 3.8, 2.1, 0.6), las = 1)
+cols <- c("#126374", "#AD4128")
+for (endpoint in c("Sensitivity", "Specificity")) {
+  use <- which(sens_null == (endpoint == "Sensitivity"))
+  use <- use[order(sc$prevalence[use])]
+  matplot(
+    planned, 100 * cumulative[, use], type = "s", lty = 1, lwd = 2,
+    col = cols, ylim = c(0, 6.6), bty = "l", main = paste(endpoint, "null"),
+    xlab = "Participants enrolled", ylab = "Cumulative type I error (%)"
+  )
+  abline(h = 5, lty = 2, col = "grey45")
+  matpoints(planned, 100 * cumulative[, use], col = cols, pch = c(16, 17), cex = 0.8)
+  legend("topleft", c("10%", "20%"), col = cols, pch = c(16, 17),
+         lty = 1, lwd = 2, horiz = TRUE, bty = "n", cex = 0.85)
+}
+```
+
+The curves show the proportion of all Appendix trials in each scenario that had declared joint success by each analysis. The dashed line marks 5%. Under the sensitivity null, for example, the cumulative type I error rate at 300 participants was `r pct(cumulative["300", "10_Se"])` at 10% prevalence and `r pct(cumulative["300", "20_Se"])` at 20% prevalence.
+
+The type I error rate need not increase with prevalence in general. Higher prevalence also reduces the number of participants contributing to specificity, and earlier eligibility allows earlier stopping for futility. The results at 20% prevalence are sufficient to show that the published rules do not control the one-sided type I error rate at 5% over the full joint null hypothesis.
 
 ## Revised design and decision rules
 
@@ -204,9 +277,13 @@ The points give the joint power estimates and the bars extend to the simultaneou
 
 ## Reproducing the calculations
 
-The function `published_error()` in `data-raw/vignette-sims.R` computes the two partial-null probabilities for the original rules. It uses the beta-binomial predictive distribution, including the possibility of no additional reference positives. The calculation discards less than $10^{-10}$ total probability per scenario.
+The trial outcomes, design parameters, seeds, and R session information for the paired comparison are in `vignettes/broglio-pairs.rds`. The comparison used `adaptDiag` `r broglio$adaptDiag_version` and VGAM `r broglio$VGAM_version`. To repeat it, save the Appendix code through `sim.trial()` as `Appendix.R` and run `Rscript data-raw/broglio-pairs.R Appendix.R` from the repository root. The script also identifies a transcription in the package history and supports the newer VGAM function name `rbetabinom.ab()`.
 
-To reproduce both examples, install `adaptDiag` `r results$package_version` and run `Rscript data-raw/vignette-sims.R` from the package source directory. Set `workers` to the number of cores to use. Both vignettes read the code and results from `vignettes/vignette-sims.rda`, which also records the seeds, R session information, and checksums of the package R files.
+The function `published_error()` in `data-raw/vignette-sims.R` calculates the numerical values in the first table. It tracks the probabilities of reaching each analysis with each possible reference count and number of classification errors. Given a joint predictive probability $q$, it weights the continuing trials by the probability of more than 500 successes in $10{,}000$ independent draws with probability $q$. The calculation discards less than $10^{-10}$ total probability per scenario.
+
+The Appendix replaces a simulated count of zero additional histology positives with one before drawing the test results. We retained this step in the VGAM simulations. Both `adaptDiag` and the numerical calculation allow zero additional positives.
+
+To reproduce the numerical calculation and the revised designs in both vignettes, install `adaptDiag` `r results$package_version` and run `Rscript data-raw/vignette-sims.R` from the package source directory. Set `workers` to the number of cores to use. Both vignettes read the code and results from `vignettes/vignette-sims.rda`, which also records the seeds, R session information, and checksums of the package R files.
 
 ## References
 
