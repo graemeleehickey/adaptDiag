@@ -32,11 +32,13 @@
 #' \deqn{\sum_{k=0}^{r} P(K=k \mid y,n) S_k C_k.}
 #' As both endpoints depend on the same reference count, multiplying the marginal predictive probabilities generally gives a different result.
 #'
-#' Monte Carlo prediction uses paired draws from the same predictive distributions. Monte Carlo error near the futility threshold can affect the stopping decision. Use the same method and, where applicable, the same number of predictive draws when calibrating and evaluating a design.
+#' Within a simulation, exact prediction reuses the weights for a given analysis and reference-positive count. It also reuses the conditional probabilities when the number of errors for that endpoint is the same. Each worker stores up to 64 MiB of numeric values in at most 32,768 entries, excluding R object overhead. The stored values are discarded after the simulation.
+#'
+#' Monte Carlo prediction uses paired draws from the same predictive distributions. When there are enough draws to justify calculating the success cutoffs in advance, each draw is assessed against the minimum correct count for its final denominator. Otherwise the posterior probabilities are calculated directly. Monte Carlo error near the futility threshold can affect the stopping decision. Use the same method and, where applicable, the same number of predictive draws when calibrating and evaluating a design.
 #'
 #' The prediction assumes recruitment continues to the maximum sample size, irrespective of subsequent interim decisions. The minimum reference counts specified in [summarise_trials()] determine when a decision can be made. Once attained, these minima remain satisfied at all later analyses.
 #'
-#' @section Reproducibility:
+#' @section Random number streams:
 #' Each simulated trial has its own random number stream. For a given seed and random number generator settings, sequential and parallel simulations give identical results. For parallel simulation, the function starts a local socket cluster and closes it on completion.
 #'
 #' @return An `adapt_diag_sim` list returned invisibly with the original `call`, the argument values used (`args`), and a data frame (`sims`) with one row per trial at each analysis. The columns of `sims` are described below.
@@ -177,7 +179,10 @@ multi_trial <- function(
     method = method
   )
 
-  cutoffs <- prediction_cutoffs(design)
+  cutoffs <- prediction_cutoffs(design, n_trials)
+  if (method == "exact" && length(n_at_looks) > 1L && n_trials > ncores) {
+    cutoffs$cache <- prediction_cache()
+  }
 
   # Retain the trial streams used by doRNG in version 0.1.1.
   # Without a seed, the call advances the random number generator.
@@ -190,7 +195,8 @@ multi_trial <- function(
   if (ncores > 1L) {
     cl <- parallel::makePSOCKcluster(ncores)
     on.exit(parallel::stopCluster(cl), add = TRUE)
-    parallel::clusterCall(cl, .libPaths, .libPaths())
+    # Resolve .libPaths on each worker so the change persists there.
+    parallel::clusterCall(cl, ".libPaths", .libPaths())
     trials <- parallel::parLapply(cl, streams, single_trial, design, cutoffs)
   } else {
     trials <- lapply(streams, single_trial, design, cutoffs)

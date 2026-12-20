@@ -11,11 +11,20 @@ single_trial <- function(stream, design, cutoffs) {
   analyse_counts(counts, n, design, cutoffs)
 }
 
-prediction_cutoffs <- function(design) {
-  if (design$method != "exact" || length(design$n_at_looks) < 2L) {
+prediction_cutoffs <- function(design, n_trials = 1L) {
+  interims <- length(design$n_at_looks) - 1L
+  if (interims == 0L) {
     return(NULL)
   }
   n <- max(design$n_at_looks)
+  if (design$method == "mc") {
+    # For few draws or a very large maximum, direct posterior comparisons
+    # cost less than searching for a cutoff at every possible denominator.
+    draws <- as.double(n_trials) * interims * design$n_mc
+    if (draws < (n + 1) * ceiling(log2(n + 2))) {
+      return(NULL)
+    }
+  }
   list(
     sens = required_correct(
       n,
@@ -66,7 +75,18 @@ analyse_counts <- function(counts, n, design, cutoffs) {
         cutoffs
       )
     } else {
-      predict_mc(remaining, sens, spec, prev, design)
+      predict_mc(
+        remaining,
+        tp[i],
+        tn[i],
+        fp[i],
+        fn[i],
+        sens,
+        spec,
+        prev,
+        design,
+        cutoffs
+      )
     }
   }
 

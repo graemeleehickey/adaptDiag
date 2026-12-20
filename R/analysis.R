@@ -20,6 +20,39 @@ required_correct <- function(n_max, goal, threshold, prior) {
   low
 }
 
+# Each worker keeps its own probabilities for one design. Limit both the
+# numeric vectors (64 MiB) and the number of entries for short vectors.
+prediction_cache <- function() {
+  cache <- new.env(parent = emptyenv())
+  cache$values_left <- 8 * 1024^2
+  cache$entries_left <- 32768L
+  cache
+}
+
+# R evaluates the probability calculation only on a cache miss. Once either
+# limit is reached, previously stored probabilities are still available.
+cached_probability <- function(cache, key, value) {
+  if (is.null(cache)) {
+    return(value)
+  }
+  saved <- cache[[key]]
+  if (!is.null(saved)) {
+    return(saved)
+  }
+  if (cache$entries_left > 0L && length(value) <= cache$values_left) {
+    cache[[key]] <- value
+    cache$entries_left <- cache$entries_left - 1L
+    cache$values_left <- cache$values_left - length(value)
+  }
+  value
+}
+
+conditional_success <- function(allowed, size, posterior) {
+  # Work with errors to avoid subtracting nearly equal probabilities.
+  p <- pbbinom(allowed, size, posterior[2], posterior[1])
+  pmax(0, pmin(1, p))
+}
+
 # Average over the same future reference counts for both endpoints.
 predict_exact <- function(
   remaining,
@@ -34,38 +67,100 @@ predict_exact <- function(
 ) {
   pos <- seq.int(0, remaining)
   neg <- remaining - pos
-  weight <- dbbinom(pos, remaining, prev[1], prev[2])
-
-  # Calculate the upper tail as the probability of at most this many errors.
-  # This avoids subtracting nearly equal probabilities.
-  allowed_sens <- tp + pos - cutoffs$sens[tp + fn + pos + 1]
-  allowed_spec <- tn + neg - cutoffs$spec[tn + fp + neg + 1]
-  se <- pbbinom(allowed_sens, pos, sens[2], sens[1])
-  sp <- pbbinom(allowed_spec, neg, spec[2], spec[1])
-  se <- pmax(0, pmin(1, se))
-  sp <- pmax(0, pmin(1, sp))
+  # At a given look the reference-positive count fixes both denominators.
+  # Each conditional probability also needs its own observed error count.
+  key <- paste(remaining, tp + fn)
+  weight <- cached_probability(
+    cutoffs$cache,
+    key,
+    dbbinom(pos, remaining, prev[1], prev[2])
+  )
+  se <- cached_probability(
+    cutoffs$cache,
+    paste(key, "sens", fn),
+    conditional_success(tp + pos - cutoffs$sens[tp + fn + pos + 1], pos, sens)
+  )
+  sp <- cached_probability(
+    cutoffs$cache,
+    paste(key, "spec", fp),
+    conditional_success(tn + neg - cutoffs$spec[tn + fp + neg + 1], neg, spec)
+  )
   c(sum(weight * se), sum(weight * sp), sum(weight * se * sp)) / sum(weight)
 }
 
-predict_mc <- function(remaining, sens, spec, prev, design) {
+mc_success <- function(
+  correct,
+  errors,
+  size,
+  draws,
+  posterior,
+  prior,
+  goal,
+  threshold,
+  cutoff
+) {
+  future_errors <- size - draws
+  a <- posterior[1] + draws
+  b <- posterior[2] + future_errors
+  if (is.null(cutoff)) {
+    return(pbeta(goal, a, b, lower.tail = FALSE) >= threshold)
+  }
+  total <- correct + draws
+  success <- total >= cutoff[correct + errors + size + 1]
+
+  # With fractional priors, (prior + observed) + future can round differently
+  # from prior + (observed + future). Preserve the original test even at ties.
+  changed <- a != prior[1] + total | b != prior[2] + (errors + future_errors)
+  if (any(changed)) {
+    success[changed] <- pbeta(
+      goal,
+      a[changed],
+      b[changed],
+      lower.tail = FALSE
+    ) >=
+      threshold
+  }
+  success
+}
+
+predict_mc <- function(
+  remaining,
+  tp,
+  tn,
+  fp,
+  fn,
+  sens,
+  spec,
+  prev,
+  design,
+  cutoffs
+) {
   draws <- design$n_mc
   pos <- rbbinom(draws, remaining, prev[1], prev[2])
   neg <- remaining - pos
-  tp <- rbbinom(draws, pos, sens[1], sens[2])
-  tn <- rbbinom(draws, neg, spec[1], spec[2])
-  se <- pbeta(
+  new_tp <- rbbinom(draws, pos, sens[1], sens[2])
+  new_tn <- rbbinom(draws, neg, spec[1], spec[2])
+  se <- mc_success(
+    tp,
+    fn,
+    pos,
+    new_tp,
+    sens,
+    design$prior_sens,
     design$sens_pg,
-    sens[1] + tp,
-    sens[2] + (pos - tp),
-    lower.tail = FALSE
-  ) >=
-    design$succ_sens
-  sp <- pbeta(
+    design$succ_sens,
+    cutoffs$sens
+  )
+  sp <- mc_success(
+    tn,
+    fp,
+    neg,
+    new_tn,
+    spec,
+    design$prior_spec,
     design$spec_pg,
-    spec[1] + tn,
-    spec[2] + (neg - tn),
-    lower.tail = FALSE
-  ) >=
-    design$succ_spec
+    design$succ_spec,
+    cutoffs$spec
+  )
   c(mean(se), mean(sp), mean(se & sp))
 }

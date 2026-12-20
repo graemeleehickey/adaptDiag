@@ -238,14 +238,23 @@ test_that("two workers reproduce serial trial streams for both methods", {
         0.8,
         0.9,
         0.2,
-        n_at_looks = c(10, 20),
-        n_mc = 100,
-        n_trials = 4,
+        prior_sens = c(0.001, 1.5),
+        prior_spec = c(12.25, 0.03),
+        prior_prev = c(0.125, 2.75),
+        n_at_looks = c(4, 8, 12),
+        n_mc = 500,
+        n_trials = 20,
         seed = 84L,
         ncores = cores,
         method = method
       )
     }
-    expect_identical(run(2)$sims, run(1)$sims)
+    serial <- run(1)
+    parallel_fit <- run(2)
+    expect_identical(parallel_fit$sims, serial$sims)
+    expect_identical(
+      summarise_trials(parallel_fit, fut = 0.2, print_table = FALSE),
+      summarise_trials(serial, fut = 0.2, print_table = FALSE)
+    )
   }
 })

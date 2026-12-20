@@ -1,5 +1,10 @@
 # adaptDiag (development version)
 
+## Performance
+
+* `multi_trial(method = "exact")` reuses beta-binomial weights and conditional success probabilities across trials with matching counts. Each worker stores up to 64 MiB of numeric values for the duration of the simulation.
+* Monte Carlo prediction in `multi_trial()` and `analyse_interim()` uses precomputed success cutoffs when there are enough predictive draws to benefit. The random draws and the inclusive posterior success criterion are unchanged.
+
 ## Changes to existing analyses
 
 * `multi_trial()` now runs sequentially by default. Set `ncores` to use multiple workers. Each trial has its own random number stream, and existing parallel workers are unaffected. When updating calls written before version 0.1.1, specify `seed` and `ncores` by name.
@@ -19,6 +24,7 @@
 
 ## Bug fixes
 
+* Parallel simulations now use the main R session's library paths, so the workers can find the same package version when several versions are installed.
 * `binom_sample_size()` now checks successive sample sizes starting at 1 and accepts power equal to the target. It returns an error if the required power is not attained by `max_n`.
 * `multi_trial()` now uses the specified defaults for performance goals, success thresholds, and priors. It checks the probabilities, prior parameters, and sample sizes before simulation. A single trial can now be simulated, and parallel simulations no longer produce a warning about the progress bar.
 
