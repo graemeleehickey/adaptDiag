@@ -1,5 +1,7 @@
 ---
 title: "Evaluating sensitivity and specificity for the GeneSearch assay"
+params:
+  refresh: false  # Set to true to repeat the calculations and update the saved results.
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -23,8 +25,10 @@ knitr::opts_chunk$set(
   out.width = "100%",
   dpi = 144
 )
-# Set options(adaptDiag.refresh = TRUE) before knitting to repeat the calculations.
-if (file.exists("julian-results.rda") && !getOption("adaptDiag.refresh", FALSE)) {
+# get0() skips recalculation when knitr extracts R code without running setup.
+refresh_results <- params$refresh || !file.exists("julian-results.rda")
+refresh_pairs <- params$refresh || !file.exists("broglio-pairs.rds")
+if (!refresh_results) {
   load("julian-results.rda")
 }
 pct <- function(x) sprintf("%.2f%%", 100 * x)
@@ -60,7 +64,7 @@ scenarios <- data.frame(
 <details>
 <summary>Trial simulation from Broglio et al. (2014, Appendix) using VGAM</summary>
 
-```{r appendix, eval = !file.exists("broglio-pairs.rds") || getOption("adaptDiag.refresh", FALSE)}
+```{r appendix, eval = isTRUE(get0("refresh_pairs"))}
 # Broglio, Connor, and Berry (2014, Appendix).
 # The Appendix uses rbetabin.ab(), now called rbetabinom.ab() in VGAM.
 rbetabin.ab <- if ("rbetabin.ab" %in% getNamespaceExports("VGAM")) {
@@ -450,12 +454,12 @@ simulate_pairs <- function(workers) {
 
 </details>
 
-```{r run-pairs, eval = !file.exists("broglio-pairs.rds") || getOption("adaptDiag.refresh", FALSE)}
+```{r run-pairs, eval = isTRUE(get0("refresh_pairs"))}
 broglio <- simulate_pairs(workers = 4L)
 ```
 
 ```{r paired-results, include = FALSE}
-if (file.exists("broglio-pairs.rds") && !getOption("adaptDiag.refresh", FALSE)) {
+if (!refresh_pairs) {
   broglio <- readRDS("broglio-pairs.rds")
 } else {
   saveRDS(broglio, "broglio-pairs.rds", compress = "xz")
@@ -560,7 +564,7 @@ published_error <- function(prevalence, sens_null, last_futile = 500L) {
 }
 ```
 
-```{r published-design, eval = !file.exists("julian-results.rda") || getOption("adaptDiag.refresh", FALSE)}
+```{r published-design, eval = isTRUE(get0("refresh_results"))}
 published <- expand.grid(
   prevalence = c(0.10, 0.20),
   last_futile = c(500L, 499L)
@@ -694,7 +698,7 @@ The Appendix replaces zero additional histology positives with one when predicti
 <details>
 <summary>Update the probabilities between analyses using Rcpp and a C++ compiler</summary>
 
-```{r advance-joint, eval = !file.exists("julian-results.rda") || getOption("adaptDiag.refresh", FALSE)}
+```{r advance-joint, eval = isTRUE(get0("refresh_results"))}
 # Between analyses, update probabilities conditional on the current number
 # of positives. For the nth participant the conditional chance of a positive
 # is m/n. Index the array by false negatives, false positives, positives,
@@ -887,7 +891,7 @@ joint_probabilities <- function(prevalence) {
 
 </details>
 
-```{r joint-curves, eval = !file.exists("julian-results.rda") || getOption("adaptDiag.refresh", FALSE)}
+```{r joint-curves, eval = isTRUE(get0("refresh_results"))}
 joint_curves <- joint_probabilities((150:300) / 1000)
 ```
 
@@ -1073,7 +1077,7 @@ joint_trial <- function(sensitivity, specificity, prevalence, trials, seed) {
 }
 ```
 
-```{r simulate-joint, eval = !file.exists("julian-results.rda") || getOption("adaptDiag.refresh", FALSE)}
+```{r simulate-joint, eval = isTRUE(get0("refresh_results"))}
 joint <- rbind(
   joint_trial(0.824, 0.963, 0.20, 20000L, seed = 72001L),
   joint_trial(0.70, 1.00, 0.20, 20000L, seed = 72002L),
@@ -1132,7 +1136,7 @@ power_grid <- function(primary, simulate, first_seed) {
 }
 ```
 
-```{r joint-grid, eval = !file.exists("julian-results.rda") || getOption("adaptDiag.refresh", FALSE)}
+```{r joint-grid, eval = isTRUE(get0("refresh_results"))}
 joint_grid <- power_grid(
   joint[1, ],
   function(...) {
@@ -1169,7 +1173,7 @@ stopifnot(
 
 </details>
 
-```{r save-results, eval = !file.exists("julian-results.rda") || getOption("adaptDiag.refresh", FALSE), include = FALSE}
+```{r save-results, eval = isTRUE(get0("refresh_results")), include = FALSE}
 session <- capture.output(sessionInfo())
 package_version <- as.character(packageVersion("adaptDiag"))
 looks <- seq(200, 700, 50)

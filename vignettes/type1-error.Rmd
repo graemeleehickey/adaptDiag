@@ -1,5 +1,7 @@
 ---
 title: "Calibrating a success threshold for sensitivity"
+params:
+  refresh: false  # Set to true to repeat the calculations and update the saved results.
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -23,8 +25,9 @@ knitr::opts_chunk$set(
   out.width = "100%",
   dpi = 144
 )
-# Set options(adaptDiag.refresh = TRUE) before knitting to repeat the calculations.
-if (file.exists("type1-error-results.rda") && !getOption("adaptDiag.refresh", FALSE)) {
+# get0() skips recalculation when knitr extracts R code without running setup.
+refresh_results <- params$refresh || !file.exists("type1-error-results.rda")
+if (!refresh_results) {
   load("type1-error-results.rda")
 }
 pct <- function(x) sprintf("%.2f%%", 100 * x)
@@ -146,7 +149,7 @@ crossing <- function(looks, goal, threshold, minimum, truth = goal) {
 
 We consider maximum sample sizes of 850 and 1,000, with the first analysis at 250 participants and subsequent analyses every 150 participants. For each schedule, we select the smallest threshold on the grid for which both bounds are at most 5%. The table gives the bounds for the six analyses ending at 1,000 participants.
 
-```{r screen, eval = !file.exists("type1-error-results.rda") || getOption("adaptDiag.refresh", FALSE)}
+```{r screen, eval = isTRUE(get0("refresh_results"))}
 screen_design <- function(looks, threshold) {
   sens <- crossing(looks, 0.70, threshold, minimum = 35)
   spec <- crossing(looks, 0.90, threshold, minimum = 100)
@@ -183,7 +186,7 @@ knitr::kable(
 
 We next consider power at 15% prevalence. Averaging the corresponding crossing probability at a true sensitivity of 0.824 over the binomial distribution of the final reference-positive count gives an upper bound on power. This calculation ignores binding futility.
 
-```{r power-ceiling, eval = !file.exists("type1-error-results.rda") || getOption("adaptDiag.refresh", FALSE)}
+```{r power-ceiling, eval = isTRUE(get0("refresh_results"))}
 options_by_cap$power_ceiling <- mapply(
   function(cap, threshold) {
     p <- crossing(
@@ -290,7 +293,7 @@ sensitivity_trial <- function(sensitivity, prevalence, trials, seed) {
 }
 ```
 
-```{r sensitivity-design, eval = !file.exists("type1-error-results.rda") || getOption("adaptDiag.refresh", FALSE)}
+```{r sensitivity-design, eval = isTRUE(get0("refresh_results"))}
 single <- rbind(
   sensitivity_trial(0.70, 0.20, 20000L, seed = 61001L),
   sensitivity_trial(0.824, 0.20, 20000L, seed = 61002L)
@@ -346,7 +349,7 @@ power_grid <- function(primary, simulate, first_seed) {
 }
 ```
 
-```{r single-grid, eval = !file.exists("type1-error-results.rda") || getOption("adaptDiag.refresh", FALSE)}
+```{r single-grid, eval = isTRUE(get0("refresh_results"))}
 single_grid <- power_grid(
   single[2, ],
   function(...) {
@@ -360,7 +363,7 @@ single_grid <- power_grid(
 stopifnot(all(single_grid$power_lower >= 0.90), single$power[1] <= 0.05)
 ```
 
-```{r save-results, eval = !file.exists("type1-error-results.rda") || getOption("adaptDiag.refresh", FALSE), include = FALSE}
+```{r save-results, eval = isTRUE(get0("refresh_results")), include = FALSE}
 session <- capture.output(sessionInfo())
 package_version <- as.character(packageVersion("adaptDiag"))
 save(
