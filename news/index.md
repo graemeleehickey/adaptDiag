@@ -89,8 +89,9 @@
 ### Documentation
 
 - Both vignettes show the analysis code alongside the results and use
-  saved calculations by default. Set `options(adaptDiag.refresh = TRUE)`
-  before knitting either R Markdown file to repeat its calculations.
+  saved calculations by default. To repeat the calculations, set
+  `refresh: true` under `params` in the vignette’s YAML header and knit
+  the R Markdown file.
 - The GeneSearch vignette compares `adaptDiag` with the Appendix R code
   of Broglio et al. (2014) under both partial nulls at 10% and 20%
   prevalence. It illustrates how the minimum of 35 histology-positive

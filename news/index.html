@@ -79,7 +79,7 @@
 </ul></div>
 <div class="section level3">
 <h3 id="documentation-development-version">Documentation<a class="anchor" aria-label="anchor" href="#documentation-development-version"></a></h3>
-<ul><li>Both vignettes show the analysis code alongside the results and use saved calculations by default. Set <code>options(adaptDiag.refresh = TRUE)</code> before knitting either R Markdown file to repeat its calculations.</li>
+<ul><li>Both vignettes show the analysis code alongside the results and use saved calculations by default. To repeat the calculations, set <code>refresh: true</code> under <code>params</code> in the vignette’s YAML header and knit the R Markdown file.</li>
 <li>The GeneSearch vignette compares <code>adaptDiag</code> with the Appendix R code of Broglio et al. (2014) under both partial nulls at 10% and 20% prevalence. It illustrates how the minimum of 35 histology-positive participants affects the timing of decisions and the one-sided type I error rate.</li>
 <li>The revised GeneSearch design requires 60 histology positives for a decision and retains the 11 analyses from 200 to 700 participants. The vignette assesses power and one-sided type I error under both partial nulls from 15% to 30% prevalence. The design meets the targets at 20% prevalence but misses them at the extremes of this range.</li>
 <li>The fixed sample size examples account for random reference counts. The separate sensitivity-only example assesses a six-analysis design with a maximum of 1,000 participants and a minimum of 35 reference positives.</li>
