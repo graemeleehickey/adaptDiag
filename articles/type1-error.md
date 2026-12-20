@@ -110,9 +110,7 @@ a sensitivity of 0.70.
 We calculate the crossing probability at 0.70 for each possible value of
 m. At any prevalence, the unconditional crossing probability is a
 weighted average of these probabilities. Their maximum therefore bounds
-the type I error rate across all prevalences. The
-[recursion](#calculation) at the end of the vignette gives these
-probabilities directly.
+the type I error rate across all prevalences.
 
 For comparison, we also calculate a bound for a specificity endpoint
 with a performance goal of 0.90 and a minimum of 100 reference
@@ -121,6 +119,65 @@ reference negatives. Requiring a threshold to satisfy both bounds is
 conservative for the sensitivity-only trial. Specificity does not enter
 its stopping rules.
 
+The recursion keeps track of the probability of having crossed the
+boundary and the distribution of classification errors among the
+remaining trial paths. Conditional on m reference positives among n
+participants, the probability that participant n is reference positive
+is m/n. For specificity, the same calculation applies to reference
+negatives.
+
+Calculate the probability of crossing the success boundary
+
+``` r
+
+# Maximum number of errors allowed by the posterior criterion at each m.
+error_limit <- function(n_max, goal, threshold) {
+  vapply(
+    0:n_max,
+    function(m) {
+      errors <- 0:m
+      pp <- pbeta(goal, 0.1 + (m - errors), 0.1 + errors, lower.tail = FALSE)
+      sum(pp >= threshold) - 1L
+    },
+    integer(1)
+  )
+}
+
+# Condition on the final reference count and ignore the other endpoint.
+# Without futility, the crossing probability bounds the chance of success.
+crossing <- function(looks, goal, threshold, minimum, truth = goal) {
+  limit <- error_limit(max(looks), goal, threshold)
+  if (max(limit) < 0) {
+    return(numeric(max(looks) + 1L))
+  }
+
+  # Rows index reference counts and columns index classification errors.
+  # Once errors exceed every limit, the path cannot contribute to a crossing.
+  e <- 0:max(limit)
+  n <- looks[1]
+  alive <- outer(0:n, e, function(m, x) dbinom(x, m, 1 - truth))
+  hit <- numeric(n + 1L)
+
+  for (look in looks) {
+    while (n < look) {
+      n <- n + 1L
+      w <- (0:n) / n
+      # Given m in the group, participant n belongs to it with probability m/n.
+      # If so, add one error with probability 1 - truth.
+      hit <- (1 - w) * c(hit, 0) + w * c(0, hit)
+      shifted <- cbind(0, alive[, seq_len(length(e) - 1L), drop = FALSE])
+      added <- truth * alive + (1 - truth) * shifted
+      alive <- (1 - w) * rbind(alive, 0) + w * rbind(0, added)
+    }
+    allowed <- ifelse(0:n >= minimum, limit[1:(n + 1L)], -1L)
+    win <- outer(allowed, e, ">=")
+    hit <- hit + rowSums(alive * win)
+    alive[win] <- 0
+  }
+  hit
+}
+```
+
 ### Comparison of analysis schedules
 
 We consider maximum sample sizes of 850 and 1,000, with the first
@@ -128,6 +185,28 @@ analysis at 250 participants and subsequent analyses every 150
 participants. For each schedule, we select the smallest threshold on the
 grid for which both bounds are at most 5%. The table gives the bounds
 for the six analyses ending at 1,000 participants.
+
+``` r
+
+screen_design <- function(looks, threshold) {
+  sens <- crossing(looks, 0.70, threshold, minimum = 35)
+  spec <- crossing(looks, 0.90, threshold, minimum = 100)
+  data.frame(max_n = max(looks), threshold, sens = max(sens), spec = max(spec))
+}
+
+candidates <- c(0.985, 0.986, 0.987, 0.988, 0.989, 0.990)
+screen <- do.call(
+  rbind,
+  lapply(c(850, 1000), function(cap) {
+    looks <- seq(250, cap, 150)
+    do.call(rbind, lapply(candidates, function(t) screen_design(looks, t)))
+  })
+)
+screen$bound <- with(screen, pmax(sens, spec))
+passing <- subset(screen, bound <= 0.05)
+options_by_cap <- passing[!duplicated(passing$max_n), ]
+stopifnot(identical(options_by_cap$max_n, c(850, 1000)))
+```
 
 | Threshold | Sensitivity null | Specificity null |
 |----------:|-----------------:|-----------------:|
@@ -142,6 +221,27 @@ We next consider power at 15% prevalence. Averaging the corresponding
 crossing probability at a true sensitivity of 0.824 over the binomial
 distribution of the final reference-positive count gives an upper bound
 on power. This calculation ignores binding futility.
+
+``` r
+
+options_by_cap$power_ceiling <- mapply(
+  function(cap, threshold) {
+    p <- crossing(
+      seq(250, cap, 150),
+      0.70,
+      threshold,
+      minimum = 35,
+      truth = 0.824
+    )
+    sum(dbinom(0:cap, cap, 0.15) * p)
+  },
+  options_by_cap$max_n,
+  options_by_cap$threshold
+)
+qualify <- subset(options_by_cap, power_ceiling >= 0.90)
+stopifnot(nrow(qualify) > 0)
+selected <- qualify[1, ]
+```
 
 | Maximum N | Threshold | Largest error bound | Power upper bound at 15% |
 |----------:|----------:|--------------------:|-------------------------:|
@@ -161,11 +261,9 @@ alternative, using independent random number streams. The two-sided 95%
 exact binomial confidence intervals quantify Monte Carlo uncertainty in
 the estimated probabilities of success.
 
-``` r
+Summarise the simulated trials and calculate exact confidence intervals
 
-library(adaptDiag)
-RNGkind("Mersenne-Twister", "Inversion", "Rejection")
-workers <- 4L
+``` r
 
 assess <- function(fit, min_pos, min_neg) {
   out <- summarise_trials(
@@ -202,11 +300,11 @@ assess <- function(fit, min_pos, min_neg) {
 
 ``` r
 
+RNGkind("Mersenne-Twister", "Inversion", "Rejection")
+workers <- 4L
 looks <- seq(250, 1000, 150)
 threshold <- 0.988
-```
-
-``` r
+stopifnot(selected$threshold == threshold, selected$max_n == max(looks))
 
 sensitivity_trial <- function(sensitivity, prevalence, trials, seed) {
   fit <- multi_trial(
@@ -227,6 +325,9 @@ sensitivity_trial <- function(sensitivity, prevalence, trials, seed) {
   )
   assess(fit, min_pos = 35, min_neg = 0)
 }
+```
+
+``` r
 
 single <- rbind(
   sensitivity_trial(0.70, 0.20, 20000L, seed = 61001L),
@@ -306,114 +407,3 @@ simultaneous lower confidence limits. The smallest lower limit is 91.39%
 at 15% prevalence. All seven lower limits exceed 90% (dashed line). The
 power assessment is specific to the seven prevalences considered. The
 type I error bound applies at any prevalence under the assumed model.
-
-## Reproducing the calculations
-
-The recursion keeps track of the probability of having crossed the
-boundary and the distribution of classification errors among the
-remaining trial paths. Conditional on m reference positives among n
-participants, the probability that participant n is reference positive
-is m/n. For specificity, the same calculation applies to reference
-negatives.
-
-``` r
-
-# Maximum number of errors allowed by the posterior criterion at each m.
-error_limit <- function(n_max, goal, threshold) {
-  vapply(
-    0:n_max,
-    function(m) {
-      errors <- 0:m
-      pp <- pbeta(goal, 0.1 + (m - errors), 0.1 + errors, lower.tail = FALSE)
-      sum(pp >= threshold) - 1L
-    },
-    integer(1)
-  )
-}
-
-# Condition on the final reference count and ignore the other endpoint.
-# Without futility, the crossing probability bounds the chance of success.
-crossing <- function(looks, goal, threshold, minimum, truth = goal) {
-  limit <- error_limit(max(looks), goal, threshold)
-  if (max(limit) < 0) {
-    return(numeric(max(looks) + 1L))
-  }
-
-  # Rows index reference counts and columns index classification errors.
-  # Once errors exceed every limit, the path cannot contribute to a crossing.
-  e <- 0:max(limit)
-  n <- looks[1]
-  alive <- outer(0:n, e, function(m, x) dbinom(x, m, 1 - truth))
-  hit <- numeric(n + 1L)
-
-  for (look in looks) {
-    while (n < look) {
-      n <- n + 1L
-      w <- (0:n) / n
-      # Given m in the group, participant n belongs to it with probability m/n.
-      # If so, add one error with probability 1 - truth.
-      hit <- (1 - w) * c(hit, 0) + w * c(0, hit)
-      shifted <- cbind(0, alive[, seq_len(length(e) - 1L), drop = FALSE])
-      added <- truth * alive + (1 - truth) * shifted
-      alive <- (1 - w) * rbind(alive, 0) + w * rbind(0, added)
-    }
-    allowed <- ifelse(0:n >= minimum, limit[1:(n + 1L)], -1L)
-    win <- outer(allowed, e, ">=")
-    hit <- hit + rowSums(alive * win)
-    alive[win] <- 0
-  }
-  hit
-}
-```
-
-``` r
-
-# Illustrative marginal error bounds for the sensitivity-only vignette.
-screen_design <- function(looks, threshold) {
-  sens <- crossing(looks, 0.70, threshold, minimum = 35)
-  spec <- crossing(looks, 0.90, threshold, minimum = 100)
-  data.frame(max_n = max(looks), threshold, sens = max(sens), spec = max(spec))
-}
-
-candidates <- c(0.985, 0.986, 0.987, 0.988, 0.989, 0.990)
-screen <- do.call(
-  rbind,
-  lapply(c(850, 1000), function(cap) {
-    looks <- seq(250, cap, 150)
-    do.call(rbind, lapply(candidates, function(t) screen_design(looks, t)))
-  })
-)
-screen$bound <- with(screen, pmax(sens, spec))
-passing <- subset(screen, bound <= 0.05)
-options_by_cap <- passing[!duplicated(passing$max_n), ]
-stopifnot(identical(options_by_cap$max_n, c(850, 1000)))
-
-# The sensitivity-only trial requires at least 35 reference positives.
-# This gives an upper bound on power before applying binding futility.
-options_by_cap$power_ceiling <- mapply(
-  function(cap, threshold) {
-    p <- crossing(
-      seq(250, cap, 150),
-      0.70,
-      threshold,
-      minimum = 35,
-      truth = 0.824
-    )
-    sum(dbinom(0:cap, cap, 0.15) * p)
-  },
-  options_by_cap$max_n,
-  options_by_cap$threshold
-)
-qualify <- subset(options_by_cap, power_ceiling >= 0.90)
-stopifnot(nrow(qualify) > 0)
-selected <- qualify[1, ]
-print(screen)
-print(options_by_cap)
-```
-
-To reproduce both examples, install `adaptDiag` 0.1.1.9000, Rcpp, and a
-C++ compiler for the GeneSearch calculation. Run
-`Rscript data-raw/vignette-sims.R` from the repository root. Set
-`workers` to the number of cores to use. Both vignettes read the code
-and results from `vignettes/vignette-sims.rda`, which also records the
-seeds, R session information, and checksums of the package R files.

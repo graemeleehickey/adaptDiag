@@ -47,6 +47,567 @@ on the same trials. Here, “exact” refers to the predictive probability
 of success at 700 participants. We still estimate the type I error rate
 by simulation.
 
+``` r
+
+library(adaptDiag)
+
+scenarios <- data.frame(
+  scenario = c("10_Se", "10_Sp", "20_Se", "20_Sp"),
+  prevalence = c(0.10, 0.10, 0.20, 0.20),
+  sensitivity = c(0.70, 1, 0.70, 1),
+  specificity = c(1, 0.90, 1, 0.90),
+  stringsAsFactors = FALSE
+)
+```
+
+Trial simulation from Broglio et al. (2014, Appendix) using VGAM
+
+``` r
+
+# Broglio, Connor, and Berry (2014, Appendix).
+# The Appendix uses rbetabin.ab(), now called rbetabinom.ab() in VGAM.
+rbetabin.ab <- if ("rbetabin.ab" %in% getNamespaceExports("VGAM")) {
+  getExportedValue("VGAM", "rbetabin.ab")
+} else {
+  VGAM::rbetabinom.ab
+}
+
+design.parameters <- list(
+  sens.goal = 0.7,
+  spec.goal = 0.9,
+  looks = seq(200, 700, by = 50),
+  sens.alpha = 0.1,
+  sens.beta = 0.1,
+  spec.alpha = 0.1,
+  spec.beta = 0.1,
+  ref.alpha = 0.1,
+  ref.beta = 0.1,
+  sens.critv = 0.985,
+  spec.critv = 0.985,
+  min.hist.pos = 35,
+  fut.bound = 0.05
+)
+
+needed.to.win.sens <- rep(NA, 700)
+needed.to.win.spec <- rep(NA, 700)
+
+min.right.sens <- function(N, design.parameters) {
+  x <- 0
+  post <- 0
+  while (post < design.parameters$sens.critv) {
+    x <- x + 1
+    post <- 1 - pbeta(design.parameters$sens.goal, 0.1 + x, 0.1 + N - x)
+  }
+  return(x)
+}
+
+min.right.spec <- function(N, design.parameters) {
+  x <- 0
+  post <- 0
+  while (post < design.parameters$spec.critv) {
+    x <- x + 1
+    post <- 1 - pbeta(design.parameters$spec.goal, 0.1 + x, 0.1 + N - x)
+  }
+  return(x)
+}
+
+for (n in 35:700) {
+  needed.to.win.sens[n] <- min.right.sens(n, design.parameters)
+  needed.to.win.spec[n] <- min.right.spec(n, design.parameters)
+}
+
+make.data <- function(N, true.hist.pos, true.sens, true.spec) {
+  hist.pos <- rbinom(N, 1, true.hist.pos)
+  test.pos <- rbinom(N, 1, ifelse(hist.pos == 1, true.sens, 1 - true.spec))
+  data <- cbind(hist.pos, test.pos)
+  return(data)
+}
+
+primary.analysis <- function(N, data, design.parameters, pr) {
+  pm <- design.parameters
+  tab2x2 <- table(data[1:N, 1], data[1:N, 2])
+  PostProbSens <- 1 -
+    pbeta(
+      pm$sens.goal,
+      pm$sens.alpha + tab2x2[2, 2],
+      pm$sens.beta + tab2x2[2, 1]
+    )
+  PostProbSpec <- 1 -
+    pbeta(
+      pm$spec.goal,
+      pm$spec.alpha + tab2x2[1, 1],
+      pm$spec.beta + tab2x2[1, 2]
+    )
+  N.left <- max(pm$looks) - N
+  if (N.left > 0) {
+    x.left.hist.pos <- rbetabin.ab(
+      10000,
+      N.left,
+      pm$ref.alpha + tab2x2[2, 1] + tab2x2[2, 2],
+      pm$ref.beta + tab2x2[1, 1] + tab2x2[1, 2]
+    )
+    x.left.hist.neg <- N.left - x.left.hist.pos
+    x.left.hist.pos[x.left.hist.pos == 0] <- 1
+    x.left.hist.pos.test.pos <- rbetabin.ab(
+      10000,
+      x.left.hist.pos,
+      pm$sens.alpha + tab2x2[2, 2],
+      pm$sens.beta + tab2x2[2, 1]
+    )
+    x.left.hist.pos.test.pos[x.left.hist.pos == 0] <- 0
+    x.left.hist.neg.test.neg <- rbetabin.ab(
+      10000,
+      x.left.hist.neg,
+      pm$spec.alpha + tab2x2[1, 1],
+      pm$spec.beta + tab2x2[1, 2]
+    )
+    hist.pos.at.max <- tab2x2[2, 1] + tab2x2[2, 2] + x.left.hist.pos
+    hist.pos.test.pos.at.max <- tab2x2[2, 2] + x.left.hist.pos.test.pos
+    win.sens.at.max <- (hist.pos.test.pos.at.max >=
+      needed.to.win.sens[hist.pos.at.max])
+    hist.neg.at.max <- tab2x2[1, 1] + tab2x2[1, 2] + x.left.hist.neg
+    hist.neg.test.neg.at.max <- tab2x2[1, 1] + x.left.hist.neg.test.neg
+    win.spec.at.max <- (hist.neg.test.neg.at.max >=
+      needed.to.win.spec[hist.neg.at.max])
+    pred.prob.both.goals.at.max <- mean(win.sens.at.max * win.spec.at.max)
+  } else {
+    pred.prob.both.goals.at.max <- NA
+  }
+  if (pr) {
+    print(c(
+      N,
+      c(tab2x2),
+      PostProbSens,
+      PostProbSpec,
+      pred.prob.both.goals.at.max
+    ))
+  }
+  return(c(
+    N,
+    tab2x2[2, 1] + tab2x2[2, 2],
+    PostProbSens,
+    PostProbSpec,
+    pred.prob.both.goals.at.max
+  ))
+}
+
+stop.check <- function(interim.analysis, design.parameters, pr) {
+  go <- 1
+  if (
+    interim.analysis[2] >= design.parameters$min.hist.pos &
+      interim.analysis[3] >= design.parameters$sens.critv &
+      interim.analysis[4] >= design.parameters$spec.critv
+  ) {
+    go <- 0
+    win <- 1
+    stop <- 3
+    n.trial <- interim.analysis[1]
+  } else if (interim.analysis[1] >= max(design.parameters$looks)) {
+    go <- 0
+    win <- 0
+    stop <- 2
+    n.trial <- interim.analysis[1]
+  } else if (
+    interim.analysis[2] >= design.parameters$min.hist.pos &
+      interim.analysis[5] <= design.parameters$fut.bound
+  ) {
+    go <- 0
+    win <- 0
+    stop <- 1
+    n.trial <- interim.analysis[1]
+  } else {
+    go <- 1
+    win <- NA
+    stop <- NA
+    n.trial <- NA
+  }
+  if (pr) {
+    print(c(go, win, stop, n.trial))
+  }
+  return(c(go, win, stop, n.trial))
+}
+
+sim.trial <- function(
+  design.parameters,
+  true.hist.pos,
+  true.sens,
+  true.spec,
+  pr = FALSE
+) {
+  data <- make.data(
+    max(design.parameters$look),
+    true.hist.pos,
+    true.sens,
+    true.spec
+  )
+  go <- 1
+  look <- 1
+  while (go == 1) {
+    n.at.look <- design.parameters$look[look]
+    test.statistics <- primary.analysis(
+      n.at.look,
+      data,
+      design.parameters,
+      pr
+    )
+    trial.result <- stop.check(test.statistics, design.parameters, pr)
+    go <- trial.result[1]
+    if (go == 1) {
+      look <- look + 1
+    }
+  }
+
+  N <- trial.result[4]
+  return(c(
+    trial.result[2:4],
+    mean(data[1:N, 2][data[1:N, 1] == 1]),
+    1 - mean(data[1:N, 2][data[1:N, 1] == 0]),
+    test.statistics[3:4]
+  ))
+}
+```
+
+Simulate the same participants and compare the three stopping decisions
+
+``` r
+
+blocks <- expand.grid(
+  scenario = scenarios$scenario,
+  batch = seq_len(80),
+  stringsAsFactors = FALSE
+)
+blocks$seed <- 413000L + seq_len(nrow(blocks))
+blocks$trials <- 250L
+
+# The eight original workers each started in Mersenne-Twister and then
+# used L'Ecuyer-CMRG. Reproduce those streams regardless of worker count.
+blocks$initial <- ifelse(blocks$batch <= 2, "Mersenne-Twister", "L'Ecuyer-CMRG")
+
+# Appendix codes for futility, failure at 700, and success at any analysis.
+outcome <- function(decision) {
+  ifelse(
+    decision %in% c("early win", "late win"),
+    3L,
+    ifelse(decision == "stop for futility", 1L, 2L)
+  )
+}
+```
+
+``` r
+
+simulate_block <- function(i) {
+  b <- blocks[i, ]
+  sc <- scenarios[scenarios$scenario == b$scenario, ]
+  looks <- design.parameters$looks
+  RNGkind(b$initial, "Inversion", "Rejection")
+  rules <- list(
+    endpoint = "both",
+    sens_pg = 0.70,
+    spec_pg = 0.90,
+    prior_sens = c(0.1, 0.1),
+    prior_spec = c(0.1, 0.1),
+    prior_prev = c(0.1, 0.1),
+    succ_sens = 0.985,
+    succ_spec = 0.985
+  )
+  fit <- do.call(
+    multi_trial,
+    c(
+      rules,
+      list(
+        sens_true = sc$sensitivity,
+        spec_true = sc$specificity,
+        prev_true = sc$prevalence,
+        n_at_looks = looks,
+        n_trials = b$trials,
+        seed = b$seed,
+        method = "exact"
+      )
+    )
+  )
+  exact <- summarise_trials(
+    fit,
+    min_pos = 35,
+    min_neg = 0,
+    fut = 0.05,
+    details = TRUE,
+    print_table = FALSE
+  )$trials
+  streams <- attr(fit$sims, "rng")
+  trials <- lapply(seq_len(b$trials), function(j) {
+    x <- fit$sims[(j - 1L) * length(looks) + seq_along(looks), ]
+    # Check all cumulative tables, then run the Appendix on the same data.
+    rngtools::RNGseed(streams[[j]])
+    d <- make.data(700, sc$prevalence, sc$sensitivity, sc$specificity)
+    stopifnot(
+      all(cumsum(d[, 1])[looks] == x$tp + x$fn),
+      all(cumsum(d[, 2])[looks] == x$tp + x$fp),
+      all(cumsum(d[, 1] * d[, 2])[looks] == x$tp)
+    )
+    rngtools::RNGseed(streams[[j]])
+    a <- sim.trial(
+      design.parameters,
+      sc$prevalence,
+      sc$sensitivity,
+      sc$specificity
+    )
+    r <- match(a[3], looks)
+    stopifnot(
+      a[1] == (a[2] == 3),
+      abs(a[6] - x$pp_sens[r]) < 1e-12,
+      abs(a[7] - x$pp_spec[r]) < 1e-12
+    )
+
+    # Use a separate substream for adaptDiag's Monte Carlo predictions.
+    # Record the first continuation at exactly 500 successes in 10,000 draws.
+    rngtools::RNGseed(parallel::nextRNGSubStream(streams[[j]]))
+    tied <- NA_real_
+    for (k in which(x$tp + x$fn >= 35 | x$n == 700)) {
+      z <- do.call(
+        analyse_interim,
+        c(
+          rules,
+          list(
+            tp = x$tp[k],
+            tn = x$tn[k],
+            fp = x$fp[k],
+            fn = x$fn[k],
+            n_max = 700,
+            min_pos = 35,
+            min_neg = 0,
+            fut = 0.05,
+            method = "mc",
+            n_mc = 10000L
+          )
+        )
+      )
+      if (z$decision != "continue") {
+        break
+      }
+      if (is.na(tied) && z$ppp_succ_both == 0.05) tied <- z$n
+    }
+    c(
+      vgam = a[2],
+      n_vgam = a[3],
+      mc = outcome(z$decision),
+      n_mc = z$n,
+      exact = outcome(exact$decision[j]),
+      n_exact = exact$n[j],
+      inclusive = if (is.na(tied)) outcome(z$decision) else 1,
+      n_inclusive = if (is.na(tied)) z$n else tied,
+      equal_at_stop = as.integer(!is.na(tied))
+    )
+  })
+  data.frame(
+    scenario = b$scenario,
+    batch = b$batch,
+    seed = b$seed,
+    trial = seq_len(b$trials),
+    do.call(rbind, trials)
+  )
+}
+```
+
+``` r
+
+simulate_pairs <- function(workers) {
+  stopifnot(identical(design.parameters$looks, seq(200, 700, 50)))
+  jobs <- seq_len(nrow(blocks))
+  if (workers == 1L) {
+    runs <- lapply(jobs, simulate_block)
+  } else {
+    cl <- parallel::makePSOCKcluster(workers)
+    on.exit(parallel::stopCluster(cl))
+    parallel::clusterCall(cl, .libPaths, .libPaths())
+    parallel::clusterEvalQ(cl, {
+      library(adaptDiag)
+      NULL
+    })
+    parallel::clusterExport(
+      cl,
+      c(
+        "scenarios", "blocks", "outcome", "design.parameters", "rbetabin.ab",
+        "make.data", "primary.analysis", "stop.check", "sim.trial",
+        "needed.to.win.sens", "needed.to.win.spec"
+      ),
+      envir = environment()
+    )
+    runs <- parallel::parLapply(cl, jobs, simulate_block)
+  }
+  trials <- do.call(rbind, runs)
+  stopifnot(
+    !anyNA(trials),
+    identical(trials$seed, rep(blocks$seed, blocks$trials))
+  )
+  list(
+    trials = trials,
+    scenarios = scenarios,
+    design = design.parameters,
+    blocks = blocks,
+    adaptDiag_version = packageDescription("adaptDiag")$Version,
+    VGAM_version = packageDescription("VGAM")$Version,
+    session = capture.output(sessionInfo())
+  )
+}
+```
+
+``` r
+
+broglio <- simulate_pairs(workers = 4L)
+```
+
+For an eligible interim analysis without success, let q be the
+probability that a predictive draw meets both criteria at 700
+participants. The Appendix stops for futility if at most 500 of 10,000
+draws meet both criteria. We can therefore average over the predictive
+draws using P(X \leq 500) for X \sim \mathrm{Binomial}(10000, q). The
+strict inequality in Section 6 corresponds to 499 or fewer successful
+draws.
+
+Calculate the type I error rate numerically under each partial null
+
+``` r
+
+# Maximum number of errors allowed by the posterior criterion at each m.
+error_limit <- function(n_max, goal, threshold) {
+  vapply(
+    0:n_max,
+    function(m) {
+      errors <- 0:m
+      pp <- pbeta(goal, 0.1 + (m - errors), 0.1 + errors, lower.tail = FALSE)
+      sum(pp >= threshold) - 1L
+    },
+    integer(1)
+  )
+}
+
+
+# Partial nulls for the design in Broglio et al. (2014, Section 6 and Appendix).
+# The other endpoint is perfect, so only two counts vary at each analysis.
+# Rows index the number in the null stratum and columns its errors.
+published_error <- function(prevalence, sens_null, last_futile = 500L) {
+  p <- if (sens_null) prevalence else 1 - prevalence
+  goal <- if (sens_null) 0.70 else 0.90
+  other <- if (sens_null) 0.90 else 0.70
+  limit <- error_limit(700, goal, 0.985)
+  other_limit <- error_limit(700, other, 0.985)
+  state <- matrix(1, 1, 1)
+  success <- futile <- omitted <- 0
+
+  for (n in seq(200, 700, 50)) {
+    # Add the new participants to the continuing paths.
+    step <- n - (nrow(state) - 1L)
+    cells <- which(state > 0, arr.ind = TRUE)
+    mass <- state[cells]
+    state <- matrix(0, n + 1, n + 1)
+    for (k in 0:step) {
+      prob <- dbinom(k, step, p) * dbinom(0:k, k, 1 - goal)
+      for (j in 0:k) {
+        idx <- cells[, 1] + k + (cells[, 2] - 1 + j) * (n + 1)
+        state[idx] <- state[idx] + mass * prob[j + 1]
+      }
+    }
+    omitted <- omitted + sum(state[state < 1e-16])
+    state[state < 1e-16] <- 0
+    for (m in which(rowSums(state) > 0) - 1L) {
+      positives <- if (sens_null) m else n - m
+      if (positives < 35) {
+        next
+      }
+      e <- which(state[m + 1, ] > 0) - 1L
+      win <- e <= limit[m + 1] & other_limit[n - m + 1] >= 0
+      success <- success + sum(state[m + 1, e[win] + 1])
+      state[m + 1, e[win] + 1] <- 0
+      if (n == 700 || all(win)) {
+        next
+      }
+
+      # k future participants in the null stratum and r in the other.
+      # Perfect true performance still allows posterior predictive errors.
+      k <- 0:(700 - n)
+      r <- 700 - n - k
+      weight <- extraDistr::dbbinom(k, 700 - n, 0.1 + m, 0.1 + n - m)
+      other_pass <- extraDistr::pbbinom(
+        other_limit[n - m + r + 1],
+        r,
+        0.1,
+        0.1 + n - m
+      )
+      pred <- vapply(
+        e[!win],
+        function(x) {
+          pass <- extraDistr::pbbinom(
+            limit[m + k + 1] - x,
+            k,
+            0.1 + x,
+            0.1 + m - x
+          )
+          sum(weight * pass * other_pass) / sum(weight)
+        },
+        numeric(1)
+      )
+      # Appendix code uses <= 500 successes. Section 6 implies <= 499.
+      stop_prob <- pbinom(last_futile, 10000, pmin(1, pmax(0, pred)))
+      cols <- e[!win] + 1
+      stopped <- state[m + 1, cols] * stop_prob
+      futile <- futile + sum(stopped)
+      state[m + 1, cols] <- state[m + 1, cols] - stopped
+    }
+  }
+  stopifnot(omitted < 1e-10, abs(success + futile + sum(state) - 1) < 1e-9)
+  success
+}
+```
+
+``` r
+
+published <- expand.grid(
+  prevalence = c(0.10, 0.20),
+  last_futile = c(500L, 499L)
+)
+published$sens_null <- with(
+  published,
+  mapply(published_error, prevalence, TRUE, last_futile)
+)
+published$spec_null <- with(
+  published,
+  mapply(published_error, prevalence, FALSE, last_futile)
+)
+```
+
+Estimate type I error rates, confidence intervals, and disagreements
+within pairs
+
+``` r
+
+sc <- broglio$scenarios
+trials <- broglio$trials
+# Code 3 denotes joint success at any analysis.
+by_scenario <- split(trials, factor(trials$scenario, levels = sc$scenario))
+stopifnot(all(vapply(by_scenario, nrow, integer(1)) == 20000L))
+estimates <- do.call(rbind, lapply(by_scenario, function(x) {
+  ci <- binom.test(sum(x$vgam == 3), nrow(x))$conf.int
+  data.frame(
+    appendix = mean(x$vgam == 3),
+    lower = ci[1], upper = ci[2],
+    mc = mean(x$mc == 3), exact = mean(x$exact == 3)
+  )
+}))
+original <- subset(published, last_futile == 500)
+index <- match(sc$prevalence, original$prevalence)
+sens_null <- sc$sensitivity == 0.70
+numerical <- ifelse(sens_null, original$sens_null[index], original$spec_null[index])
+```
+
+``` r
+
+discordant <- with(trials, (vgam == 3) != (mc == 3))
+stopifnot(
+  all(with(trials[discordant, ], vgam == 1 | mc == 1)),
+  all((trials$inclusive == 3) == (trials$mc == 3))
+)
+```
+
 | Prevalence | Null | Appendix (95% CI) | adaptDiag MC | adaptDiag exact | Numerical |
 |---:|:---|---:|---:|---:|---:|
 | 10% | Sensitivity | 4.505% (4.22–4.80%) | 4.510% | 4.505% | 4.509% |
@@ -62,16 +623,16 @@ calculation that averages over the possible trial outcomes and the Monte
 Carlo sampling used to assess futility. All four values lie within the
 corresponding intervals.
 
-The largest absolute difference between the Appendix and `adaptDiag` MC
-was 0.010 percentage points. The two implementations disagreed on joint
-success in 9 of 80,000 pairs. In each case, one stopped for futility and
-the other continued to a later success.
+The largest absolute difference between the Appendix (VGAM 0.8-3) and
+`adaptDiag` 0.1.1.9000 with MC prediction was 0.010 percentage points.
+The two implementations disagreed on joint success in 9 of 80,000 pairs.
+In each case, one stopped for futility and the other continued to a
+later success.
 
-The Appendix stops for futility at 500 or fewer successful predictions
-in 10,000 draws. Section 6 and `adaptDiag` use a strict inequality,
-corresponding to 499 or fewer. Applying the inclusive rule to the same
-`adaptDiag` predictions changed the stopping sample size in 68 trials
-without changing any success decisions.
+Like Section 6, `adaptDiag` uses a strict inequality for futility.
+Applying the inclusive Appendix rule to the same `adaptDiag` predictions
+changed the stopping sample size in 68 trials without changing any
+success decisions.
 
 ### Why does the type I error depend on prevalence?
 
@@ -147,6 +708,225 @@ nulls. We average over the possible trial outcomes and the 10,000
 predictive draws at each interim analysis. These numerical results do
 not have Monte Carlo sampling error.
 
+`joint_probabilities()` tracks the probabilities of reaching each
+analysis with each possible pair of false-negative and false-positive
+counts, conditional on the number of histology positives. Given m
+positives among n participants, the conditional probability that
+participant n is positive is m/n. This allows the same calculation to be
+used at every prevalence. At each analysis we average the probabilities
+of stopping over the binomial distribution of m and carry the continuing
+trials forward. The excluded tails account for less than 10^{-11}
+probability per scenario.
+
+The Appendix replaces zero additional histology positives with one when
+predicting sensitivity, leaving the number of negatives unchanged. We
+retain this convention for the Appendix results. The numerical check for
+the original design in `published_error()` and the `adaptDiag`
+calculations allow zero additional positives.
+
+Update the probabilities between analyses using Rcpp and a C++ compiler
+
+``` r
+
+# Between analyses, update probabilities conditional on the current number
+# of positives. For the nth participant the conditional chance of a positive
+# is m/n. Index the array by false negatives, false positives, positives,
+# and futility rule. Descending indices preserve the previous probabilities.
+# This loop is compiled only when regenerating the vignette data.
+Rcpp::cppFunction(
+  '
+Rcpp::NumericVector advance_joint(Rcpp::NumericVector state, int from, int to,
+                                  int upper, double se, double sp) {
+  Rcpp::IntegerVector d = state.attr("dim");
+  int a = d[0], b = d[1], plane = a*b;
+  Rcpp::NumericVector out = Rcpp::clone(state);
+  double *v = out.begin();
+  for (int rule = 0; rule < d[3]; ++rule) {
+    for (int n = from+1; n <= to; ++n) {
+      for (int m = std::min(upper, n); m >= 0; --m) {
+        double p = double(m)/n;
+        for (int fp = std::min(b-1, n-m); fp >= 0; --fp) {
+          int first = ((rule*d[2]+m)*b+fp)*a;
+          for (int fn = std::min(a-1, m); fn >= 0; --fn) {
+            int j = first+fn;
+            double neg = sp*v[j];
+            if (fp > 0) neg += (1-sp)*v[j-a];
+            double pos = 0;
+            if (m > 0) {
+              pos = se*v[j-plane];
+              if (fn > 0) pos += (1-se)*v[j-plane-1];
+            }
+            v[j] = p*pos + (1-p)*neg;
+          }
+        }
+      }
+    }
+  }
+  return out;
+}'
+)
+```
+
+Calculate joint success, futility, and mean enrolment under each
+stopping rule
+
+``` r
+
+# Each column corresponds to an observed error count. Rows correspond to
+# the possible numbers of future participants in this reference group.
+future_pass <- function(observed, future, errors, limit) {
+  vapply(
+    errors,
+    function(e) {
+      extraDistr::pbbinom(
+        limit[observed + future + 1L] - e,
+        future,
+        0.1 + e,
+        0.1 + (observed - e)
+      )
+    },
+    numeric(length(future))
+  )
+}
+
+joint_probabilities <- function(prevalence) {
+  looks <- seq(200, 700, 50)
+  cap <- max(looks)
+  minimum <- 60L
+  sens <- error_limit(cap, 0.70, 0.985)
+  spec <- error_limit(cap, 0.90, 0.985)
+  scenarios <- data.frame(
+    scenario = c("alternative", "sensitivity_null", "specificity_null"),
+    se = c(0.824, 0.70, 1),
+    sp = c(0.963, 1, 0.90)
+  )
+  rules <- c("appendix", "exact", "no_futility")
+
+  # The largest binomial tails occur at the endpoints of the prevalence
+  # range. Bound the mass lost at any look or through either error count.
+  p_fn <- max(prevalence) * (1 - scenarios$se)
+  p_fp <- (1 - min(prevalence)) * (1 - scenarios$sp)
+  upper <- function(n, p) qbinom(1e-14, n, p, lower.tail = FALSE)
+  hi <- upper(looks, max(prevalence))
+  fn_max <- upper(cap, p_fn)
+  fp_max <- upper(cap, p_fp)
+  omitted <- sum(pbinom(hi, looks, max(prevalence), lower.tail = FALSE)) +
+    max(pbinom(fn_max, cap, p_fn, lower.tail = FALSE)) +
+    max(pbinom(fp_max, cap, p_fp, lower.tail = FALSE))
+  stopifnot(omitted < 1e-11, all(looks - hi >= 35))
+  # The Appendix defines its predictive boundaries from 35 onwards.
+  states <- lapply(seq_len(nrow(scenarios)), function(s) {
+    array(0, c(fn_max[s] + 1, fp_max[s] + 1, max(hi) + 1, length(rules)))
+  })
+  events <- list()
+  for (l in seq_along(looks)) {
+    n <- looks[l]
+    for (s in seq_len(nrow(scenarios))) {
+      se <- scenarios$se[s]
+      sp <- scenarios$sp[s]
+      if (l == 1) {
+        for (m in 0:hi[l]) {
+          initial <- outer(
+            dbinom(0:fn_max[s], m, 1 - se),
+            dbinom(0:fp_max[s], n - m, 1 - sp)
+          )
+          states[[s]][,, m + 1, ] <- initial
+        }
+      } else {
+        states[[s]] <- advance_joint(
+          states[[s]],
+          looks[l - 1],
+          n,
+          hi[l],
+          se,
+          sp
+        )
+      }
+    }
+    # At each look record first success, futility, or final failure.
+    probs <- array(0, c(hi[l] + 1, length(rules), nrow(scenarios), 3))
+    for (m in 0:hi[l]) {
+      if (m < minimum && n < cap) {
+        next
+      }
+      fn <- 0:min(m, max(fn_max))
+      fp <- 0:min(n - m, max(fp_max))
+      win <- outer(fn <= sens[m + 1], fp <= spec[n - m + 1], "&") & m >= minimum
+      if (n < cap) {
+        k <- 0:(cap - n)
+        w <- extraDistr::dbbinom(k, cap - n, 0.1 + m, 0.1 + (n - m))
+        a <- future_pass(m, k, fn, sens)
+        b <- future_pass(n - m, cap - n - k, fp, spec)
+        q <- crossprod(a * (w / sum(w)), b)
+        # When k = 0 the Appendix uses one extra positive for sensitivity
+        # while keeping the original number of negatives for specificity.
+        printed <- q + w[1] / sum(w) * tcrossprod(a[2, ] - a[1, ], b[1, ])
+        stop_prob <- list(
+          pbinom(500, 10000, pmin(pmax(printed, 0), 1)),
+          q < 0.05,
+          matrix(0, length(fn), length(fp))
+        )
+      }
+      for (s in seq_len(nrow(scenarios))) {
+        i <- seq_len(min(fn_max[s], m) + 1)
+        j <- seq_len(min(fp_max[s], n - m) + 1)
+        success <- win[i, j, drop = FALSE]
+        for (r in seq_along(rules)) {
+          z <- matrix(states[[s]][i, j, m + 1, r], length(i))
+          probs[m + 1, r, s, 1] <- sum(z[success])
+          z[success] <- 0
+          if (n == cap) {
+            probs[m + 1, r, s, 3] <- sum(z)
+          } else {
+            lost <- z * stop_prob[[r]][i, j, drop = FALSE]
+            probs[m + 1, r, s, 2] <- sum(lost)
+            states[[s]][i, j, m + 1, r] <- z - lost
+          }
+        }
+      }
+    }
+    # Average the conditional probabilities over the reference counts.
+    weights <- vapply(
+      prevalence,
+      function(p) dbinom(0:hi[l], n, p),
+      numeric(hi[l] + 1)
+    )
+    dim(probs) <- c(hi[l] + 1, length(rules) * nrow(scenarios) * 3)
+    events[[l]] <- crossprod(weights, probs)
+  }
+  panel <- expand.grid(
+    prevalence = prevalence,
+    rule = rules,
+    scenario = scenarios$scenario,
+    stringsAsFactors = FALSE
+  )
+  win <- futile <- failed <- numeric(nrow(panel))
+  panel$mean_n <- 0
+  for (l in seq_along(looks)) {
+    a <- matrix(events[[l]], ncol = 3)
+    win <- win + a[, 1]
+    futile <- futile + a[, 2]
+    failed <- failed + a[, 3]
+    panel$mean_n <- panel$mean_n + looks[l] * rowSums(a)
+  }
+  stopifnot(max(abs(win + futile + failed - 1)) < 1e-10)
+  panel$success <- win
+  panel$early <- win - a[, 1]
+  panel$futility <- futile
+  panel
+}
+```
+
+``` r
+
+joint_curves <- joint_probabilities((150:300) / 1000)
+```
+
+``` r
+
+at20 <- subset(joint_curves, rule == "appendix" & prevalence == 0.20)
+```
+
 | Scenario         | Success | Early success | Futility | Mean N |
 |:-----------------|--------:|--------------:|---------:|-------:|
 | Alternative      | 92.353% |        91.06% |    6.00% |  391.8 |
@@ -168,6 +948,11 @@ largest crossing probability under either component of the null
 therefore occurs with that endpoint at its goal and the other endpoint
 perfect.
 
+``` r
+
+bounds <- subset(joint_curves, rule == "no_futility" & prevalence == 0.20)
+```
+
 At 20% prevalence, the two crossing probabilities are 4.68% and 4.85%.
 Their maximum bounds the one-sided type I error rate over the full joint
 null hypothesis **at this prevalence**.
@@ -178,6 +963,32 @@ We evaluate the same rules from 15% to 30% prevalence in increments of
 0.1 percentage points. The table shows selected values. The two null
 columns give one-sided type I error rates. Mean enrolment is under the
 alternative.
+
+Identify the prevalences meeting the power and type I error targets
+
+``` r
+
+by_rule <- function(name) {
+  x <- subset(joint_curves, rule == name)
+  alt <- subset(x, scenario == "alternative")
+  data.frame(
+    prevalence = alt$prevalence,
+    power = alt$success,
+    sens_null = x$success[x$scenario == "sensitivity_null"],
+    spec_null = x$success[x$scenario == "specificity_null"],
+    mean_n = alt$mean_n
+  )
+}
+grid <- by_rule("appendix")
+exact <- by_rule("exact")
+no_fut <- by_rule("no_futility")
+eligible <- function(x) with(x, power >= 0.90 & sens_null <= 0.05 & spec_null <= 0.05)
+passing <- grid$prevalence[eligible(grid)]
+stopifnot(
+  identical(passing, exact$prevalence[eligible(exact)]),
+  all(diff(round(1000 * passing)) == 1)
+)
+```
 
 | Prevalence | Joint power | Sensitivity null | Specificity null | Mean N |
 |-----------:|------------:|-----------------:|-----------------:|-------:|
@@ -224,11 +1035,9 @@ We also simulate the design at 20% prevalence, including less favourable
 values of the other endpoint and the scenario in which both parameters
 are at their performance goals.
 
-``` r
+Summarise the simulated trials and calculate exact confidence intervals
 
-library(adaptDiag)
-RNGkind("Mersenne-Twister", "Inversion", "Rejection")
-workers <- 4L
+``` r
 
 assess <- function(fit, min_pos, min_neg) {
   out <- summarise_trials(
@@ -265,6 +1074,9 @@ assess <- function(fit, min_pos, min_neg) {
 
 ``` r
 
+RNGkind("Mersenne-Twister", "Inversion", "Rejection")
+workers <- 4L
+
 joint_trial <- function(sensitivity, specificity, prevalence, trials, seed) {
   fit <- multi_trial(
     sens_true = sensitivity,
@@ -286,6 +1098,9 @@ joint_trial <- function(sensitivity, specificity, prevalence, trials, seed) {
   )
   assess(fit, min_pos = 60, min_neg = 0)
 }
+```
+
+``` r
 
 joint <- rbind(
   joint_trial(0.824, 0.963, 0.20, 20000L, seed = 72001L),
@@ -314,44 +1129,72 @@ performance goals, the estimated probability of joint success is only
 0.145%. Assessing that scenario alone would understate the type I error
 rate under the partial nulls.
 
-## Reproducing the calculations
+Compare the simulations with the numerical results at seven prevalences
 
-The paired comparison with 35 histology positives used `adaptDiag`
-0.1.1.9000 and VGAM 0.8-3. The trial outcomes, settings, seeds, and R
-session information are in `vignettes/broglio-pairs.rds`. To repeat it,
-save the Appendix code through `sim.trial()` as `Appendix.R` and run
-`Rscript data-raw/broglio-pairs.R Appendix.R` from the repository root.
-The script also identifies a transcription in the package history and
-supports the newer VGAM function name `rbetabinom.ab()`.
+``` r
 
-For the revised design, `joint_probabilities()` in
-`data-raw/vignette-sims.R` tracks the probabilities of reaching each
-analysis with each possible pair of false-negative and false-positive
-counts, conditional on the number of histology positives. Given m
-positives among n participants, the conditional probability that
-participant n is positive is m/n. This allows the same calculation to be
-used at every prevalence. At each analysis we average the probabilities
-of stopping over the binomial distribution of m and carry the continuing
-trials forward. The excluded tails account for less than 10^{-11}
-probability per scenario.
+# Reuse the primary power result at 20% and simulate the remaining points.
+power_grid <- function(primary, simulate, first_seed) {
+  prevalence <- seq(0.15, 0.30, by = 0.025)
+  grid <- do.call(
+    rbind,
+    lapply(seq_along(prevalence), function(i) {
+      p <- prevalence[i]
+      if (p == 0.20) {
+        return(primary)
+      }
+      simulate(
+        prevalence = p,
+        trials = if (p == 0.15) 20000L else 5000L,
+        seed = first_seed + i
+      )
+    })
+  )
+  # One-sided exact lower limits, simultaneous across both designs.
+  grid$power_lower <- with(
+    grid,
+    qbeta(0.05 / 14, successes, trials - successes + 1)
+  )
+  grid
+}
+```
 
-For an eligible interim analysis without success, let q be the
-probability that a predictive draw meets both criteria at 700
-participants. Under the Appendix rule we calculate the probability of
-stopping for futility as P(X \leq 500) for X \sim
-\mathrm{Binomial}(10000, q). The Appendix replaces zero additional
-histology positives with one when predicting sensitivity, leaving the
-number of negatives unchanged. We retain this convention for the
-Appendix results. The numerical check for the original design in
-`published_error()` and the `adaptDiag` calculations allow zero
-additional positives.
+``` r
 
-To regenerate the results, install `adaptDiag` 0.1.1.9000, Rcpp, and a
-C++ compiler. Run `Rscript data-raw/vignette-sims.R` from the repository
-root. The script also checks simulated power at seven prevalences
-against the numerical results for exact prediction. The vignettes read
-the saved code, results, and session details from
-`vignettes/vignette-sims.rda`.
+joint_grid <- power_grid(
+  joint[1, ],
+  function(...) {
+    joint_trial(0.824, 0.963, ...)
+  },
+  first_seed = 74000L
+)
+```
+
+``` r
+
+# Match the simulation scenarios to the exact-prediction calculation.
+check_run <- function(sim, name) {
+  ref <- subset(joint_curves, rule == "exact" & scenario == name)
+  ref <- ref[match(round(sim$prevalence, 3), ref$prevalence), ]
+  stopifnot(
+    all(abs(ref$success - sim$power) < 5 * sim$power_mcse),
+    all(abs(ref$mean_n - sim$n_avg) < 5 * sim$n_avg_mcse)
+  )
+}
+check_run(joint_grid, "alternative")
+check_run(joint[2, ], "sensitivity_null")
+check_run(joint[3, ], "specificity_null")
+# Check the independently computed 20% values for the Appendix rules.
+primary <- subset(joint_curves, rule == "appendix" & prevalence == 0.20)
+stopifnot(
+  max(abs(primary$success - c(0.9235261883, 0.0453676065, 0.0471036874))) <
+    1e-9,
+  all(
+    joint_curves$success[joint_curves$rule == "appendix"] <=
+      joint_curves$success[joint_curves$rule == "no_futility"] + 1e-12
+  )
+)
+```
 
 ## References
 
