@@ -159,18 +159,16 @@ characteristics of the design.</p>
 <div class="section level2">
 <h2 id="choice-of-threshold-and-maximum-sample-size">Choice of threshold and maximum sample size<a class="anchor" aria-label="anchor" href="#choice-of-threshold-and-maximum-sample-size"></a>
 </h2>
-<p>We use the same analysis schedule and posterior probability threshold
-for this design and the <a href="julian.html">design with co-primary
-endpoints</a>. Both designs require at least 35 reference positives. The
-co-primary design also requires at least 100 reference negatives and
-success on both endpoints at the same analysis.</p>
+<p>The <a href="julian.html">GeneSearch example</a> retains the
+published schedule ending at 700 participants and examines a minimum of
+60 histology positives. Here we select a schedule for a separate
+sensitivity-only trial with a minimum of 35 reference positives.</p>
 <div class="section level3">
 <h3 id="upper-bound-on-type-i-error">Upper bound on type I error<a class="anchor" aria-label="anchor" href="#upper-bound-on-type-i-error"></a>
 </h3>
-<p>For each endpoint, consider the probability of meeting its success
-criterion at least once. We retain the minimum count for that endpoint
-but ignore futility and any requirements for the other endpoint. This
-gives an upper bound on the probability of trial success.</p>
+<p>We bound the probability of success by ignoring futility and
+calculating the probability of meeting the sensitivity criterion at
+least once with 35 or more reference positives.</p>
 <p>For sensitivity, let <span class="math inline">m</span> denote the
 number of reference positives among all participants who would be
 recruited up to the maximum sample size. Conditional on <span class="math inline">m</span>, all arrangements of these reference
@@ -183,12 +181,14 @@ therefore greatest at a sensitivity of 0.70.</p>
 of <span class="math inline">m</span>. At any prevalence, the
 unconditional crossing probability is a weighted average of these
 probabilities. Their maximum therefore bounds the type I error rate
-across all prevalences. The same argument applies to specificity at
-0.90, conditioning on the number of reference negatives.</p>
-<p>Under the joint null hypothesis, at least one endpoint is at or below
-its performance goal. The larger of the two endpoint-specific bounds
-therefore suffices. The <a href="#calculation">recursion</a> at the end
-of the vignette gives these probabilities directly.</p>
+across all prevalences. The <a href="#calculation">recursion</a> at the
+end of the vignette gives these probabilities directly.</p>
+<p>For comparison, we also calculate a bound for a specificity endpoint
+with a performance goal of 0.90 and a minimum of 100 reference
+negatives. We use the same argument, conditioning on the number of
+reference negatives. Requiring a threshold to satisfy both bounds is
+conservative for the sensitivity-only trial. Specificity does not enter
+its stopping rules.</p>
 </div>
 <div class="section level3">
 <h3 id="comparison-of-analysis-schedules">Comparison of analysis schedules<a class="anchor" aria-label="anchor" href="#comparison-of-analysis-schedules"></a>
@@ -237,12 +237,10 @@ for the six analyses ending at 1,000 participants.</p>
 </tr>
 </tbody>
 </table>
-<p>We next consider power at 15% prevalence. Both designs require the
-sensitivity criterion to be met with at least 35 reference positives.
-Averaging the corresponding crossing probability at a true sensitivity
-of 0.824 over the binomial distribution of the final reference-positive
-count gives an upper bound on power. This calculation ignores binding
-futility and any requirements for specificity.</p>
+<p>We next consider power at 15% prevalence. Averaging the corresponding
+crossing probability at a true sensitivity of 0.824 over the binomial
+distribution of the final reference-positive count gives an upper bound
+on power. This calculation ignores binding futility.</p>
 <table class="table">
 <thead><tr class="header">
 <th align="right">Maximum N</th>
@@ -283,8 +281,6 @@ the estimated probabilities of success.</p>
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://graemeleehickey.github.io/adaptDiag/">adaptDiag</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">RNGkind</a></span><span class="op">(</span><span class="st">"Mersenne-Twister"</span>, <span class="st">"Inversion"</span>, <span class="st">"Rejection"</span><span class="op">)</span></span>
 <span><span class="va">workers</span> <span class="op">&lt;-</span> <span class="fl">4L</span></span>
-<span><span class="va">looks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">1000</span>, <span class="fl">150</span><span class="op">)</span></span>
-<span><span class="va">threshold</span> <span class="op">&lt;-</span> <span class="fl">0.988</span></span>
 <span></span>
 <span><span class="va">assess</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span>, <span class="va">min_pos</span>, <span class="va">min_neg</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/summarise_trials.html">summarise_trials</a></span><span class="op">(</span></span>
@@ -318,6 +314,9 @@ the estimated probabilities of success.</p>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">looks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">1000</span>, <span class="fl">150</span><span class="op">)</span></span>
+<span><span class="va">threshold</span> <span class="op">&lt;-</span> <span class="fl">0.988</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sensitivity_trial</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sensitivity</span>, <span class="va">prevalence</span>, <span class="va">trials</span>, <span class="va">seed</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/multi_trial.html">multi_trial</a></span><span class="op">(</span></span>
 <span>    sens_true <span class="op">=</span> <span class="va">sensitivity</span>,</span>
@@ -386,9 +385,10 @@ of the other five prevalences, reusing the primary results at 20%. For
 each prevalence, we calculate a one-sided exact binomial lower
 confidence limit for power. The Bonferroni adjustment uses a tail
 probability of <span class="math inline">0.05/14</span> to give at least
-95% simultaneous coverage across the seven prevalences and both
-designs.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+95% simultaneous coverage across the seven prevalences in the
+sensitivity-only and <a href="julian.html">GeneSearch</a>
+simulations.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Reuse the primary power result at 20% and simulate the remaining points.</span></span>
 <span><span class="va">power_grid</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">primary</span>, <span class="va">simulate</span>, <span class="va">first_seed</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">prevalence</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="fl">0.30</span>, by <span class="op">=</span> <span class="fl">0.025</span><span class="op">)</span></span>
@@ -413,7 +413,7 @@ designs.</p>
 <span>  <span class="op">)</span></span>
 <span>  <span class="va">grid</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">single_grid</span> <span class="op">&lt;-</span> <span class="fu">power_grid</span><span class="op">(</span></span>
 <span>  <span class="va">single</span><span class="op">[</span><span class="fl">2</span>, <span class="op">]</span>,</span>
 <span>  <span class="kw">function</span><span class="op">(</span><span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
@@ -438,7 +438,7 @@ remaining trial paths. Conditional on <span class="math inline">m</span>
 reference positives among <span class="math inline">n</span>
 participants, the probability that participant <span class="math inline">n</span> is reference positive is <span class="math inline">m/n</span>. For specificity, the same calculation
 applies to reference negatives.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Maximum number of errors allowed by the posterior criterion at each m.</span></span>
 <span><span class="va">error_limit</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">n_max</span>, <span class="va">goal</span>, <span class="va">threshold</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span></span>
@@ -485,8 +485,9 @@ applies to reference negatives.</p>
 <span>  <span class="op">}</span></span>
 <span>  <span class="va">hit</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">screen_design</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">looks</span>, <span class="va">threshold</span><span class="op">)</span> <span class="op">{</span></span>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Illustrative marginal error bounds for the sensitivity-only vignette.</span></span>
+<span><span class="va">screen_design</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">looks</span>, <span class="va">threshold</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">sens</span> <span class="op">&lt;-</span> <span class="fu">crossing</span><span class="op">(</span><span class="va">looks</span>, <span class="fl">0.70</span>, <span class="va">threshold</span>, minimum <span class="op">=</span> <span class="fl">35</span><span class="op">)</span></span>
 <span>  <span class="va">spec</span> <span class="op">&lt;-</span> <span class="fu">crossing</span><span class="op">(</span><span class="va">looks</span>, <span class="fl">0.90</span>, <span class="va">threshold</span>, minimum <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>max_n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">looks</span><span class="op">)</span>, <span class="va">threshold</span>, sens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">sens</span><span class="op">)</span>, spec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">spec</span><span class="op">)</span><span class="op">)</span></span>
@@ -505,7 +506,7 @@ applies to reference negatives.</p>
 <span><span class="va">options_by_cap</span> <span class="op">&lt;-</span> <span class="va">passing</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">duplicated</a></span><span class="op">(</span><span class="va">passing</span><span class="op">$</span><span class="va">max_n</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">options_by_cap</span><span class="op">$</span><span class="va">max_n</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">850</span>, <span class="fl">1000</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Both designs require a sensitivity crossing with at least 35 positives.</span></span>
+<span><span class="co"># The sensitivity-only trial requires at least 35 reference positives.</span></span>
 <span><span class="co"># This gives an upper bound on power before applying binding futility.</span></span>
 <span><span class="va">options_by_cap</span><span class="op">$</span><span class="va">power_ceiling</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mapply.html" class="external-link">mapply</a></span><span class="op">(</span></span>
 <span>  <span class="kw">function</span><span class="op">(</span><span class="va">cap</span>, <span class="va">threshold</span><span class="op">)</span> <span class="op">{</span></span>
@@ -526,12 +527,13 @@ applies to reference negatives.</p>
 <span><span class="va">selected</span> <span class="op">&lt;-</span> <span class="va">qualify</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">screen</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">options_by_cap</span><span class="op">)</span></span></code></pre></div>
-<p>To reproduce both examples, install <code>adaptDiag</code> 0.1.1.9000
-and run <code>Rscript data-raw/vignette-sims.R</code> from the package
-source directory. Set <code>workers</code> to the number of cores to
-use. Both vignettes read the code and results from
-<code>vignettes/vignette-sims.rda</code>, which also records the seeds,
-R session information, and checksums of the package R files.</p>
+<p>To reproduce both examples, install <code>adaptDiag</code>
+0.1.1.9000, Rcpp, and a C++ compiler for the GeneSearch calculation. Run
+<code>Rscript data-raw/vignette-sims.R</code> from the repository root.
+Set <code>workers</code> to the number of cores to use. Both vignettes
+read the code and results from <code>vignettes/vignette-sims.rda</code>,
+which also records the seeds, R session information, and checksums of
+the package R files.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

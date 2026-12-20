@@ -87,13 +87,14 @@
 for intraoperative detection of sentinel lymph node metastases in
 patients with early-stage breast cancer. Histology was the reference
 standard. We first consider the design described by Broglio et
-al. (2014, Section 6) and then illustrate how to recalibrate the design
-with sensitivity and specificity as co-primary endpoints.</p>
+al. (2014, Section 6) and then assess the effect of increasing the
+minimum number of histology positives from 35 to 60.</p>
 <p>The objective is to demonstrate that sensitivity exceeds 0.70 and
 specificity exceeds 0.90. We require at least 90% power to meet both
 criteria at a true sensitivity of 0.824 and specificity of 0.963, with a
-one-sided type I error rate of at most 5%. The anticipated prevalence is
-20%.</p>
+one-sided type I error rate of at most 5%. The <a href="#revised-design">revised design</a> meets these targets at the
+anticipated prevalence of 20%. We also assess power and type I error at
+prevalences from 15% to 30%.</p>
 <div class="section level2">
 <h2 id="the-design-reported-by-broglio-et-al-">The design reported by Broglio et al.<a class="anchor" aria-label="anchor" href="#the-design-reported-by-broglio-et-al-"></a>
 </h2>
@@ -233,127 +234,191 @@ over the full joint null hypothesis.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="revised-design-and-decision-rules">Revised design and decision rules<a class="anchor" aria-label="anchor" href="#revised-design-and-decision-rules"></a>
+<h2 id="revised-design">A minimum of 60 histology positives<a class="anchor" aria-label="anchor" href="#revised-design"></a>
 </h2>
-<p>We assume independent observations, constant prevalence and test
-performance, and complete paired test results at each analysis. We
-retain the independent Beta(0.1, 0.1) priors.</p>
-<p>Analyses are planned after 250, 400, 550, 700, 850, and 1,000
-participants. A decision requires at least 35 reference positives and
-100 reference negatives, including at the final analysis. The minimum
-for specificity is particularly relevant at high prevalence, when
-relatively few participants are reference negative.</p>
-<p>Let <span class="math inline">D</span> denote the data available at
-an eligible analysis. For the trial to succeed, both posterior
-probability criteria must be met at the same analysis.</p>
-<p><span class="math display">
-P(\mathrm{Se} &gt; 0.70 \mid D) \ge 0.988
-\quad \text{and} \quad
-P(\mathrm{Sp} &gt; 0.90 \mid D) \ge 0.988.
-</span></p>
-<p>If the success criteria are not met at an eligible interim analysis,
-the trial stops for futility when the predictive probability of meeting
-both criteria at 1,000 participants is below 0.05. Futility is binding.
-A trial reaching the final analysis without meeting both minimum counts
-and both posterior probability criteria is unsuccessful.</p>
-<p>Conditional on the number of additional reference positives, the
-future numbers of true positives and true negatives are independent.
-With <code>method = "exact"</code>, <code><a href="../reference/multi_trial.html">multi_trial()</a></code>
-multiplies the two conditional probabilities of success and averages the
-product over the predictive distribution of the number of additional
-reference positives. Multiplying the two marginal probabilities would
-ignore their dependence on the same reference counts.</p>
-</div>
-<div class="section level2">
-<h2 id="type-i-error-with-co-primary-endpoints">Type I error with co-primary endpoints<a class="anchor" aria-label="anchor" href="#type-i-error-with-co-primary-endpoints"></a>
-</h2>
-<p>The joint null hypothesis holds if sensitivity is at most 0.70 or
-specificity is at most 0.90 (Stark and Zapf, 2020). Setting both
-parameters equal to their performance goals examines only one point in
-this null space. We also consider the two partial nulls, with one
-parameter at its goal and the other above its goal.</p>
-<p>Suppose that sensitivity is at most 0.70. Even with perfect
-specificity, a successful trial must cross the sensitivity boundary at
-least once with 35 or more reference positives. The probability of this
-crossing, ignoring futility and both requirements for specificity, is
-therefore an upper bound on the probability of joint success. The same
-argument applies when specificity is at most 0.90, retaining the minimum
-of 100 reference negatives.</p>
-<p>The <a href="type1-error.html">calibration vignette</a> calculates
-the crossing probability for each endpoint at its null boundary,
-conditional on the final number in the corresponding reference group.
-Taking the maximum over all possible counts gives an upper bound valid
-at any prevalence under the assumed model. Since joint success requires
-both criteria to be met, the larger of the two bounds covers the entire
-joint null hypothesis.</p>
-<table class="table">
-<thead><tr class="header">
-<th align="right">Threshold</th>
-<th align="right">Sensitivity null</th>
-<th align="right">Specificity null</th>
-<th align="right">Joint error bound</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="right">0.985</td>
-<td align="right">5.49%</td>
-<td align="right">5.98%</td>
-<td align="right">5.98%</td>
-</tr>
-<tr class="even">
-<td align="right">0.986</td>
-<td align="right">5.12%</td>
-<td align="right">5.62%</td>
-<td align="right">5.62%</td>
-</tr>
-<tr class="odd">
-<td align="right">0.987</td>
-<td align="right">4.81%</td>
-<td align="right">5.29%</td>
-<td align="right">5.29%</td>
-</tr>
-<tr class="even">
-<td align="right">0.988</td>
-<td align="right">4.52%</td>
-<td align="right">4.97%</td>
-<td align="right">4.97%</td>
-</tr>
-<tr class="odd">
-<td align="right">0.989</td>
-<td align="right">4.21%</td>
-<td align="right">4.59%</td>
-<td align="right">4.59%</td>
-</tr>
-<tr class="even">
-<td align="right">0.990</td>
-<td align="right">3.86%</td>
-<td align="right">4.25%</td>
-<td align="right">4.25%</td>
-</tr>
-</tbody>
-</table>
-<p>With a maximum sample size of 1,000, the lowest threshold on the grid
-satisfying the 5% criterion is 0.988. The corresponding upper bound is
-4.97%. An upper bound exceeding 5% does not establish that the type I
-error rate exceeds 5%. For the five-analysis schedule ending at 850, the
-lowest threshold satisfying the criterion was 0.987. At this threshold,
-even the upper bound on power at 15% prevalence was below 90%.</p>
+<p>We change one feature of the Appendix design. A decision now requires
+at least <strong>60 histology-positive participants</strong>. There is
+no minimum number of histology negatives. We assume independent
+observations, constant prevalence and test performance, and complete
+paired test results at each analysis.</p>
+<ol style="list-style-type: decimal">
+<li>Analyse the accumulating data after 200 participants and every 50
+thereafter, up to 700. If there are fewer than 60 histology positives,
+continue to the next analysis or declare failure at 700.</li>
+<li>At an eligible analysis, declare success if both posterior
+probabilities of exceeding the performance goals are at least
+0.985.</li>
+<li>If the success criteria are unmet at an eligible interim analysis,
+stop for futility if at most 500 of 10,000 predictions meet both
+criteria at 700. Otherwise, continue recruitment. At 700, declare
+failure if either criterion is unmet.</li>
+</ol>
+<p>The independent Beta(0.1, 0.1) priors are unchanged. At 20%
+prevalence, the probability of reaching the minimum by the first
+analysis drops from 83.44% to 0.05%. By 300 participants, 52.30% of
+recruitment sequences contain at least 60 histology positives.</p>
 </div>
 <div class="section level2">
 <h2 id="operating-characteristics-at-20-prevalence">Operating characteristics at 20% prevalence<a class="anchor" aria-label="anchor" href="#operating-characteristics-at-20-prevalence"></a>
 </h2>
-<p>We simulate trials independently under the alternative and five null
-scenarios. In four of the null scenarios, one parameter is at its
-performance goal and the other is either 1 or its value under the
-alternative. In the fifth, both parameters are at their goals. The
-two-sided 95% exact binomial confidence intervals quantify Monte Carlo
-uncertainty in the estimated probabilities of success.</p>
+<p>The joint null hypothesis holds if sensitivity is at most 0.70 or
+specificity is at most 0.90 (Stark and Zapf, 2020). We calculate the
+probability of joint success under the alternative and at both partial
+nulls. We average over the possible trial outcomes and the 10,000
+predictive draws at each interim analysis. These numerical results do
+not have Monte Carlo sampling error.</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Scenario</th>
+<th align="right">Success</th>
+<th align="right">Early success</th>
+<th align="right">Futility</th>
+<th align="right">Mean N</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Alternative</td>
+<td align="right">92.353%</td>
+<td align="right">91.06%</td>
+<td align="right">6.00%</td>
+<td align="right">391.8</td>
+</tr>
+<tr class="even">
+<td align="left">Sensitivity null</td>
+<td align="right">4.537%</td>
+<td align="right">4.37%</td>
+<td align="right">94.29%</td>
+<td align="right">381.5</td>
+</tr>
+<tr class="odd">
+<td align="left">Specificity null</td>
+<td align="right">4.710%</td>
+<td align="right">4.53%</td>
+<td align="right">94.19%</td>
+<td align="right">380.7</td>
+</tr>
+</tbody>
+</table>
+<p>At 20% prevalence, <strong>joint power is 92.35%</strong>. The
+one-sided type I error rates are 4.54% with sensitivity of 0.70 and
+perfect specificity, and 4.71% with perfect sensitivity and specificity
+of 0.90. Mean enrolment under the alternative is 391.8 participants.</p>
+<div class="section level3">
+<h3 id="what-if-futility-is-non-binding">What if futility is non-binding?<a class="anchor" aria-label="anchor" href="#what-if-futility-is-non-binding"></a>
+</h3>
+<p>Ignoring every futility recommendation gives an upper bound on the
+probability of success. For any fixed sequence of histology results,
+changing an incorrect classification to a correct one cannot prevent a
+joint crossing of the posterior boundaries when futility is ignored. The
+largest crossing probability under either component of the null
+therefore occurs with that endpoint at its goal and the other endpoint
+perfect.</p>
+<p>At 20% prevalence, the two crossing probabilities are 4.68% and
+4.85%. Their maximum bounds the one-sided type I error rate over the
+full joint null hypothesis <strong>at this prevalence</strong>.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="power-and-type-i-error-across-prevalences">Power and type I error across prevalences<a class="anchor" aria-label="anchor" href="#power-and-type-i-error-across-prevalences"></a>
+</h2>
+<p>We evaluate the same rules from 15% to 30% prevalence in increments
+of 0.1 percentage points. The table shows selected values. The two null
+columns give one-sided type I error rates. Mean enrolment is under the
+alternative.</p>
+<table class="table">
+<thead><tr class="header">
+<th align="right">Prevalence</th>
+<th align="right">Joint power</th>
+<th align="right">Sensitivity null</th>
+<th align="right">Specificity null</th>
+<th align="right">Mean N</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="right">15.0%</td>
+<td align="right">84.19%</td>
+<td align="right">3.840%</td>
+<td align="right">3.823%</td>
+<td align="right">481.5</td>
+</tr>
+<tr class="even">
+<td align="right">17.5%</td>
+<td align="right">89.06%</td>
+<td align="right">4.241%</td>
+<td align="right">4.318%</td>
+<td align="right">431.6</td>
+</tr>
+<tr class="odd">
+<td align="right">20.0%</td>
+<td align="right">92.35%</td>
+<td align="right">4.537%</td>
+<td align="right">4.710%</td>
+<td align="right">391.8</td>
+</tr>
+<tr class="even">
+<td align="right">22.5%</td>
+<td align="right">94.69%</td>
+<td align="right">4.787%</td>
+<td align="right">5.038%</td>
+<td align="right">359.6</td>
+</tr>
+<tr class="odd">
+<td align="right">25.0%</td>
+<td align="right">96.30%</td>
+<td align="right">4.999%</td>
+<td align="right">5.346%</td>
+<td align="right">333.0</td>
+</tr>
+<tr class="even">
+<td align="right">27.5%</td>
+<td align="right">97.38%</td>
+<td align="right">5.176%</td>
+<td align="right">5.636%</td>
+<td align="right">311.2</td>
+</tr>
+<tr class="odd">
+<td align="right">30.0%</td>
+<td align="right">98.11%</td>
+<td align="right">5.333%</td>
+<td align="right">5.886%</td>
+<td align="right">293.1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The design does not meet the targets throughout the
+range.</strong> With binding futility, joint power reaches 90% and both
+partial-null error rates remain at or below 5% at the grid points from
+18.2% through 22.1%. We compare unrounded probabilities with the
+targets. For example, at 22.2% prevalence the specificity-null error
+rate is 5.0007%.</p>
+<p><img src="julian_files/figure-html/prevalence-plot-1.png" class="r-plt" alt="Power increases from 84% to 98% across prevalences of 15% to 30%. The specificity-null error crosses 5% first, followed by the sensitivity-null error." width="100%"></p>
+<p>The dashed lines mark the targets. At 15% prevalence, only 105
+histology positives are expected by 700 participants. Even without
+futility stopping, joint power is only 85.17%. At higher prevalence,
+more trials are eligible for early success. The specificity-null error
+first exceeds 5% at 22.2% on the grid, followed by the sensitivity-null
+error at 25.1%. Both exceed 5% at 30% prevalence.</p>
+</div>
+<div class="section level2">
+<h2 id="checking-the-design-with-adaptdiag">Checking the design with <code>adaptDiag</code><a class="anchor" aria-label="anchor" href="#checking-the-design-with-adaptdiag"></a>
+</h2>
+<p>With <code>method = "exact"</code>, <code><a href="../reference/multi_trial.html">multi_trial()</a></code>
+conditions on the number of additional histology positives, multiplies
+the two conditional probabilities of meeting the posterior criteria, and
+averages over the predictive distribution of this count. We stop for
+futility when the resulting probability is strictly below 0.05. This
+avoids the variability of 10,000 predictive draws. Across the grid, the
+largest absolute difference from the Appendix calculation is 0.013
+percentage points for power and 0.002 percentage points for type I
+error. Both approaches identify the same grid points meeting the
+targets.</p>
+<p>We also simulate the design at 20% prevalence, including less
+favourable values of the other endpoint and the scenario in which both
+parameters are at their performance goals.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://graemeleehickey.github.io/adaptDiag/">adaptDiag</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">RNGkind</a></span><span class="op">(</span><span class="st">"Mersenne-Twister"</span>, <span class="st">"Inversion"</span>, <span class="st">"Rejection"</span><span class="op">)</span></span>
 <span><span class="va">workers</span> <span class="op">&lt;-</span> <span class="fl">4L</span></span>
-<span><span class="va">looks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">1000</span>, <span class="fl">150</span><span class="op">)</span></span>
-<span><span class="va">threshold</span> <span class="op">&lt;-</span> <span class="fl">0.988</span></span>
 <span></span>
 <span><span class="va">assess</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span>, <span class="va">min_pos</span>, <span class="va">min_neg</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/summarise_trials.html">summarise_trials</a></span><span class="op">(</span></span>
@@ -395,18 +460,18 @@ uncertainty in the estimated probabilities of success.</p>
 <span>    endpoint <span class="op">=</span> <span class="st">"both"</span>,</span>
 <span>    sens_pg <span class="op">=</span> <span class="fl">0.70</span>,</span>
 <span>    spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
-<span>    succ_sens <span class="op">=</span> <span class="va">threshold</span>,</span>
-<span>    succ_spec <span class="op">=</span> <span class="va">threshold</span>,</span>
+<span>    succ_sens <span class="op">=</span> <span class="fl">0.985</span>,</span>
+<span>    succ_spec <span class="op">=</span> <span class="fl">0.985</span>,</span>
 <span>    prior_sens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
 <span>    prior_spec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
 <span>    prior_prev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
-<span>    n_at_looks <span class="op">=</span> <span class="va">looks</span>,</span>
+<span>    n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, <span class="fl">50</span><span class="op">)</span>,</span>
 <span>    method <span class="op">=</span> <span class="st">"exact"</span>,</span>
 <span>    n_trials <span class="op">=</span> <span class="va">trials</span>,</span>
 <span>    seed <span class="op">=</span> <span class="va">seed</span>,</span>
 <span>    ncores <span class="op">=</span> <span class="va">workers</span></span>
 <span>  <span class="op">)</span></span>
-<span>  <span class="fu">assess</span><span class="op">(</span><span class="va">fit</span>, min_pos <span class="op">=</span> <span class="fl">35</span>, min_neg <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span>  <span class="fu">assess</span><span class="op">(</span><span class="va">fit</span>, min_pos <span class="op">=</span> <span class="fl">60</span>, min_neg <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">joint</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
@@ -417,186 +482,112 @@ uncertainty in the estimated probabilities of success.</p>
 <span>  <span class="fu">joint_trial</span><span class="op">(</span><span class="fl">0.824</span>, <span class="fl">0.90</span>, <span class="fl">0.20</span>, <span class="fl">10000L</span>, seed <span class="op">=</span> <span class="fl">72005L</span><span class="op">)</span>,</span>
 <span>  <span class="fu">joint_trial</span><span class="op">(</span><span class="fl">0.70</span>, <span class="fl">0.90</span>, <span class="fl">0.20</span>, <span class="fl">20000L</span>, seed <span class="op">=</span> <span class="fl">72006L</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="section level3">
-<h3 id="power-and-enrolment">Power and enrolment<a class="anchor" aria-label="anchor" href="#power-and-enrolment"></a>
-</h3>
 <table class="table">
-<thead><tr class="header">
-<th align="right">Trials</th>
-<th align="right">Power</th>
-<th align="right">95% interval</th>
-<th align="right">Early success</th>
-<th align="right">Futility</th>
-<th align="right">Mean N</th>
-</tr></thead>
-<tbody><tr class="odd">
-<td align="right">20000</td>
-<td align="right">97.07%</td>
-<td align="right">96.83% to 97.30%</td>
-<td align="right">95.20%</td>
-<td align="right">1.95%</td>
-<td align="right">426</td>
-</tr></tbody>
-</table>
-<p>Of the 20,000 trials simulated under the alternative, 19,414 meet
-both criteria, giving an estimated joint power of 97.07%. Mean enrolment
-is 426 participants (Monte Carlo standard error 1.4), with a mean of
-85.2 reference positives at stopping.</p>
-</div>
-<div class="section level3">
-<h3 id="type-i-error">Type I error<a class="anchor" aria-label="anchor" href="#type-i-error"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="18%">
-<col width="18%">
-<col width="10%">
-<col width="19%">
-<col width="22%">
-<col width="10%">
-</colgroup>
 <thead><tr class="header">
 <th align="right">Sensitivity</th>
 <th align="right">Specificity</th>
 <th align="right">Trials</th>
-<th align="right">Type I error</th>
+<th align="right">Success</th>
 <th align="right">95% interval</th>
 <th align="right">Mean N</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
+<td align="right">0.824</td>
+<td align="right">0.963</td>
+<td align="right">20000</td>
+<td align="right">92.30%</td>
+<td align="right">91.92% to 92.66%</td>
+<td align="right">391.6</td>
+</tr>
+<tr class="even">
 <td align="right">0.700</td>
 <td align="right">1.000</td>
 <td align="right">20000</td>
-<td align="right">4.27%</td>
-<td align="right">3.99% to 4.56%</td>
-<td align="right">449.3</td>
+<td align="right">4.49%</td>
+<td align="right">4.20% to 4.78%</td>
+<td align="right">381.3</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="right">1.000</td>
 <td align="right">0.900</td>
 <td align="right">20000</td>
-<td align="right">4.21%</td>
-<td align="right">3.94% to 4.50%</td>
-<td align="right">451.2</td>
+<td align="right">4.83%</td>
+<td align="right">4.54% to 5.14%</td>
+<td align="right">380.6</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="right">0.700</td>
 <td align="right">0.963</td>
 <td align="right">10000</td>
-<td align="right">4.17%</td>
-<td align="right">3.79% to 4.58%</td>
-<td align="right">444.0</td>
+<td align="right">4.38%</td>
+<td align="right">3.99% to 4.80%</td>
+<td align="right">383.0</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="right">0.824</td>
 <td align="right">0.900</td>
 <td align="right">10000</td>
-<td align="right">3.27%</td>
-<td align="right">2.93% to 3.64%</td>
-<td align="right">432.6</td>
+<td align="right">4.06%</td>
+<td align="right">3.68% to 4.47%</td>
+<td align="right">375.7</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="right">0.700</td>
 <td align="right">0.900</td>
 <td align="right">20000</td>
-<td align="right">0.06%</td>
-<td align="right">0.03% to 0.10%</td>
-<td align="right">297.5</td>
+<td align="right">0.14%</td>
+<td align="right">0.10% to 0.21%</td>
+<td align="right">332.7</td>
 </tr>
 </tbody>
 </table>
-<p>The estimated type I error rates are 4.27% at the sensitivity
-boundary with perfect specificity and 4.21% at the specificity boundary
-with perfect sensitivity. When both parameters are at their performance
-goals, the estimate is only 0.06%. Considering this scenario alone would
-understate the type I error rate under the partial nulls.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="effect-of-prevalence-on-power">Effect of prevalence on power<a class="anchor" aria-label="anchor" href="#effect-of-prevalence-on-power"></a>
-</h2>
-<p>As prevalence increases, more observations contribute to the
-estimation of sensitivity and fewer to the estimation of specificity. We
-simulate 20,000 trials at 15% and 20% prevalence and 5,000 at each of
-the other five prevalences, reusing the primary results at 20%. The
-one-sided exact binomial lower confidence limits use a Bonferroni
-adjustment with tail probability <span class="math inline">0.05/14</span>, giving at least 95% simultaneous
-coverage across the seven prevalences and both designs.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Reuse the primary power result at 20% and simulate the remaining points.</span></span>
-<span><span class="va">power_grid</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">primary</span>, <span class="va">simulate</span>, <span class="va">first_seed</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">prevalence</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="fl">0.30</span>, by <span class="op">=</span> <span class="fl">0.025</span><span class="op">)</span></span>
-<span>  <span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span></span>
-<span>    <span class="va">rbind</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">prevalence</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="va">p</span> <span class="op">&lt;-</span> <span class="va">prevalence</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
-<span>      <span class="kw">if</span> <span class="op">(</span><span class="va">p</span> <span class="op">==</span> <span class="fl">0.20</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">primary</span><span class="op">)</span></span>
-<span>      <span class="op">}</span></span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span></span>
-<span>        prevalence <span class="op">=</span> <span class="va">p</span>,</span>
-<span>        trials <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">p</span> <span class="op">==</span> <span class="fl">0.15</span><span class="op">)</span> <span class="fl">20000L</span> <span class="kw">else</span> <span class="fl">5000L</span>,</span>
-<span>        seed <span class="op">=</span> <span class="va">first_seed</span> <span class="op">+</span> <span class="va">i</span></span>
-<span>      <span class="op">)</span></span>
-<span>    <span class="op">}</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span>  <span class="co"># One-sided exact lower limits, simultaneous across both designs.</span></span>
-<span>  <span class="va">grid</span><span class="op">$</span><span class="va">power_lower</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span></span>
-<span>    <span class="va">grid</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/stats/Beta.html" class="external-link">qbeta</a></span><span class="op">(</span><span class="fl">0.05</span> <span class="op">/</span> <span class="fl">14</span>, <span class="va">successes</span>, <span class="va">trials</span> <span class="op">-</span> <span class="va">successes</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span>  <span class="va">grid</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">joint_grid</span> <span class="op">&lt;-</span> <span class="fu">power_grid</span><span class="op">(</span></span>
-<span>  <span class="va">joint</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span>,</span>
-<span>  <span class="kw">function</span><span class="op">(</span><span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu">joint_trial</span><span class="op">(</span><span class="fl">0.824</span>, <span class="fl">0.963</span>, <span class="va">...</span><span class="op">)</span></span>
-<span>  <span class="op">}</span>,</span>
-<span>  first_seed <span class="op">=</span> <span class="fl">74000L</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p><img src="julian_files/figure-html/prevalence-plot-1.png" class="r-plt" alt="Estimated joint power and simultaneous lower confidence limits at seven prevalences. Every lower limit exceeds 90 percent." width="100%"></p>
-<p>The points give the joint power estimates and the bars extend to the
-simultaneous lower confidence limits. The smallest lower limit is 91.51%
-at 15% prevalence, above the 90% target (dashed line). This assessment
-is specific to the seven prevalences, the assumed sensitivity and
-specificity, and the stated prediction method.</p>
+<p>The pointwise 95% exact binomial intervals quantify simulation
+uncertainty. The numerical results with exact prediction for the
+alternative and the two partial nulls fall within the corresponding
+intervals in the first three rows. When both parameters are at their
+performance goals, the estimated probability of joint success is only
+0.145%. Assessing that scenario alone would understate the type I error
+rate under the partial nulls.</p>
 </div>
 <div class="section level2">
 <h2 id="reproducing-the-calculations">Reproducing the calculations<a class="anchor" aria-label="anchor" href="#reproducing-the-calculations"></a>
 </h2>
-<p>The trial outcomes, design parameters, seeds, and R session
-information for the paired comparison are in
-<code>vignettes/broglio-pairs.rds</code>. The comparison used
-<code>adaptDiag</code> 0.1.1.9000 and VGAM 0.8-3. To repeat it, save the
+<p>The paired comparison with 35 histology positives used
+<code>adaptDiag</code> 0.1.1.9000 and VGAM 0.8-3. The trial outcomes,
+settings, seeds, and R session information are in
+<code>vignettes/broglio-pairs.rds</code>. To repeat it, save the
 Appendix code through <code>sim.trial()</code> as
 <code>Appendix.R</code> and run
 <code>Rscript data-raw/broglio-pairs.R Appendix.R</code> from the
 repository root. The script also identifies a transcription in the
 package history and supports the newer VGAM function name
 <code>rbetabinom.ab()</code>.</p>
-<p>The function <code>published_error()</code> in
-<code>data-raw/vignette-sims.R</code> calculates the numerical values in
-the first table. It tracks the probabilities of reaching each analysis
-with each possible reference count and number of classification errors.
-Given a joint predictive probability <span class="math inline">q</span>,
-it weights the continuing trials by the probability of more than 500
-successes in <span class="math inline">10{,}000</span> independent draws
-with probability <span class="math inline">q</span>. The calculation
-discards less than <span class="math inline">10^{-10}</span> total
-probability per scenario.</p>
-<p>The Appendix replaces a simulated count of zero additional histology
-positives with one before drawing the test results. We retained this
-step in the VGAM simulations. Both <code>adaptDiag</code> and the
-numerical calculation allow zero additional positives.</p>
-<p>To reproduce the numerical calculation and the revised designs in
-both vignettes, install <code>adaptDiag</code> 0.1.1.9000 and run
-<code>Rscript data-raw/vignette-sims.R</code> from the package source
-directory. Set <code>workers</code> to the number of cores to use. Both
-vignettes read the code and results from
-<code>vignettes/vignette-sims.rda</code>, which also records the seeds,
-R session information, and checksums of the package R files.</p>
+<p>For the revised design, <code>joint_probabilities()</code> in
+<code>data-raw/vignette-sims.R</code> tracks the probabilities of
+reaching each analysis with each possible pair of false-negative and
+false-positive counts, conditional on the number of histology positives.
+Given <span class="math inline">m</span> positives among <span class="math inline">n</span> participants, the conditional probability
+that participant <span class="math inline">n</span> is positive is <span class="math inline">m/n</span>. This allows the same calculation to be
+used at every prevalence. At each analysis we average the probabilities
+of stopping over the binomial distribution of <span class="math inline">m</span> and carry the continuing trials forward.
+The excluded tails account for less than <span class="math inline">10^{-11}</span> probability per scenario.</p>
+<p>For an eligible interim analysis without success, let <span class="math inline">q</span> be the probability that a predictive draw
+meets both criteria at 700 participants. Under the Appendix rule we
+calculate the probability of stopping for futility as <span class="math inline">P(X \leq 500)</span> for <span class="math inline">X
+\sim \mathrm{Binomial}(10000, q)</span>. The Appendix replaces zero
+additional histology positives with one when predicting sensitivity,
+leaving the number of negatives unchanged. We retain this convention for
+the Appendix results. The numerical check for the original design in
+<code>published_error()</code> and the <code>adaptDiag</code>
+calculations allow zero additional positives.</p>
+<p>To regenerate the results, install <code>adaptDiag</code> 0.1.1.9000,
+Rcpp, and a C++ compiler. Run
+<code>Rscript data-raw/vignette-sims.R</code> from the repository root.
+The script also checks simulated power at seven prevalences against the
+numerical results for exact prediction. The vignettes read the saved
+code, results, and session details from
+<code>vignettes/vignette-sims.rda</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

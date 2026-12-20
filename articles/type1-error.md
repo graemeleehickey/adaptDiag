@@ -85,19 +85,18 @@ simulation to estimate the operating characteristics of the design.
 
 ## Choice of threshold and maximum sample size
 
-We use the same analysis schedule and posterior probability threshold
-for this design and the [design with co-primary
-endpoints](https://graemeleehickey.github.io/adaptDiag/articles/julian.md).
-Both designs require at least 35 reference positives. The co-primary
-design also requires at least 100 reference negatives and success on
-both endpoints at the same analysis.
+The [GeneSearch
+example](https://graemeleehickey.github.io/adaptDiag/articles/julian.md)
+retains the published schedule ending at 700 participants and examines a
+minimum of 60 histology positives. Here we select a schedule for a
+separate sensitivity-only trial with a minimum of 35 reference
+positives.
 
 ### Upper bound on type I error
 
-For each endpoint, consider the probability of meeting its success
-criterion at least once. We retain the minimum count for that endpoint
-but ignore futility and any requirements for the other endpoint. This
-gives an upper bound on the probability of trial success.
+We bound the probability of success by ignoring futility and calculating
+the probability of meeting the sensitivity criterion at least once with
+35 or more reference positives.
 
 For sensitivity, let m denote the number of reference positives among
 all participants who would be recruited up to the maximum sample size.
@@ -111,14 +110,16 @@ a sensitivity of 0.70.
 We calculate the crossing probability at 0.70 for each possible value of
 m. At any prevalence, the unconditional crossing probability is a
 weighted average of these probabilities. Their maximum therefore bounds
-the type I error rate across all prevalences. The same argument applies
-to specificity at 0.90, conditioning on the number of reference
-negatives.
+the type I error rate across all prevalences. The
+[recursion](#calculation) at the end of the vignette gives these
+probabilities directly.
 
-Under the joint null hypothesis, at least one endpoint is at or below
-its performance goal. The larger of the two endpoint-specific bounds
-therefore suffices. The [recursion](#calculation) at the end of the
-vignette gives these probabilities directly.
+For comparison, we also calculate a bound for a specificity endpoint
+with a performance goal of 0.90 and a minimum of 100 reference
+negatives. We use the same argument, conditioning on the number of
+reference negatives. Requiring a threshold to satisfy both bounds is
+conservative for the sensitivity-only trial. Specificity does not enter
+its stopping rules.
 
 ### Comparison of analysis schedules
 
@@ -137,12 +138,10 @@ for the six analyses ending at 1,000 participants.
 |     0.989 |            4.21% |            4.59% |
 |     0.990 |            3.86% |            4.25% |
 
-We next consider power at 15% prevalence. Both designs require the
-sensitivity criterion to be met with at least 35 reference positives.
-Averaging the corresponding crossing probability at a true sensitivity
-of 0.824 over the binomial distribution of the final reference-positive
-count gives an upper bound on power. This calculation ignores binding
-futility and any requirements for specificity.
+We next consider power at 15% prevalence. Averaging the corresponding
+crossing probability at a true sensitivity of 0.824 over the binomial
+distribution of the final reference-positive count gives an upper bound
+on power. This calculation ignores binding futility.
 
 | Maximum N | Threshold | Largest error bound | Power upper bound at 15% |
 |----------:|----------:|--------------------:|-------------------------:|
@@ -167,8 +166,6 @@ the estimated probabilities of success.
 library(adaptDiag)
 RNGkind("Mersenne-Twister", "Inversion", "Rejection")
 workers <- 4L
-looks <- seq(250, 1000, 150)
-threshold <- 0.988
 
 assess <- function(fit, min_pos, min_neg) {
   out <- summarise_trials(
@@ -201,6 +198,12 @@ assess <- function(fit, min_pos, min_neg) {
     out$summary
   )
 }
+```
+
+``` r
+
+looks <- seq(250, 1000, 150)
+threshold <- 0.988
 ```
 
 ``` r
@@ -251,7 +254,9 @@ the other five prevalences, reusing the primary results at 20%. For each
 prevalence, we calculate a one-sided exact binomial lower confidence
 limit for power. The Bonferroni adjustment uses a tail probability of
 0.05/14 to give at least 95% simultaneous coverage across the seven
-prevalences and both designs.
+prevalences in the sensitivity-only and
+[GeneSearch](https://graemeleehickey.github.io/adaptDiag/articles/julian.md)
+simulations.
 
 ``` r
 
@@ -363,6 +368,7 @@ crossing <- function(looks, goal, threshold, minimum, truth = goal) {
 
 ``` r
 
+# Illustrative marginal error bounds for the sensitivity-only vignette.
 screen_design <- function(looks, threshold) {
   sens <- crossing(looks, 0.70, threshold, minimum = 35)
   spec <- crossing(looks, 0.90, threshold, minimum = 100)
@@ -382,7 +388,7 @@ passing <- subset(screen, bound <= 0.05)
 options_by_cap <- passing[!duplicated(passing$max_n), ]
 stopifnot(identical(options_by_cap$max_n, c(850, 1000)))
 
-# Both designs require a sensitivity crossing with at least 35 positives.
+# The sensitivity-only trial requires at least 35 reference positives.
 # This gives an upper bound on power before applying binding futility.
 options_by_cap$power_ceiling <- mapply(
   function(cap, threshold) {
@@ -405,8 +411,9 @@ print(screen)
 print(options_by_cap)
 ```
 
-To reproduce both examples, install `adaptDiag` 0.1.1.9000 and run
-`Rscript data-raw/vignette-sims.R` from the package source directory.
-Set `workers` to the number of cores to use. Both vignettes read the
-code and results from `vignettes/vignette-sims.rda`, which also records
-the seeds, R session information, and checksums of the package R files.
+To reproduce both examples, install `adaptDiag` 0.1.1.9000, Rcpp, and a
+C++ compiler for the GeneSearch calculation. Run
+`Rscript data-raw/vignette-sims.R` from the repository root. Set
+`workers` to the number of cores to use. Both vignettes read the code
+and results from `vignettes/vignette-sims.rda`, which also records the
+seeds, R session information, and checksums of the package R files.

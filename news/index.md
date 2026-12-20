@@ -93,15 +93,15 @@
   prevalence. It illustrates how the minimum of 35 histology-positive
   participants affects the timing of decisions and the one-sided type I
   error rate.
-- The fixed sample size examples now account for random reference
-  counts. The GeneSearch vignette distinguishes the design reported by
-  Broglio et al. (2014) from the recalibrated examples. Both revised
-  designs specify six analyses between 250 and 1,000 participants, a
-  posterior probability threshold of 0.988, and a minimum of 35
-  reference positives. The design with co-primary endpoints also
-  requires at least 100 reference negatives. The examples derive upper
-  bounds on one-sided type I error across prevalences, including both
-  partial nulls, and assess power at seven prevalences from 15% to 30%.
+- The revised GeneSearch design requires 60 histology positives for a
+  decision and retains the 11 analyses from 200 to 700 participants. The
+  vignette assesses power and one-sided type I error under both partial
+  nulls from 15% to 30% prevalence. The design meets the targets at 20%
+  prevalence but misses them at the extremes of this range.
+- The fixed sample size examples account for random reference counts.
+  The separate sensitivity-only example assesses a six-analysis design
+  with a maximum of 1,000 participants and a minimum of 35 reference
+  positives.
 - The help for
   [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
   distinguishes the default Beta(0.1, 0.1) prior from the Jeffreys

@@ -4,14 +4,16 @@ Julian et al. (2008) evaluated the GeneSearch Breast Lymph Node assay
 for intraoperative detection of sentinel lymph node metastases in
 patients with early-stage breast cancer. Histology was the reference
 standard. We first consider the design described by Broglio et
-al. (2014, Section 6) and then illustrate how to recalibrate the design
-with sensitivity and specificity as co-primary endpoints.
+al. (2014, Section 6) and then assess the effect of increasing the
+minimum number of histology positives from 35 to 60.
 
 The objective is to demonstrate that sensitivity exceeds 0.70 and
 specificity exceeds 0.90. We require at least 90% power to meet both
 criteria at a true sensitivity of 0.824 and specificity of 0.963, with a
-one-sided type I error rate of at most 5%. The anticipated prevalence is
-20%.
+one-sided type I error rate of at most 5%. The [revised
+design](#revised-design) meets these targets at the anticipated
+prevalence of 20%. We also assess power and type I error at prevalences
+from 15% to 30%.
 
 ## The design reported by Broglio et al.
 
@@ -113,97 +115,120 @@ futility. The results at 20% prevalence are sufficient to show that the
 published rules do not control the one-sided type I error rate at 5%
 over the full joint null hypothesis.
 
-## Revised design and decision rules
+## A minimum of 60 histology positives
 
-We assume independent observations, constant prevalence and test
-performance, and complete paired test results at each analysis. We
-retain the independent Beta(0.1, 0.1) priors.
+We change one feature of the Appendix design. A decision now requires at
+least **60 histology-positive participants**. There is no minimum number
+of histology negatives. We assume independent observations, constant
+prevalence and test performance, and complete paired test results at
+each analysis.
 
-Analyses are planned after 250, 400, 550, 700, 850, and 1,000
-participants. A decision requires at least 35 reference positives and
-100 reference negatives, including at the final analysis. The minimum
-for specificity is particularly relevant at high prevalence, when
-relatively few participants are reference negative.
+1.  Analyse the accumulating data after 200 participants and every 50
+    thereafter, up to 700. If there are fewer than 60 histology
+    positives, continue to the next analysis or declare failure at 700.
+2.  At an eligible analysis, declare success if both posterior
+    probabilities of exceeding the performance goals are at least 0.985.
+3.  If the success criteria are unmet at an eligible interim analysis,
+    stop for futility if at most 500 of 10,000 predictions meet both
+    criteria at 700. Otherwise, continue recruitment. At 700, declare
+    failure if either criterion is unmet.
 
-Let D denote the data available at an eligible analysis. For the trial
-to succeed, both posterior probability criteria must be met at the same
-analysis.
-
-P(\mathrm{Se} \> 0.70 \mid D) \ge 0.988 \quad \text{and} \quad
-P(\mathrm{Sp} \> 0.90 \mid D) \ge 0.988.
-
-If the success criteria are not met at an eligible interim analysis, the
-trial stops for futility when the predictive probability of meeting both
-criteria at 1,000 participants is below 0.05. Futility is binding. A
-trial reaching the final analysis without meeting both minimum counts
-and both posterior probability criteria is unsuccessful.
-
-Conditional on the number of additional reference positives, the future
-numbers of true positives and true negatives are independent. With
-`method = "exact"`,
-[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
-multiplies the two conditional probabilities of success and averages the
-product over the predictive distribution of the number of additional
-reference positives. Multiplying the two marginal probabilities would
-ignore their dependence on the same reference counts.
-
-## Type I error with co-primary endpoints
-
-The joint null hypothesis holds if sensitivity is at most 0.70 or
-specificity is at most 0.90 (Stark and Zapf, 2020). Setting both
-parameters equal to their performance goals examines only one point in
-this null space. We also consider the two partial nulls, with one
-parameter at its goal and the other above its goal.
-
-Suppose that sensitivity is at most 0.70. Even with perfect specificity,
-a successful trial must cross the sensitivity boundary at least once
-with 35 or more reference positives. The probability of this crossing,
-ignoring futility and both requirements for specificity, is therefore an
-upper bound on the probability of joint success. The same argument
-applies when specificity is at most 0.90, retaining the minimum of 100
-reference negatives.
-
-The [calibration
-vignette](https://graemeleehickey.github.io/adaptDiag/articles/type1-error.md)
-calculates the crossing probability for each endpoint at its null
-boundary, conditional on the final number in the corresponding reference
-group. Taking the maximum over all possible counts gives an upper bound
-valid at any prevalence under the assumed model. Since joint success
-requires both criteria to be met, the larger of the two bounds covers
-the entire joint null hypothesis.
-
-| Threshold | Sensitivity null | Specificity null | Joint error bound |
-|----------:|-----------------:|-----------------:|------------------:|
-|     0.985 |            5.49% |            5.98% |             5.98% |
-|     0.986 |            5.12% |            5.62% |             5.62% |
-|     0.987 |            4.81% |            5.29% |             5.29% |
-|     0.988 |            4.52% |            4.97% |             4.97% |
-|     0.989 |            4.21% |            4.59% |             4.59% |
-|     0.990 |            3.86% |            4.25% |             4.25% |
-
-With a maximum sample size of 1,000, the lowest threshold on the grid
-satisfying the 5% criterion is 0.988. The corresponding upper bound is
-4.97%. An upper bound exceeding 5% does not establish that the type I
-error rate exceeds 5%. For the five-analysis schedule ending at 850, the
-lowest threshold satisfying the criterion was 0.987. At this threshold,
-even the upper bound on power at 15% prevalence was below 90%.
+The independent Beta(0.1, 0.1) priors are unchanged. At 20% prevalence,
+the probability of reaching the minimum by the first analysis drops from
+83.44% to 0.05%. By 300 participants, 52.30% of recruitment sequences
+contain at least 60 histology positives.
 
 ## Operating characteristics at 20% prevalence
 
-We simulate trials independently under the alternative and five null
-scenarios. In four of the null scenarios, one parameter is at its
-performance goal and the other is either 1 or its value under the
-alternative. In the fifth, both parameters are at their goals. The
-two-sided 95% exact binomial confidence intervals quantify Monte Carlo
-uncertainty in the estimated probabilities of success.
+The joint null hypothesis holds if sensitivity is at most 0.70 or
+specificity is at most 0.90 (Stark and Zapf, 2020). We calculate the
+probability of joint success under the alternative and at both partial
+nulls. We average over the possible trial outcomes and the 10,000
+predictive draws at each interim analysis. These numerical results do
+not have Monte Carlo sampling error.
+
+| Scenario         | Success | Early success | Futility | Mean N |
+|:-----------------|--------:|--------------:|---------:|-------:|
+| Alternative      | 92.353% |        91.06% |    6.00% |  391.8 |
+| Sensitivity null |  4.537% |         4.37% |   94.29% |  381.5 |
+| Specificity null |  4.710% |         4.53% |   94.19% |  380.7 |
+
+At 20% prevalence, **joint power is 92.35%**. The one-sided type I error
+rates are 4.54% with sensitivity of 0.70 and perfect specificity, and
+4.71% with perfect sensitivity and specificity of 0.90. Mean enrolment
+under the alternative is 391.8 participants.
+
+### What if futility is non-binding?
+
+Ignoring every futility recommendation gives an upper bound on the
+probability of success. For any fixed sequence of histology results,
+changing an incorrect classification to a correct one cannot prevent a
+joint crossing of the posterior boundaries when futility is ignored. The
+largest crossing probability under either component of the null
+therefore occurs with that endpoint at its goal and the other endpoint
+perfect.
+
+At 20% prevalence, the two crossing probabilities are 4.68% and 4.85%.
+Their maximum bounds the one-sided type I error rate over the full joint
+null hypothesis **at this prevalence**.
+
+## Power and type I error across prevalences
+
+We evaluate the same rules from 15% to 30% prevalence in increments of
+0.1 percentage points. The table shows selected values. The two null
+columns give one-sided type I error rates. Mean enrolment is under the
+alternative.
+
+| Prevalence | Joint power | Sensitivity null | Specificity null | Mean N |
+|-----------:|------------:|-----------------:|-----------------:|-------:|
+|      15.0% |      84.19% |           3.840% |           3.823% |  481.5 |
+|      17.5% |      89.06% |           4.241% |           4.318% |  431.6 |
+|      20.0% |      92.35% |           4.537% |           4.710% |  391.8 |
+|      22.5% |      94.69% |           4.787% |           5.038% |  359.6 |
+|      25.0% |      96.30% |           4.999% |           5.346% |  333.0 |
+|      27.5% |      97.38% |           5.176% |           5.636% |  311.2 |
+|      30.0% |      98.11% |           5.333% |           5.886% |  293.1 |
+
+**The design does not meet the targets throughout the range.** With
+binding futility, joint power reaches 90% and both partial-null error
+rates remain at or below 5% at the grid points from 18.2% through 22.1%.
+We compare unrounded probabilities with the targets. For example, at
+22.2% prevalence the specificity-null error rate is 5.0007%.
+
+![Power increases from 84% to 98% across prevalences of 15% to 30%. The
+specificity-null error crosses 5% first, followed by the
+sensitivity-null error.](julian_files/figure-html/prevalence-plot-1.png)
+
+The dashed lines mark the targets. At 15% prevalence, only 105 histology
+positives are expected by 700 participants. Even without futility
+stopping, joint power is only 85.17%. At higher prevalence, more trials
+are eligible for early success. The specificity-null error first exceeds
+5% at 22.2% on the grid, followed by the sensitivity-null error at
+25.1%. Both exceed 5% at 30% prevalence.
+
+## Checking the design with `adaptDiag`
+
+With `method = "exact"`,
+[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
+conditions on the number of additional histology positives, multiplies
+the two conditional probabilities of meeting the posterior criteria, and
+averages over the predictive distribution of this count. We stop for
+futility when the resulting probability is strictly below 0.05. This
+avoids the variability of 10,000 predictive draws. Across the grid, the
+largest absolute difference from the Appendix calculation is 0.013
+percentage points for power and 0.002 percentage points for type I
+error. Both approaches identify the same grid points meeting the
+targets.
+
+We also simulate the design at 20% prevalence, including less favourable
+values of the other endpoint and the scenario in which both parameters
+are at their performance goals.
 
 ``` r
 
 library(adaptDiag)
 RNGkind("Mersenne-Twister", "Inversion", "Rejection")
 workers <- 4L
-looks <- seq(250, 1000, 150)
-threshold <- 0.988
 
 assess <- function(fit, min_pos, min_neg) {
   out <- summarise_trials(
@@ -248,18 +273,18 @@ joint_trial <- function(sensitivity, specificity, prevalence, trials, seed) {
     endpoint = "both",
     sens_pg = 0.70,
     spec_pg = 0.90,
-    succ_sens = threshold,
-    succ_spec = threshold,
+    succ_sens = 0.985,
+    succ_spec = 0.985,
     prior_sens = c(0.1, 0.1),
     prior_spec = c(0.1, 0.1),
     prior_prev = c(0.1, 0.1),
-    n_at_looks = looks,
+    n_at_looks = seq(200, 700, 50),
     method = "exact",
     n_trials = trials,
     seed = seed,
     ncores = workers
   )
-  assess(fit, min_pos = 35, min_neg = 100)
+  assess(fit, min_pos = 60, min_neg = 0)
 }
 
 joint <- rbind(
@@ -272,122 +297,61 @@ joint <- rbind(
 )
 ```
 
-### Power and enrolment
+| Sensitivity | Specificity | Trials | Success |     95% interval | Mean N |
+|------------:|------------:|-------:|--------:|-----------------:|-------:|
+|       0.824 |       0.963 |  20000 |  92.30% | 91.92% to 92.66% |  391.6 |
+|       0.700 |       1.000 |  20000 |   4.49% |   4.20% to 4.78% |  381.3 |
+|       1.000 |       0.900 |  20000 |   4.83% |   4.54% to 5.14% |  380.6 |
+|       0.700 |       0.963 |  10000 |   4.38% |   3.99% to 4.80% |  383.0 |
+|       0.824 |       0.900 |  10000 |   4.06% |   3.68% to 4.47% |  375.7 |
+|       0.700 |       0.900 |  20000 |   0.14% |   0.10% to 0.21% |  332.7 |
 
-| Trials |  Power |     95% interval | Early success | Futility | Mean N |
-|-------:|-------:|-----------------:|--------------:|---------:|-------:|
-|  20000 | 97.07% | 96.83% to 97.30% |        95.20% |    1.95% |    426 |
-
-Of the 20,000 trials simulated under the alternative, 19,414 meet both
-criteria, giving an estimated joint power of 97.07%. Mean enrolment is
-426 participants (Monte Carlo standard error 1.4), with a mean of 85.2
-reference positives at stopping.
-
-### Type I error
-
-| Sensitivity | Specificity | Trials | Type I error |   95% interval | Mean N |
-|------------:|------------:|-------:|-------------:|---------------:|-------:|
-|       0.700 |       1.000 |  20000 |        4.27% | 3.99% to 4.56% |  449.3 |
-|       1.000 |       0.900 |  20000 |        4.21% | 3.94% to 4.50% |  451.2 |
-|       0.700 |       0.963 |  10000 |        4.17% | 3.79% to 4.58% |  444.0 |
-|       0.824 |       0.900 |  10000 |        3.27% | 2.93% to 3.64% |  432.6 |
-|       0.700 |       0.900 |  20000 |        0.06% | 0.03% to 0.10% |  297.5 |
-
-The estimated type I error rates are 4.27% at the sensitivity boundary
-with perfect specificity and 4.21% at the specificity boundary with
-perfect sensitivity. When both parameters are at their performance
-goals, the estimate is only 0.06%. Considering this scenario alone would
-understate the type I error rate under the partial nulls.
-
-## Effect of prevalence on power
-
-As prevalence increases, more observations contribute to the estimation
-of sensitivity and fewer to the estimation of specificity. We simulate
-20,000 trials at 15% and 20% prevalence and 5,000 at each of the other
-five prevalences, reusing the primary results at 20%. The one-sided
-exact binomial lower confidence limits use a Bonferroni adjustment with
-tail probability 0.05/14, giving at least 95% simultaneous coverage
-across the seven prevalences and both designs.
-
-``` r
-
-# Reuse the primary power result at 20% and simulate the remaining points.
-power_grid <- function(primary, simulate, first_seed) {
-  prevalence <- seq(0.15, 0.30, by = 0.025)
-  grid <- do.call(
-    rbind,
-    lapply(seq_along(prevalence), function(i) {
-      p <- prevalence[i]
-      if (p == 0.20) {
-        return(primary)
-      }
-      simulate(
-        prevalence = p,
-        trials = if (p == 0.15) 20000L else 5000L,
-        seed = first_seed + i
-      )
-    })
-  )
-  # One-sided exact lower limits, simultaneous across both designs.
-  grid$power_lower <- with(
-    grid,
-    qbeta(0.05 / 14, successes, trials - successes + 1)
-  )
-  grid
-}
-```
-
-``` r
-
-joint_grid <- power_grid(
-  joint[1, ],
-  function(...) {
-    joint_trial(0.824, 0.963, ...)
-  },
-  first_seed = 74000L
-)
-```
-
-![Estimated joint power and simultaneous lower confidence limits at
-seven prevalences. Every lower limit exceeds 90
-percent.](julian_files/figure-html/prevalence-plot-1.png)
-
-The points give the joint power estimates and the bars extend to the
-simultaneous lower confidence limits. The smallest lower limit is 91.51%
-at 15% prevalence, above the 90% target (dashed line). This assessment
-is specific to the seven prevalences, the assumed sensitivity and
-specificity, and the stated prediction method.
+The pointwise 95% exact binomial intervals quantify simulation
+uncertainty. The numerical results with exact prediction for the
+alternative and the two partial nulls fall within the corresponding
+intervals in the first three rows. When both parameters are at their
+performance goals, the estimated probability of joint success is only
+0.145%. Assessing that scenario alone would understate the type I error
+rate under the partial nulls.
 
 ## Reproducing the calculations
 
-The trial outcomes, design parameters, seeds, and R session information
-for the paired comparison are in `vignettes/broglio-pairs.rds`. The
-comparison used `adaptDiag` 0.1.1.9000 and VGAM 0.8-3. To repeat it,
+The paired comparison with 35 histology positives used `adaptDiag`
+0.1.1.9000 and VGAM 0.8-3. The trial outcomes, settings, seeds, and R
+session information are in `vignettes/broglio-pairs.rds`. To repeat it,
 save the Appendix code through `sim.trial()` as `Appendix.R` and run
 `Rscript data-raw/broglio-pairs.R Appendix.R` from the repository root.
 The script also identifies a transcription in the package history and
 supports the newer VGAM function name `rbetabinom.ab()`.
 
-The function `published_error()` in `data-raw/vignette-sims.R`
-calculates the numerical values in the first table. It tracks the
-probabilities of reaching each analysis with each possible reference
-count and number of classification errors. Given a joint predictive
-probability q, it weights the continuing trials by the probability of
-more than 500 successes in 10{,}000 independent draws with probability
-q. The calculation discards less than 10^{-10} total probability per
-scenario.
+For the revised design, `joint_probabilities()` in
+`data-raw/vignette-sims.R` tracks the probabilities of reaching each
+analysis with each possible pair of false-negative and false-positive
+counts, conditional on the number of histology positives. Given m
+positives among n participants, the conditional probability that
+participant n is positive is m/n. This allows the same calculation to be
+used at every prevalence. At each analysis we average the probabilities
+of stopping over the binomial distribution of m and carry the continuing
+trials forward. The excluded tails account for less than 10^{-11}
+probability per scenario.
 
-The Appendix replaces a simulated count of zero additional histology
-positives with one before drawing the test results. We retained this
-step in the VGAM simulations. Both `adaptDiag` and the numerical
-calculation allow zero additional positives.
+For an eligible interim analysis without success, let q be the
+probability that a predictive draw meets both criteria at 700
+participants. Under the Appendix rule we calculate the probability of
+stopping for futility as P(X \leq 500) for X \sim
+\mathrm{Binomial}(10000, q). The Appendix replaces zero additional
+histology positives with one when predicting sensitivity, leaving the
+number of negatives unchanged. We retain this convention for the
+Appendix results. The numerical check for the original design in
+`published_error()` and the `adaptDiag` calculations allow zero
+additional positives.
 
-To reproduce the numerical calculation and the revised designs in both
-vignettes, install `adaptDiag` 0.1.1.9000 and run
-`Rscript data-raw/vignette-sims.R` from the package source directory.
-Set `workers` to the number of cores to use. Both vignettes read the
-code and results from `vignettes/vignette-sims.rda`, which also records
-the seeds, R session information, and checksums of the package R files.
+To regenerate the results, install `adaptDiag` 0.1.1.9000, Rcpp, and a
+C++ compiler. Run `Rscript data-raw/vignette-sims.R` from the repository
+root. The script also checks simulated power at seven prevalences
+against the numerical results for exact prediction. The vignettes read
+the saved code, results, and session details from
+`vignettes/vignette-sims.rda`.
 
 ## References
 
