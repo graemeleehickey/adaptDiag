@@ -45,8 +45,8 @@ stopping.
 
 ## Design and sample size
 
-Search across adaptive designs or calculate a fixed sample size for an
-exact binomial test.
+Compare adaptive designs numerically or by simulation, or calculate a
+fixed sample size for an exact binomial test.
 
 - [`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
   [`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)

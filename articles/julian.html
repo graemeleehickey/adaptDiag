@@ -1185,6 +1185,120 @@ success. With exact prediction the specificity-null error first exceeds
 </div>
 </div>
 <div class="section level2">
+<h2 id="exploring-other-thresholds-and-sample-sizes-at-20-prevalence">Exploring other thresholds and sample sizes at 20% prevalence<a class="anchor" aria-label="anchor" href="#exploring-other-thresholds-and-sample-sizes-at-20-prevalence"></a>
+</h2>
+<p>With the original analysis schedule and a minimum of 60 histology
+positives, could we lower the posterior threshold? We use
+<code><a href="../reference/calibrate_threshold.html">calibrate_threshold()</a></code> to find the smallest candidate for
+which the one-sided type I error is at most 5% under both partial nulls.
+We repeat the search ignoring futility to allow for trials that continue
+after a futility recommendation.</p>
+<p><code>evaluation = "numerical"</code> uses
+<code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code> to calculate the probabilities
+of success. The separate argument <code>method = "exact"</code>
+specifies how we calculate the predictive probability at each interim
+analysis. The table gives the larger of the two partial-null
+probabilities, including an upper bound on any probability omitted from
+the numerical calculation.</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">partial_nulls</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  scenario <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sensitivity"</span>, <span class="st">"Specificity"</span><span class="op">)</span>,</span>
+<span>  sens_true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.70</span>, <span class="fl">1</span><span class="op">)</span>, spec_true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0.90</span><span class="op">)</span>, prev_true <span class="op">=</span> <span class="fl">0.20</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">calibrate</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fut</span>, <span class="va">thresholds</span>, <span class="va">looks</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/calibrate_threshold.html">calibrate_threshold</a></span><span class="op">(</span></span>
+<span>    <span class="va">partial_nulls</span>, <span class="va">thresholds</span>, n_at_looks <span class="op">=</span> <span class="va">looks</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>    endpoint <span class="op">=</span> <span class="st">"both"</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
+<span>    min_pos <span class="op">=</span> <span class="fl">60</span>, min_neg <span class="op">=</span> <span class="fl">0</span>, fut <span class="op">=</span> <span class="va">fut</span>,</span>
+<span>    method <span class="op">=</span> <span class="st">"exact"</span>, evaluation <span class="op">=</span> <span class="st">"numerical"</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">thresholds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.983</span>, <span class="fl">0.984</span>, <span class="fl">0.985</span>, <span class="fl">0.986</span><span class="op">)</span></span>
+<span><span class="va">binding</span> <span class="op">&lt;-</span> <span class="fu">calibrate</span><span class="op">(</span><span class="fl">0.05</span>, <span class="va">thresholds</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">nonbinding</span> <span class="op">&lt;-</span> <span class="fu">calibrate</span><span class="op">(</span><span class="fl">0</span>, <span class="va">thresholds</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="right">Threshold</th>
+<th align="right">Binding futility</th>
+<th align="right">No futility</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="right">0.983</td>
+<td align="right">5.206%</td>
+<td align="right">5.363%</td>
+</tr>
+<tr class="even">
+<td align="right">0.984</td>
+<td align="right">4.951%</td>
+<td align="right">5.103%</td>
+</tr>
+<tr class="odd">
+<td align="right">0.985</td>
+<td align="right">4.712%</td>
+<td align="right">4.853%</td>
+</tr>
+<tr class="even">
+<td align="right">0.986</td>
+<td align="right">4.456%</td>
+<td align="right">4.591%</td>
+</tr>
+</tbody>
+</table>
+<p>The first qualifying threshold is <strong>0.984</strong> with binding
+futility and <strong>0.985</strong> when futility is ignored. At 0.984
+the specificity-null error exceeds 5% if recruitment continues after
+every futility recommendation.</p>
+<p>We retain the original threshold of 0.985 and compare three maximum
+sample sizes. For each schedule, <code><a href="../reference/calibrate_threshold.html">sample_size()</a></code> calculates
+the predictive probability of success using that schedule’s final sample
+size. Power assumes binding futility and excludes any omitted
+probability.</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">joint_size</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calibrate_threshold.html">sample_size</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>sens_true <span class="op">=</span> <span class="fl">0.824</span>, spec_true <span class="op">=</span> <span class="fl">0.963</span>, prev_true <span class="op">=</span> <span class="fl">0.20</span><span class="op">)</span>,</span>
+<span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">600</span>, <span class="fl">650</span>, <span class="fl">700</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="va">n</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  power <span class="op">=</span> <span class="fl">0.90</span>, endpoint <span class="op">=</span> <span class="st">"both"</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
+<span>  succ_sens <span class="op">=</span> <span class="fl">0.985</span>, succ_spec <span class="op">=</span> <span class="fl">0.985</span>, min_pos <span class="op">=</span> <span class="fl">60</span>, min_neg <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  fut <span class="op">=</span> <span class="fl">0.05</span>, method <span class="op">=</span> <span class="st">"exact"</span>, evaluation <span class="op">=</span> <span class="st">"numerical"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Reassess type I error for the selected schedule.</span></span>
+<span><span class="va">short_null</span> <span class="op">&lt;-</span> <span class="fu">calibrate</span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.985</span>, <span class="va">joint_size</span><span class="op">$</span><span class="va">selected_looks</span><span class="op">)</span></span>
+<span><span class="va">short_bound</span> <span class="op">&lt;-</span> <span class="fu">calibrate</span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.985</span>, <span class="va">joint_size</span><span class="op">$</span><span class="va">selected_looks</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="right">Maximum N</th>
+<th align="right">Joint power</th>
+<th align="right">Mean N</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="right">600</td>
+<td align="right">88.362%</td>
+<td align="right">380.9</td>
+</tr>
+<tr class="even">
+<td align="right">650</td>
+<td align="right">90.565%</td>
+<td align="right">386.8</td>
+</tr>
+<tr class="odd">
+<td align="right">700</td>
+<td align="right">92.366%</td>
+<td align="right">391.9</td>
+</tr>
+</tbody>
+</table>
+<p>Of the three schedules, <strong>650 participants</strong> is the
+smallest maximum giving at least 90% power. With this schedule, the
+sensitivity-null and specificity-null error rates are 4.311% and 4.472%,
+respectively. Even ignoring futility, the larger error rate is 4.593%.
+This exploratory comparison applies at 20% prevalence. The prevalence
+analysis above retains the original maximum of 700.</p>
+</div>
+<div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <p>Broglio KR, Connor JT, Berry SM (2014). Not too big, not too small: a

@@ -74,9 +74,12 @@
 - [`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
   searches for a posterior threshold under specified null scenarios.
   [`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
-  compares adaptive schedules under specified alternatives. Both
-  searches account for binding futility and use simultaneous one-sided
-  binomial limits for selection.
+  compares adaptive schedules under specified alternatives. Both use
+  simultaneous one-sided binomial limits by default. Set
+  `evaluation = "numerical"` to use
+  [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+  and account for truncation when checking the type I error and power
+  targets.
 
 - [`analyse_interim()`](https://graemeleehickey.github.io/adaptDiag/reference/analyse_interim.md)
   applies the trial rules to a cumulative diagnostic table.
@@ -116,10 +119,10 @@
 
 ### Documentation
 
-- Both vignettes use
-  [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
-  to check simulations. The sensitivity example also uses conditional
-  crossing probabilities to bound type I error across all prevalences.
+- Both vignettes illustrate numerical calibration and sizing and compare
+  the operating characteristics with simulations. The sensitivity
+  example also uses conditional crossing probabilities to bound type I
+  error across all prevalences.
 - Both vignettes show the analysis code alongside the results and use
   saved calculations by default. To repeat the calculations, set
   `refresh: true` under `params` in the vignette’s YAML header and knit

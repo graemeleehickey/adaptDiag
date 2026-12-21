@@ -977,6 +977,90 @@ success. With exact prediction the specificity-null error first exceeds
 5% at 22.2% on the grid, followed by the sensitivity-null error at
 25.1%. Both exceed 5% at 30% prevalence.
 
+## Exploring other thresholds and sample sizes at 20% prevalence
+
+With the original analysis schedule and a minimum of 60 histology
+positives, could we lower the posterior threshold? We use
+[`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
+to find the smallest candidate for which the one-sided type I error is
+at most 5% under both partial nulls. We repeat the search ignoring
+futility to allow for trials that continue after a futility
+recommendation.
+
+`evaluation = "numerical"` uses
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+to calculate the probabilities of success. The separate argument
+`method = "exact"` specifies how we calculate the predictive probability
+at each interim analysis. The table gives the larger of the two
+partial-null probabilities, including an upper bound on any probability
+omitted from the numerical calculation.
+
+``` r
+
+partial_nulls <- data.frame(
+  scenario = c("Sensitivity", "Specificity"),
+  sens_true = c(0.70, 1), spec_true = c(1, 0.90), prev_true = 0.20
+)
+
+calibrate <- function(fut, thresholds, looks) {
+  calibrate_threshold(
+    partial_nulls, thresholds, n_at_looks = looks, alpha = 0.05,
+    endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
+    min_pos = 60, min_neg = 0, fut = fut,
+    method = "exact", evaluation = "numerical"
+  )
+}
+thresholds <- c(0.983, 0.984, 0.985, 0.986)
+binding <- calibrate(0.05, thresholds, seq(200, 700, 50))
+nonbinding <- calibrate(0, thresholds, seq(200, 700, 50))
+```
+
+| Threshold | Binding futility | No futility |
+|----------:|-----------------:|------------:|
+|     0.983 |           5.206% |      5.363% |
+|     0.984 |           4.951% |      5.103% |
+|     0.985 |           4.712% |      4.853% |
+|     0.986 |           4.456% |      4.591% |
+
+The first qualifying threshold is **0.984** with binding futility and
+**0.985** when futility is ignored. At 0.984 the specificity-null error
+exceeds 5% if recruitment continues after every futility recommendation.
+
+We retain the original threshold of 0.985 and compare three maximum
+sample sizes. For each schedule,
+[`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
+calculates the predictive probability of success using that schedule’s
+final sample size. Power assumes binding futility and excludes any
+omitted probability.
+
+``` r
+
+joint_size <- sample_size(
+  data.frame(sens_true = 0.824, spec_true = 0.963, prev_true = 0.20),
+  n_at_looks = lapply(c(600, 650, 700), function(n) seq(200, n, 50)),
+  power = 0.90, endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
+  succ_sens = 0.985, succ_spec = 0.985, min_pos = 60, min_neg = 0,
+  fut = 0.05, method = "exact", evaluation = "numerical"
+)
+
+# Reassess type I error for the selected schedule.
+short_null <- calibrate(0.05, 0.985, joint_size$selected_looks)
+short_bound <- calibrate(0, 0.985, joint_size$selected_looks)
+```
+
+| Maximum N | Joint power | Mean N |
+|----------:|------------:|-------:|
+|       600 |     88.362% |  380.9 |
+|       650 |     90.565% |  386.8 |
+|       700 |     92.366% |  391.9 |
+
+Of the three schedules, **650 participants** is the smallest maximum
+giving at least 90% power. With this schedule, the sensitivity-null and
+specificity-null error rates are 4.311% and 4.472%, respectively. Even
+ignoring futility, the larger error rate is 4.593%. This exploratory
+comparison applies at 20% prevalence. The prevalence analysis above
+retains the original maximum of 700.
+
 ## References
 
 Broglio KR, Connor JT, Berry SM (2014). Not too big, not too small: a

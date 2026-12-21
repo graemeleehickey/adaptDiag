@@ -62,7 +62,7 @@
 <span>  <span class="va">thresholds</span>,</span>
 <span>  <span class="va">n_at_looks</span>,</span>
 <span>  <span class="va">...</span>,</span>
-<span>  <span class="va">seed</span>,</span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  conf.level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  n_trials <span class="op">=</span> <span class="fl">1000</span>,</span>
@@ -72,14 +72,15 @@
 <span>  min_pos <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  min_neg <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  fut <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"exact"</span>, <span class="st">"mc"</span><span class="op">)</span></span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"exact"</span>, <span class="st">"mc"</span><span class="op">)</span>,</span>
+<span>  evaluation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"simulation"</span>, <span class="st">"numerical"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">sample_size</span><span class="op">(</span></span>
 <span>  <span class="va">scenarios</span>,</span>
 <span>  <span class="va">n_at_looks</span>,</span>
 <span>  <span class="va">...</span>,</span>
-<span>  <span class="va">seed</span>,</span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  power <span class="op">=</span> <span class="fl">0.9</span>,</span>
 <span>  conf.level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  n_trials <span class="op">=</span> <span class="fl">1000</span>,</span>
@@ -91,7 +92,8 @@
 <span>  min_pos <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  min_neg <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  fut <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"exact"</span>, <span class="st">"mc"</span><span class="op">)</span></span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"exact"</span>, <span class="st">"mc"</span><span class="op">)</span>,</span>
+<span>  evaluation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"simulation"</span>, <span class="st">"numerical"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -112,11 +114,11 @@
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional named arguments to <code><a href="multi_trial.html">multi_trial()</a></code> for a single design, chosen from <code>prior_sens</code>, <code>prior_spec</code>, <code>prior_prev</code>, <code>n_mc</code>, and <code>ncores</code>.</p></dd>
+<dd><p>Further named arguments for all candidates. Both approaches accept <code>prior_sens</code>, <code>prior_spec</code>, <code>prior_prev</code>, and <code>n_mc</code>. Simulation also accepts <code>ncores</code>. Numerical evaluation also accepts <code>tol</code> and <code>joint_prediction</code> as in <code><a href="operating_characteristics.html">operating_characteristics()</a></code>.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Integer seed for the first run. Subsequent runs use consecutive seeds with scenarios varying fastest and candidates ordered from smallest to largest.</p></dd>
+<dd><p>Integer seed required for simulation. Runs use consecutive seeds starting at <code>seed</code>, with scenarios varying fastest and candidates ordered from smallest to largest.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
@@ -124,11 +126,11 @@
 
 
 <dt id="arg-conf-level">conf.level<a class="anchor" aria-label="anchor" href="#arg-conf-level"></a></dt>
-<dd><p>Simultaneous one-sided confidence level across all candidate and scenario combinations in this call.</p></dd>
+<dd><p>Simultaneous one-sided confidence level across all simulated candidate and scenario combinations in this call.</p></dd>
 
 
 <dt id="arg-n-trials">n_trials<a class="anchor" aria-label="anchor" href="#arg-n-trials"></a></dt>
-<dd><p>Number of independent trials to simulate. Must be a positive integer.</p></dd>
+<dd><p>Number of independent trials to simulate per candidate and scenario.</p></dd>
 
 
 <dt id="arg-endpoint">endpoint<a class="anchor" aria-label="anchor" href="#arg-endpoint"></a></dt>
@@ -136,7 +138,7 @@
 
 
 <dt id="arg-sens-pg-spec-pg">sens_pg, spec_pg<a class="anchor" aria-label="anchor" href="#arg-sens-pg-spec-pg"></a></dt>
-<dd><p>Performance goals for sensitivity and specificity, each in \([0, 1]\). For a single endpoint, the unused goal and success threshold are set to 1, giving zero probability of success for that endpoint.</p></dd>
+<dd><p>Performance goals in \([0,1]\). For a single endpoint, the other goal and success threshold are ignored.</p></dd>
 
 
 <dt id="arg-min-pos-min-neg">min_pos, min_neg<a class="anchor" aria-label="anchor" href="#arg-min-pos-min-neg"></a></dt>
@@ -148,7 +150,11 @@
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>Predictive calculation, either <code>"exact"</code> (default) or <code>"mc"</code>. Both simulate trial outcomes. Use the same method for calibration, sizing, and independent assessment.</p></dd>
+<dd><p>Use <code>"exact"</code> (default) or <code>"mc"</code> for prediction at interim analyses. With numerical evaluation, <code>"mc"</code> averages over the distribution of the number of successful predictive draws without generating random numbers.</p></dd>
+
+
+<dt id="arg-evaluation">evaluation<a class="anchor" aria-label="anchor" href="#arg-evaluation"></a></dt>
+<dd><p>Use <code>"simulation"</code> (default) for repeated trials with <code><a href="multi_trial.html">multi_trial()</a></code> or <code>"numerical"</code> for <code><a href="operating_characteristics.html">operating_characteristics()</a></code>. Numerical evaluation ignores <code>seed</code>, <code>n_trials</code>, and <code>conf.level</code>.</p></dd>
 
 
 <dt id="arg-power">power<a class="anchor" aria-label="anchor" href="#arg-power"></a></dt>
@@ -163,42 +169,58 @@
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with the following components.</p><ul><li><p><code>selected</code> gives the chosen threshold or maximum sample size. It is <code>NA</code> if no candidate qualifies.</p></li>
 <li><p><code>selected_looks</code> gives the chosen schedule or <code>NULL</code> if none qualifies.</p></li>
-<li><p><code>candidates</code> reports the least favourable confidence limit and whether each candidate meets the target.</p></li>
-<li><p><code>results</code> gives one row per candidate and scenario. It records the design, seed, number of successes, operating characteristics, and one-sided confidence limit. Use <code>candidate_id</code> to match the two tables.</p></li>
-<li><p><code>target</code>, <code>conf.level</code>, and <code>tail_probability</code> record the target probability, simultaneous confidence level, and tail probability per comparison.</p></li>
-</ul><p>For calibration, the results give the estimated type I error (<code>type1_error</code>), its Monte Carlo standard error (<code>type1_error_mcse</code>), and the upper limit (<code>type1_error_upper</code>). For sizing, the corresponding columns are <code>power</code>, <code>power_mcse</code>, and <code>power_lower</code>.</p>
+<li><p><code>candidates</code> reports the largest upper limit for type I error or the smallest lower limit for power (<code>worst_limit</code>) and whether each candidate meets the target (<code>pass</code>).</p></li>
+<li><p><code>results</code> gives the design and operating characteristics for each candidate and scenario. Use <code>candidate_id</code> to match the two tables.</p></li>
+<li><p><code>target</code> and <code>evaluation</code> record the target probability and the approach used to evaluate candidates.</p></li>
+<li><p><code>conf.level</code> and <code>tail_probability</code> give the simultaneous confidence level and tail probability per comparison for simulation. Both are <code>NULL</code> for numerical evaluation.</p></li>
+</ul><p>Calibration reports <code>type1_error</code> and <code>type1_error_upper</code>. Sizing reports <code>power</code> and <code>power_lower</code>. Numerical results include <code>truncation_bound</code>. Simulated results include the seed, number of successes, and Monte Carlo standard errors.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Every candidate is simulated with its own posterior criteria and planned maximum. The first eligible success or binding futility stop determines the outcome. Each trial generates its reference counts using the scenario prevalence. In joint designs success requires both criteria at the same look. The null holds when either true accuracy is at or below its performance goal. Only the supplied scenarios are assessed. Include relevant partial nulls and prevalences explicitly.</p>
-<p>Each limit is an exact one-sided binomial confidence limit for the probability of success. For \(K\) combinations, the tail probability is \((1-\mathrm{conf.level})/K\). This Bonferroni adjustment covers the search within a call. Few trials or many candidates can make the limits too conservative for selection, even with zero observed errors or failures.</p>
-<p>The search evaluates every supplied candidate, without assuming monotonic power or type I error. Sizing alone does not check type I error. Reassess both type I error and power with fresh seeds for the selected schedule and threshold, especially after changing the maximum sample size or look schedule.</p>
+    <p>Each candidate is evaluated with its own posterior criteria and planned maximum. The first eligible success or binding futility stop determines the outcome. Set <code>fut = 0</code> to ignore futility. For co-primary endpoints, success requires both criteria at the same analysis. The null holds when either true accuracy is at or below its performance goal. Include relevant partial nulls and prevalences explicitly.</p>
+<p>With simulation, each limit is an exact one-sided binomial confidence limit for the probability of success. For \(K\) combinations, the tail probability is \((1-\mathrm{conf.level})/K\). This Bonferroni adjustment covers the search within a call. Few trials or many candidates can make the limits too conservative for selection, even with zero observed errors or failures.</p>
+<p>Numerical evaluation counts paths omitted by truncation as failures. Calibration uses <code>min(1, type1_error + truncation_bound)</code> for each scenario, allowing every omitted path to succeed. Sizing uses the calculated <code>power</code> directly as a lower bound. These bounds account for truncation only and exclude floating-point error. Use a smaller <code>tol</code> (default <code>1e-12</code>) near a target, or <code>tol = 0</code> to retain all paths where memory permits. Scenarios with the same true sensitivity and specificity are evaluated together across prevalences.</p>
+<p>The search evaluates every supplied candidate without assuming monotonic power or type I error. Selection applies only to the supplied scenarios. Sizing alone does not check type I error. Reassess both operating characteristics for the selected schedule and threshold, using fresh seeds for independent simulations.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
+    <div class="dont-index"><p><code><a href="operating_characteristics.html">operating_characteristics()</a></code>, <code><a href="multi_trial.html">multi_trial()</a></code>, <code><a href="binom_sample_size.html">binom_sample_size()</a></code></p></div>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Small illustrative searches. Use many more trials for design decisions.</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Numerical calibration under two partial nulls, followed by sizing.</span></span></span>
 <span class="r-in"><span><span class="va">nulls</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>sens_true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.8</span>, <span class="fl">1</span><span class="op">)</span>, spec_true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0.8</span><span class="op">)</span>, prev_true <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu">calibrate_threshold</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">nulls</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.98</span>, <span class="fl">0.999</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">50</span>, <span class="fl">100</span>, <span class="fl">200</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  min_pos <span class="op">=</span> <span class="fl">5</span>, min_neg <span class="op">=</span> <span class="fl">10</span>, fut <span class="op">=</span> <span class="fl">0.05</span>, n_trials <span class="op">=</span> <span class="fl">250</span>, seed <span class="op">=</span> <span class="fl">51</span></span></span>
+<span class="r-in"><span>  min_pos <span class="op">=</span> <span class="fl">5</span>, min_neg <span class="op">=</span> <span class="fl">10</span>, fut <span class="op">=</span> <span class="fl">0.05</span>, evaluation <span class="op">=</span> <span class="st">"numerical"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cal</span><span class="op">$</span><span class="va">candidates</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   candidate_id threshold worst_limit  pass</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1            1     0.980  0.21899020 FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2            2     0.999  0.03843512  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1            1     0.980  0.13723211 FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2            2     0.999  0.01227247  TRUE</span>
 <span class="r-in"><span><span class="va">alt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>sens_true <span class="op">=</span> <span class="fl">0.995</span>, spec_true <span class="op">=</span> <span class="fl">0.995</span>, prev_true <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">size</span> <span class="op">&lt;-</span> <span class="fu">sample_size</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">alt</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">50</span>, <span class="fl">100</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">50</span>, <span class="fl">100</span>, <span class="fl">200</span><span class="op">)</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  succ_sens <span class="op">=</span> <span class="fl">0.999</span>, succ_spec <span class="op">=</span> <span class="fl">0.999</span>, fut <span class="op">=</span> <span class="fl">0.05</span>,</span></span>
-<span class="r-in"><span>  min_pos <span class="op">=</span> <span class="fl">5</span>, min_neg <span class="op">=</span> <span class="fl">10</span>, n_trials <span class="op">=</span> <span class="fl">150</span>, seed <span class="op">=</span> <span class="fl">61</span></span></span>
+<span class="r-in"><span>  succ_sens <span class="op">=</span> <span class="va">cal</span><span class="op">$</span><span class="va">selected</span>, succ_spec <span class="op">=</span> <span class="va">cal</span><span class="op">$</span><span class="va">selected</span>, fut <span class="op">=</span> <span class="fl">0.05</span>,</span></span>
+<span class="r-in"><span>  min_pos <span class="op">=</span> <span class="fl">5</span>, min_neg <span class="op">=</span> <span class="fl">10</span>, evaluation <span class="op">=</span> <span class="st">"numerical"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">size</span><span class="op">$</span><span class="va">results</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"max_n"</span>, <span class="st">"power"</span>, <span class="st">"power_lower"</span>, <span class="st">"n_avg"</span><span class="op">)</span><span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 4</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   max_n power power_lower n_avg</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>   100 0.747       0.669   95 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span>   200 1           0.976  113.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>   100 0.775       0.775  95.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span>   200 0.976       0.976 119. </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A small illustrative simulation. Use more trials for design decisions.</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu">calibrate_threshold</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">nulls</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.98</span>, <span class="fl">0.999</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">50</span>, <span class="fl">100</span>, <span class="fl">200</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  min_pos <span class="op">=</span> <span class="fl">5</span>, min_neg <span class="op">=</span> <span class="fl">10</span>, fut <span class="op">=</span> <span class="fl">0.05</span>, n_trials <span class="op">=</span> <span class="fl">250</span>, seed <span class="op">=</span> <span class="fl">51</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sim</span><span class="op">$</span><span class="va">candidates</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   candidate_id threshold worst_limit  pass</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1            1     0.980  0.21899020 FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2            2     0.999  0.03843512  TRUE</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

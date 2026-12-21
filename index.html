@@ -84,7 +84,7 @@
 <p>The released version of <code>adaptDiag</code> is available from CRAN.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"adaptDiag"</span><span class="op">)</span></span></code></pre></div>
-<p>The examples below use the development version, available from <a href="https://github.com/graemeleehickey/adaptDiag" class="external-link">GitHub</a>. It includes numerical operating characteristics, paired comparisons of stopping rules, and simulation-based searches for adaptive designs.</p>
+<p>The examples below use the development version, available from <a href="https://github.com/graemeleehickey/adaptDiag" class="external-link">GitHub</a>. It includes numerical operating characteristics, paired comparisons of stopping rules, and searches for adaptive designs by simulation or numerical calculation.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"graemeleehickey/adaptDiag"</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
@@ -280,7 +280,8 @@
 </tr>
 </tbody>
 </table>
-<p>The two searches simulate binding futility when <code>fut &gt; 0</code>. They use simultaneous one-sided binomial limits across all candidates and scenarios in each call. For co-primary endpoints, include both partial nulls. Assess the selected design independently with fresh seeds. The searches cover only the scenarios supplied.</p>
+<p>By default, <code><a href="reference/calibrate_threshold.html">calibrate_threshold()</a></code> and <code><a href="reference/calibrate_threshold.html">sample_size()</a></code> require a seed and use simultaneous one-sided binomial confidence limits from simulated trials. Set <code>evaluation = "numerical"</code> to use <code><a href="reference/operating_characteristics.html">operating_characteristics()</a></code> instead. Calibration allows for all omitted probability when checking type I error, and sizing counts only the calculated probability of success towards the power target. Both searches apply binding futility when <code>fut &gt; 0</code>.</p>
+<p>The searches cover only the supplied scenarios. For co-primary endpoints, include both partial nulls. Recheck type I error after changing the schedule, as illustrated in the <a href="https://graemeleehickey.github.io/adaptDiag/articles/julian.html#exploring-other-thresholds-and-sample-sizes-at-20-prevalence">GeneSearch example</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="vignettes">Vignettes<a class="anchor" aria-label="anchor" href="#vignettes"></a>

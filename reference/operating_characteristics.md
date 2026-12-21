@@ -192,6 +192,8 @@ designs consider
 
 ## See also
 
+[`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md),
+[`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md),
 [`stopping_boundaries()`](https://graemeleehickey.github.io/adaptDiag/reference/stopping_boundaries.md),
 [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md),
 [`summarise_trials()`](https://graemeleehickey.github.io/adaptDiag/reference/summarise_trials.md)

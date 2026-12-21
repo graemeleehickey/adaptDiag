@@ -23,7 +23,8 @@ install.packages("adaptDiag")
 The examples below use the development version, available from
 [GitHub](https://github.com/graemeleehickey/adaptDiag). It includes
 numerical operating characteristics, paired comparisons of stopping
-rules, and simulation-based searches for adaptive designs.
+rules, and searches for adaptive designs by simulation or numerical
+calculation.
 
 ``` r
 
@@ -188,11 +189,22 @@ interval coverage at stopping, use `estimate_bias(result)`.
 | Tabulate the minimum correct classifications for each reference count | [`stopping_boundaries()`](https://graemeleehickey.github.io/adaptDiag/reference/stopping_boundaries.md) |
 | Analyse an observed diagnostic table at a planned look | [`analyse_interim()`](https://graemeleehickey.github.io/adaptDiag/reference/analyse_interim.md) |
 
-The two searches simulate binding futility when `fut > 0`. They use
-simultaneous one-sided binomial limits across all candidates and
-scenarios in each call. For co-primary endpoints, include both partial
-nulls. Assess the selected design independently with fresh seeds. The
-searches cover only the scenarios supplied.
+By default,
+[`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
+and
+[`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
+require a seed and use simultaneous one-sided binomial confidence limits
+from simulated trials. Set `evaluation = "numerical"` to use
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+instead. Calibration allows for all omitted probability when checking
+type I error, and sizing counts only the calculated probability of
+success towards the power target. Both searches apply binding futility
+when `fut > 0`.
+
+The searches cover only the supplied scenarios. For co-primary
+endpoints, include both partial nulls. Recheck type I error after
+changing the schedule, as illustrated in the [GeneSearch
+example](https://graemeleehickey.github.io/adaptDiag/articles/julian.html#exploring-other-thresholds-and-sample-sizes-at-20-prevalence).
 
 ## Vignettes
 

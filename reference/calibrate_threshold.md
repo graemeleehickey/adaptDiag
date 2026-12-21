@@ -14,7 +14,7 @@ calibrate_threshold(
   thresholds,
   n_at_looks,
   ...,
-  seed,
+  seed = NULL,
   alpha = 0.05,
   conf.level = 0.95,
   n_trials = 1000,
@@ -24,14 +24,15 @@ calibrate_threshold(
   min_pos = 1,
   min_neg = 0,
   fut = 0,
-  method = c("exact", "mc")
+  method = c("exact", "mc"),
+  evaluation = c("simulation", "numerical")
 )
 
 sample_size(
   scenarios,
   n_at_looks,
   ...,
-  seed,
+  seed = NULL,
   power = 0.9,
   conf.level = 0.95,
   n_trials = 1000,
@@ -43,7 +44,8 @@ sample_size(
   min_pos = 1,
   min_neg = 0,
   fut = 0,
-  method = c("exact", "mc")
+  method = c("exact", "mc"),
+  evaluation = c("simulation", "numerical")
 )
 ```
 
@@ -70,16 +72,17 @@ sample_size(
 
 - ...:
 
-  Additional named arguments to
-  [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
-  for a single design, chosen from `prior_sens`, `prior_spec`,
-  `prior_prev`, `n_mc`, and `ncores`.
+  Further named arguments for all candidates. Both approaches accept
+  `prior_sens`, `prior_spec`, `prior_prev`, and `n_mc`. Simulation also
+  accepts `ncores`. Numerical evaluation also accepts `tol` and
+  `joint_prediction` as in
+  [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md).
 
 - seed:
 
-  Integer seed for the first run. Subsequent runs use consecutive seeds
-  with scenarios varying fastest and candidates ordered from smallest to
-  largest.
+  Integer seed required for simulation. Runs use consecutive seeds
+  starting at `seed`, with scenarios varying fastest and candidates
+  ordered from smallest to largest.
 
 - alpha:
 
@@ -87,12 +90,12 @@ sample_size(
 
 - conf.level:
 
-  Simultaneous one-sided confidence level across all candidate and
-  scenario combinations in this call.
+  Simultaneous one-sided confidence level across all simulated candidate
+  and scenario combinations in this call.
 
 - n_trials:
 
-  Number of independent trials to simulate. Must be a positive integer.
+  Number of independent trials to simulate per candidate and scenario.
 
 - endpoint:
 
@@ -102,9 +105,8 @@ sample_size(
 
 - sens_pg, spec_pg:
 
-  Performance goals for sensitivity and specificity, each in \\\[0,
-  1\]\\. For a single endpoint, the unused goal and success threshold
-  are set to 1, giving zero probability of success for that endpoint.
+  Performance goals in \\\[0,1\]\\. For a single endpoint, the other
+  goal and success threshold are ignored.
 
 - min_pos, min_neg:
 
@@ -123,9 +125,18 @@ sample_size(
 
 - method:
 
-  Predictive calculation, either `"exact"` (default) or `"mc"`. Both
-  simulate trial outcomes. Use the same method for calibration, sizing,
-  and independent assessment.
+  Use `"exact"` (default) or `"mc"` for prediction at interim analyses.
+  With numerical evaluation, `"mc"` averages over the distribution of
+  the number of successful predictive draws without generating random
+  numbers.
+
+- evaluation:
+
+  Use `"simulation"` (default) for repeated trials with
+  [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
+  or `"numerical"` for
+  [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md).
+  Numerical evaluation ignores `seed`, `n_trials`, and `conf.level`.
 
 - power:
 
@@ -147,69 +158,95 @@ A list with the following components.
 - `selected_looks` gives the chosen schedule or `NULL` if none
   qualifies.
 
-- `candidates` reports the least favourable confidence limit and whether
-  each candidate meets the target.
+- `candidates` reports the largest upper limit for type I error or the
+  smallest lower limit for power (`worst_limit`) and whether each
+  candidate meets the target (`pass`).
 
-- `results` gives one row per candidate and scenario. It records the
-  design, seed, number of successes, operating characteristics, and
-  one-sided confidence limit. Use `candidate_id` to match the two
-  tables.
+- `results` gives the design and operating characteristics for each
+  candidate and scenario. Use `candidate_id` to match the two tables.
 
-- `target`, `conf.level`, and `tail_probability` record the target
-  probability, simultaneous confidence level, and tail probability per
-  comparison.
+- `target` and `evaluation` record the target probability and the
+  approach used to evaluate candidates.
 
-For calibration, the results give the estimated type I error
-(`type1_error`), its Monte Carlo standard error (`type1_error_mcse`),
-and the upper limit (`type1_error_upper`). For sizing, the corresponding
-columns are `power`, `power_mcse`, and `power_lower`.
+- `conf.level` and `tail_probability` give the simultaneous confidence
+  level and tail probability per comparison for simulation. Both are
+  `NULL` for numerical evaluation.
+
+Calibration reports `type1_error` and `type1_error_upper`. Sizing
+reports `power` and `power_lower`. Numerical results include
+`truncation_bound`. Simulated results include the seed, number of
+successes, and Monte Carlo standard errors.
 
 ## Details
 
-Every candidate is simulated with its own posterior criteria and planned
+Each candidate is evaluated with its own posterior criteria and planned
 maximum. The first eligible success or binding futility stop determines
-the outcome. Each trial generates its reference counts using the
-scenario prevalence. In joint designs success requires both criteria at
-the same look. The null holds when either true accuracy is at or below
-its performance goal. Only the supplied scenarios are assessed. Include
+the outcome. Set `fut = 0` to ignore futility. For co-primary endpoints,
+success requires both criteria at the same analysis. The null holds when
+either true accuracy is at or below its performance goal. Include
 relevant partial nulls and prevalences explicitly.
 
-Each limit is an exact one-sided binomial confidence limit for the
-probability of success. For \\K\\ combinations, the tail probability is
-\\(1-\mathrm{conf.level})/K\\. This Bonferroni adjustment covers the
-search within a call. Few trials or many candidates can make the limits
-too conservative for selection, even with zero observed errors or
-failures.
+With simulation, each limit is an exact one-sided binomial confidence
+limit for the probability of success. For \\K\\ combinations, the tail
+probability is \\(1-\mathrm{conf.level})/K\\. This Bonferroni adjustment
+covers the search within a call. Few trials or many candidates can make
+the limits too conservative for selection, even with zero observed
+errors or failures.
 
-The search evaluates every supplied candidate, without assuming
-monotonic power or type I error. Sizing alone does not check type I
-error. Reassess both type I error and power with fresh seeds for the
-selected schedule and threshold, especially after changing the maximum
-sample size or look schedule.
+Numerical evaluation counts paths omitted by truncation as failures.
+Calibration uses `min(1, type1_error + truncation_bound)` for each
+scenario, allowing every omitted path to succeed. Sizing uses the
+calculated `power` directly as a lower bound. These bounds account for
+truncation only and exclude floating-point error. Use a smaller `tol`
+(default `1e-12`) near a target, or `tol = 0` to retain all paths where
+memory permits. Scenarios with the same true sensitivity and specificity
+are evaluated together across prevalences.
+
+The search evaluates every supplied candidate without assuming monotonic
+power or type I error. Selection applies only to the supplied scenarios.
+Sizing alone does not check type I error. Reassess both operating
+characteristics for the selected schedule and threshold, using fresh
+seeds for independent simulations.
+
+## See also
+
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md),
+[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md),
+[`binom_sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/binom_sample_size.md)
 
 ## Examples
 
 ``` r
-# Small illustrative searches. Use many more trials for design decisions.
+# Numerical calibration under two partial nulls, followed by sizing.
 nulls <- data.frame(sens_true = c(0.8, 1), spec_true = c(1, 0.8), prev_true = 0.2)
 cal <- calibrate_threshold(
   nulls, c(0.98, 0.999), c(50, 100, 200),
-  min_pos = 5, min_neg = 10, fut = 0.05, n_trials = 250, seed = 51
+  min_pos = 5, min_neg = 10, fut = 0.05, evaluation = "numerical"
 )
 cal$candidates
 #>   candidate_id threshold worst_limit  pass
-#> 1            1     0.980  0.21899020 FALSE
-#> 2            2     0.999  0.03843512  TRUE
+#> 1            1     0.980  0.13723211 FALSE
+#> 2            2     0.999  0.01227247  TRUE
 alt <- data.frame(sens_true = 0.995, spec_true = 0.995, prev_true = 0.2)
 size <- sample_size(
   alt, list(c(50, 100), c(50, 100, 200)),
-  succ_sens = 0.999, succ_spec = 0.999, fut = 0.05,
-  min_pos = 5, min_neg = 10, n_trials = 150, seed = 61
+  succ_sens = cal$selected, succ_spec = cal$selected, fut = 0.05,
+  min_pos = 5, min_neg = 10, evaluation = "numerical"
 )
 size$results[c("max_n", "power", "power_lower", "n_avg")]
 #> # A tibble: 2 × 4
 #>   max_n power power_lower n_avg
 #>   <dbl> <dbl>       <dbl> <dbl>
-#> 1   100 0.747       0.669   95 
-#> 2   200 1           0.976  113.
+#> 1   100 0.775       0.775  95.2
+#> 2   200 0.976       0.976 119. 
+
+# A small illustrative simulation. Use more trials for design decisions.
+sim <- calibrate_threshold(
+  nulls, c(0.98, 0.999), c(50, 100, 200),
+  min_pos = 5, min_neg = 10, fut = 0.05, n_trials = 250, seed = 51
+)
+sim$candidates
+#>   candidate_id threshold worst_limit  pass
+#> 1            1     0.980  0.21899020 FALSE
+#> 2            2     0.999  0.03843512  TRUE
 ```

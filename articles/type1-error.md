@@ -212,29 +212,74 @@ stopping rules for a maximum of 1,000 participants and a posterior
 probability threshold of 0.988. This comparison does not establish the
 smallest feasible maximum sample size.
 
-## Operating characteristics at 20% prevalence
+### Numerical searches at seven prevalences
 
-We calculate power and type I error with binding futility at seven
-prevalences from 15% to 30%. The following comparison focuses on the
-anticipated prevalence of 20%.
+How would the choice of threshold change if we required control of type
+I error only at seven specified prevalences with binding futility? We
+use
+[`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
+at the sensitivity null boundary of 0.70. With
+`evaluation = "numerical"`, the search calls
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+for each candidate. The argument `method = "exact"` specifies how the
+predictive probability is calculated.
 
 ``` r
 
-sensitivity_oc <- function(sensitivity) {
-  operating_characteristics(
-    sens_true = sensitivity, spec_true = 0.963,
-    prev_true = seq(0.15, 0.30, by = 0.025), endpoint = "sens",
-    sens_pg = 0.70, succ_sens = 0.988, n_at_looks = seq(250, 1000, 150),
-    min_pos = 35, min_neg = 0, fut = 0.05, method = "exact"
-  )
-}
-null <- sensitivity_oc(0.70)
-alternative <- sensitivity_oc(0.824)
+prevalences <- seq(0.15, 0.30, by = 0.025)
+calibration <- calibrate_threshold(
+  data.frame(sens_true = 0.70, spec_true = 0.963, prev_true = prevalences),
+  thresholds = c(0.985, 0.986, 0.987, 0.988),
+  n_at_looks = seq(250, 1000, 150), alpha = 0.05,
+  endpoint = "sens", sens_pg = 0.70, min_pos = 35, min_neg = 0,
+  fut = 0.05, method = "exact", evaluation = "numerical"
+)
 ```
 
+| Threshold | Largest type I error |
+|----------:|---------------------:|
+|     0.985 |                5.13% |
+|     0.986 |                4.77% |
+|     0.987 |                4.50% |
+|     0.988 |                4.21% |
+
+The smallest qualifying threshold is **0.986**. The search adds an upper
+bound on any omitted probability to each calculated error rate. This
+comparison covers only the seven prevalences. We retain **0.988** for
+the stronger bound across all prevalences derived above.
+
+With the threshold fixed at 0.988, we use
+[`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
+to compare the two schedules. We require at least 90% power at each
+prevalence, excluding any probability omitted from the calculation.
+
 ``` r
 
-at20 <- subset(rbind(null, alternative), prev_true == 0.20)
+sizing <- sample_size(
+  data.frame(sens_true = 0.824, spec_true = 0.963, prev_true = prevalences),
+  n_at_looks = list(seq(250, 850, 150), seq(250, 1000, 150)), power = 0.90,
+  endpoint = "sens", sens_pg = 0.70, succ_sens = 0.988,
+  min_pos = 35, min_neg = 0, fut = 0.05,
+  method = "exact", evaluation = "numerical"
+)
+```
+
+The minimum power is 87.40% with 850 participants and 92.08% with 1,000
+participants. Only the latter schedule meets the target.
+
+## Operating characteristics at 20% prevalence
+
+We extract the results for the chosen design from both searches. The
+probability of success is the type I error at the null boundary and
+power under the alternative.
+
+``` r
+
+null <- subset(calibration$results, candidate == 0.988)
+names(null)[names(null) == "type1_error"] <- "power"
+alternative <- subset(sizing$results, max_n == 1000)
+measures <- c("prev_true", "power", "early_success", "stop_futility", "n_avg")
+at20 <- subset(rbind(null[measures], alternative[measures]), prev_true == 0.20)
 ```
 
 At 20% prevalence, the one-sided type I error rate is **4.21%** and
