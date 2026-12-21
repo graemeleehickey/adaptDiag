@@ -39,13 +39,14 @@ test_that("grids record reproducible settings and pair only stopping rules", {
       n_trials = 3,
       prior_prev = list(c(1, 2), c(2, 1)),
       prior_sens = c(1, 1),
-      method = "exact",
       seed = 40,
       fut = c(0, .1)
     )
   }
   grid <- run()
   expect_equal(nrow(grid), 32)
+  expect_true(all(grid$method == "exact"))
+  expect_true(all(is.na(grid$n_mc)))
   expect_identical(grid, run())
   expect_equal(grid$seed, rep(40:55, each = 2))
   expect_equal(grid$n_at_looks[[32]], c(5, 10))
@@ -66,6 +67,46 @@ test_that("grids record reproducible settings and pair only stopping rules", {
   expect_error(sim_grid(.9, .9, .1, 10, seed = 1, foo = 1), "named")
   expect_error(sim_grid(.9, .9, numeric(), 10, seed = 1), "prev_true")
   expect_error(sim_grid(.9, .9, 1:0, 10, seed = .Machine$integer.max), "seed")
+})
+
+test_that("grids warn once for n_mc alone and preserve the combinations and seeds", {
+  grid <- function(...) {
+    sim_grid(
+      .85,
+      .92,
+      c(.2, .4),
+      c(5, 10),
+      seed = 45,
+      n_trials = 5,
+      fut = .2,
+      ...
+    )
+  }
+  expect_identical(grid(), grid(method = "exact"))
+  expect_warning(legacy <- grid(n_mc = c(20, 30)), 'n_mc.*method = "mc"')
+  expect_identical(legacy, grid(n_mc = c(20, 30), method = "exact"))
+  expect_equal(legacy$seed, 45:48)
+  expect_true(all(is.na(legacy$n_mc)))
+  expect_silent(sim_grid(.85, .92, .2, 10, seed = 45, n_trials = 2, n_mc = 30))
+
+  mixed <- grid(method = c("exact", "mc"), n_mc = 30)
+  expect_equal(mixed$method, c("exact", "exact", "mc", "mc"))
+  expect_equal(mixed$n_mc, c(NA, NA, 30, 30))
+  for (i in seq_len(nrow(mixed))) {
+    fit <- multi_trial(
+      .85,
+      .92,
+      mixed$prev_true[i],
+      n_at_looks = c(5, 10),
+      n_trials = 5,
+      seed = mixed$seed[i],
+      method = mixed$method[i],
+      n_mc = 30
+    )
+    direct <- summarise_trials(fit, fut = .2, print_table = FALSE)
+    expect_equal(mixed$power[i], direct$power)
+    expect_equal(mixed$stop_futility[i], direct$stop_futility)
+  }
 })
 
 test_that("calibration runs both specified partial nulls with candidate-specific futility", {

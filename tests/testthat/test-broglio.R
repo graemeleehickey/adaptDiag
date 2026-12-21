@@ -1,4 +1,4 @@
-test_that("exact predictions agree with enumeration of all future tables", {
+test_that("default predictions agree with enumeration of all future tables", {
   # Enumerate all paired test results for four additional participants.
   # Calculate the probabilities directly from beta functions.
   mass <- function(n, a, b) {
@@ -17,7 +17,6 @@ test_that("exact predictions agree with enumeration of all future tables", {
     succ_sens = 0.72,
     succ_spec = 0.55,
     n_at_looks = c(5, 9),
-    method = "exact",
     n_trials = 12,
     seed = 451L
   )

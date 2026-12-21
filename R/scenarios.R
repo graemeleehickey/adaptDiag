@@ -70,14 +70,16 @@ rule_grid <- function(fut, min_pos, min_neg) {
 #'
 #' @param sens_true,spec_true,prev_true Vectors of true sensitivity, specificity, and prevalence. Every combination is evaluated.
 #' @param n_at_looks One vector of planned cumulative enrolments or a list of such vectors.
-#' @param ... Further named arguments to [multi_trial()]. Supply vectors for alternative scalar settings and a list of pairs to vary a prior. The default prediction method is `"mc"`, as in `multi_trial()`.
+#' @param ... Further named arguments to [multi_trial()]. Supply vectors for alternative scalar settings and a list of pairs to vary a prior. Prediction is exact by default. Set `method = "mc"` for Monte Carlo prediction or `method = c("exact", "mc")` to include both methods in the grid.
 #' @param seed Integer seed for the first simulation. Later simulations use consecutive seeds in grid order, with sensitivity varying fastest. Each row records its seed.
 #' @inheritParams compare_rules
 #' @details Each combination of simulation settings is run once. All stopping rules for that combination are applied to the same trials. Use [compare_rules()] for paired contrasts. Use [multi_trial()] with the recorded seed and settings to recover individual trial data.
+#'
+#' The grid always simulates trial data. The `method` argument controls prediction at interim analyses. Supplying `n_mc` without `method` gives one warning if any schedule includes an interim analysis. Prediction remains exact and each combination retains its own seed. To calculate operating characteristics without simulating trials, use [operating_characteristics()].
 #' @return A tibble with one row per combination, including design settings, the simulation number, and the results from [trial_methods] returned by `glance()`.
 #' @examples
 #' grid <- sim_grid(c(0.8, 0.9), 0.95, c(0.1, 0.2), c(50, 100),
-#'                  n_trials = 20, method = "exact", seed = 42, fut = c(0, 0.05))
+#'                  n_trials = 20, seed = 42, fut = c(0, 0.05))
 #' grid[c("simulation", "seed", "sens_true", "prev_true", "fut", "power", "n_avg")]
 #' @export
 sim_grid <- function(
@@ -112,6 +114,16 @@ sim_grid <- function(
     ) {
       params[[key]] <- list(x)
     }
+  }
+  # Warn once for the grid and preserve the order of combinations and seeds.
+  if (
+    "n_mc" %in%
+      names(params) &&
+      !"method" %in% names(params) &&
+      any(lengths(params$n_at_looks) > 1L)
+  ) {
+    warn_unused_draws()
+    params$method <- "exact"
   }
   idx <- expand.grid(lapply(params, seq_along), KEEP.OUT.ATTRS = FALSE)
   seeds <- run_seeds(seed, nrow(idx))

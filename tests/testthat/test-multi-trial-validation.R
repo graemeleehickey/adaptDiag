@@ -128,7 +128,7 @@ test_that("multi_trial warns and corrects when ncores < 1", {
   )
 })
 
-test_that("multi_trial is reproducible with a seed", {
+test_that("Monte Carlo prediction is reproducible with a seed", {
   args <- list(
     sens_true = 0.9,
     spec_true = 0.95,
@@ -142,6 +142,7 @@ test_that("multi_trial is reproducible with a seed", {
     succ_sens = 0.95,
     succ_spec = 0.95,
     n_at_looks = c(200, 400),
+    method = "mc",
     n_mc = 500,
     n_trials = 5,
     seed = 42L,
@@ -149,7 +150,34 @@ test_that("multi_trial is reproducible with a seed", {
   )
   result1 <- do.call(multi_trial, args)
   result2 <- do.call(multi_trial, args)
+  expect_identical(result1$args$method, "mc")
+  expect_equal(result1$args$n_mc, 500)
   expect_equal(result1$sims, result2$sims)
+})
+
+test_that("the default uses exact prediction even when n_mc is supplied", {
+  run <- function(...) {
+    multi_trial(
+      .84,
+      .96,
+      .3,
+      n_at_looks = c(8, 16, 24),
+      n_trials = 8,
+      seed = 123,
+      ...
+    )
+  }
+  exact <- run(method = "exact")
+  default <- run()
+  expect_identical(default$args, exact$args)
+  expect_identical(default$sims, exact$sims)
+  expect_warning(legacy <- run(n_mc = 30), 'n_mc.*method = "mc"')
+  expect_identical(legacy$sims, exact$sims)
+  expect_null(legacy$args$n_mc)
+  mc <- run(method = "mc", n_mc = 30)
+  counts <- c("tp", "tn", "fp", "fn")
+  expect_identical(mc$sims[counts], default$sims[counts])
+  expect_false(identical(mc$sims$ppp_succ_both, default$sims$ppp_succ_both))
 })
 
 test_that("omitted arguments take their defaults, even for a single trial", {
@@ -166,7 +194,8 @@ test_that("omitted arguments take their defaults, even for a single trial", {
   expect_equal(fit$args$prior_sens, c(0.1, 0.1))
   expect_equal(fit$args$sens_pg, 0.8)
   expect_equal(fit$args$succ_spec, 0.95)
-  expect_equal(fit$args$method, "mc")
+  expect_identical(fit$args$method, "exact")
+  expect_null(fit$args$n_mc)
   expect_equal(fit$sims$trial, rep(1L, 3))
   expect_equal(with(fit$sims, tp + tn + fp + fn), fit$sims$n)
   s <- summarise_trials(fit, print_table = FALSE)
@@ -202,7 +231,7 @@ test_that("look schedules and input ranges are checked before simulation", {
   expect_error(fit(prior_sens = 1), "prior_sens")
   expect_error(fit(prior_spec = c(1, 0)), "prior_spec")
   expect_error(fit(prior_prev = c(1, NA)), "prior_prev")
-  expect_error(fit(n_mc = 0), "n_mc")
+  expect_error(fit(method = "mc", n_mc = 0), "n_mc")
   expect_error(fit(n_trials = 1.5), "n_trials")
   expect_error(fit(ncores = NA), "ncores")
   expect_error(fit(seed = 2.1), "seed")

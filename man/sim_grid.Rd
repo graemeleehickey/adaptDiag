@@ -21,7 +21,7 @@ sim_grid(
 
 \item{n_at_looks}{One vector of planned cumulative enrolments or a list of such vectors.}
 
-\item{...}{Further named arguments to \code{\link[=multi_trial]{multi_trial()}}. Supply vectors for alternative scalar settings and a list of pairs to vary a prior. The default prediction method is \code{"mc"}, as in \code{multi_trial()}.}
+\item{...}{Further named arguments to \code{\link[=multi_trial]{multi_trial()}}. Supply vectors for alternative scalar settings and a list of pairs to vary a prior. Prediction is exact by default. Set \code{method = "mc"} for Monte Carlo prediction or \code{method = c("exact", "mc")} to include both methods in the grid.}
 
 \item{seed}{Integer seed for the first simulation. Later simulations use consecutive seeds in grid order, with sensitivity varying fastest. Each row records its seed.}
 
@@ -35,9 +35,11 @@ Simulate a grid of diagnostic trial scenarios
 }
 \details{
 Each combination of simulation settings is run once. All stopping rules for that combination are applied to the same trials. Use \code{\link[=compare_rules]{compare_rules()}} for paired contrasts. Use \code{\link[=multi_trial]{multi_trial()}} with the recorded seed and settings to recover individual trial data.
+
+The grid always simulates trial data. The \code{method} argument controls prediction at interim analyses. Supplying \code{n_mc} without \code{method} gives one warning if any schedule includes an interim analysis. Prediction remains exact and each combination retains its own seed. To calculate operating characteristics without simulating trials, use \code{\link[=operating_characteristics]{operating_characteristics()}}.
 }
 \examples{
 grid <- sim_grid(c(0.8, 0.9), 0.95, c(0.1, 0.2), c(50, 100),
-                 n_trials = 20, method = "exact", seed = 42, fut = c(0, 0.05))
+                 n_trials = 20, seed = 42, fut = c(0, 0.05))
 grid[c("simulation", "seed", "sens_true", "prev_true", "fut", "power", "n_avg")]
 }

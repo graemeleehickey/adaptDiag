@@ -73,7 +73,7 @@ We consider analyses after 250, 400, 550, 700, 850, and 1,000 participants. Inde
 3. At an eligible interim analysis without success, the trial stops for futility if the predictive probability of success at 1,000 participants is below 0.05.
 4. Otherwise, recruitment continues to the next analysis. A trial that reaches the final analysis without meeting the success criterion is unsuccessful.
 
-Futility is binding. With `method = "exact"`, `multi_trial()` calculates the predictive probability by summing over the possible numbers of additional reference positives and true positives. We calculate the operating characteristics numerically and check them by simulation.
+Futility is binding. We use exact prediction, the default in `multi_trial()` and `operating_characteristics()`. Both functions sum over the possible numbers of additional reference positives and true positives to calculate the predictive probability. We calculate the operating characteristics numerically and check them by simulation.
 
 ## Choice of threshold and maximum sample size
 
@@ -290,7 +290,6 @@ sensitivity_trial <- function(sensitivity, prevalence, trials, seed) {
     prior_spec = c(0.1, 0.1),
     prior_prev = c(0.1, 0.1),
     n_at_looks = looks,
-    method = "exact",
     n_trials = trials,
     seed = seed,
     ncores = workers

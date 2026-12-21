@@ -29,7 +29,7 @@ knitr::opts_chunk$set(
 
 `adaptDiag` implements Bayesian adaptive designs for diagnostic accuracy studies. The objective is to demonstrate that sensitivity, specificity, or both exceed prespecified performance goals. The designs are based on the Goldilocks approach of Broglio et al. (2014).
 
-At each interim analysis, the posterior probability of exceeding the performance goal determines whether the trial can stop for success. If the success criterion is not met, the trial can stop for futility on the basis of the predictive probability of success at the maximum sample size.
+The package calculates power, type I error, stopping probabilities, and mean sample size numerically or by simulation. It also calibrates posterior success thresholds, compares analysis schedules, and analyses observed interim results.
 
 ## Installation
 
@@ -39,22 +39,45 @@ The released version of `adaptDiag` is available from CRAN.
 install.packages("adaptDiag")
 ```
 
-The examples below use the development version, available from [GitHub](https://github.com/graemeleehickey/adaptDiag). It includes numerical operating characteristics, paired comparisons of stopping rules, and searches for adaptive designs by simulation or numerical calculation.
+The examples below use the development version, available from [GitHub](https://github.com/graemeleehickey/adaptDiag).
 
 ```{r eval = FALSE}
 # install.packages("remotes")
 remotes::install_github("graemeleehickey/adaptDiag", build_vignettes = TRUE)
 ```
 
-## Comparing futility rules
+## Numerical operating characteristics
 
 Suppose that sensitivity and specificity are co-primary endpoints, with performance goals of 0.70 and 0.90, respectively. Analyses are planned after 200, 300, and 400 participants. For the trial to succeed, the posterior probability of exceeding each goal must be at least 0.985 at the same analysis. These thresholds are illustrative and have not been calibrated for this design.
 
-We simulate 100 trials at a true sensitivity of 0.824, specificity of 0.963, and prevalence of 20%. `multi_trial()` analyses the data at each planned look, irrespective of whether the trial would have stopped at an earlier analysis.
+Decisions require at least 30 reference positives and 50 reference negatives. At an eligible interim analysis without success, the trial stops for futility if the predictive probability of meeting both criteria at 400 participants is below 5%.
 
-```{r simulate}
+We use `operating_characteristics()` to calculate power at three prevalences for a true sensitivity of 0.824 and specificity of 0.963. The function sums over possible trial outcomes without simulating participants. By default, it calculates predictive probabilities exactly using the beta-binomial distributions.
+
+```{r numerical}
 library(adaptDiag)
 
+oc <- operating_characteristics(
+  sens_true = 0.824, spec_true = 0.963, prev_true = c(0.15, 0.20, 0.25),
+  sens_pg = 0.70, spec_pg = 0.90, succ_sens = 0.985, succ_spec = 0.985,
+  n_at_looks = c(200, 300, 400), min_pos = 30, min_neg = 50, fut = 0.05
+)
+knitr::kable(
+  oc[c("prev_true", "power", "early_success", "stop_futility", "n_avg")],
+  col.names = c("Prevalence", "Power", "Early success", "Futility", "Mean N"),
+  digits = c(2, 4, 4, 4, 1)
+)
+```
+
+At 20% prevalence, power is `r sprintf("%.2f%%", 100 * oc$power[2])` and mean enrolment is `r round(oc$n_avg[2], 1)` participants. Under a null scenario, `power` gives the type I error rate. The result includes a bound on the probability omitted by truncating the count distributions. Set `details = TRUE` for stopping probabilities at each analysis.
+
+For a design that uses Monte Carlo prediction, set `method = "mc"` and specify the number of predictive draws per interim analysis (`n_mc`). The numerical calculation averages over the binomial distribution of successful draws. Neither prediction method requires a seed in `operating_characteristics()`.
+
+## Comparing futility rules by simulation
+
+We simulate 100 trials at 20% prevalence to compare several futility rules on the same data. `multi_trial()` analyses the data at each planned look, irrespective of whether the trial would have stopped at an earlier analysis.
+
+```{r simulate}
 fit <- multi_trial(
   sens_true = 0.824,
   spec_true = 0.963,
@@ -68,13 +91,12 @@ fit <- multi_trial(
   prior_spec = c(0.1, 0.1),
   prior_prev = c(0.1, 0.1),
   n_at_looks = c(200, 300, 400),
-  method = "exact",
   n_trials = 100,
   seed = 1234L
 )
 ```
 
-All rules require at least 30 reference positives and 50 reference negatives for a decision. With `fut = 0.05`, a trial that has not already succeeded stops for futility if the predictive probability of meeting both criteria at 400 participants is below 5%.
+`multi_trial()` and `sim_grid()` use exact prediction by default. To reproduce simulations that used Monte Carlo prediction, specify `method = "mc"` with the original `n_mc` and seed. Both methods simulate trial data, so the precision of the estimated operating characteristics depends on `n_trials`.
 
 ```{r decisions}
 comparison <- compare_rules(
@@ -88,28 +110,7 @@ comparison[c("fut", "power", "stop_futility", "n_avg", "n_saved", "n_saved_mcse"
 
 The first row, with futility stopping disabled, is the reference for all comparisons. At the 5% threshold, mean enrolment falls by `r comparison$n_saved[2]` participants (paired Monte Carlo standard error `r round(comparison$n_saved_mcse[2], 2)`). Both rules yield `r 100 * comparison$power[1]` successes in these 100 trials. A larger simulation is needed to assess any loss of power.
 
-With `method = "exact"`, the predictive probability is calculated by summing over the beta-binomial distributions. The default, `method = "mc"`, uses `n_mc` predictive draws per interim analysis. Both methods simulate the trial data, so the precision of the estimated operating characteristics still depends on `n_trials`.
-
-The same `fit` can be used to vary `fut`, `min_pos`, and `min_neg`. Changes to the success thresholds, priors, performance goals, or analysis schedule require a new call to `multi_trial()`. For a fixed design, `binom_sample_size()` gives the required number of reference positives or negatives for a one-sided exact binomial test.
-
-## Numerical operating characteristics
-
-`operating_characteristics()` evaluates the same design without simulating trial data. We calculate power at three prevalences with binding futility and exact prediction.
-
-```{r numerical}
-oc <- operating_characteristics(
-  sens_true = 0.824, spec_true = 0.963, prev_true = c(0.15, 0.20, 0.25),
-  sens_pg = 0.70, spec_pg = 0.90, succ_sens = 0.985, succ_spec = 0.985,
-  n_at_looks = c(200, 300, 400), min_pos = 30, min_neg = 50,
-  fut = 0.05, method = "exact"
-)
-knitr::kable(
-  oc[c("prev_true", "power", "early_success", "stop_futility", "n_avg")],
-  digits = c(2, 4, 4, 4, 1)
-)
-```
-
-Under a null scenario, `power` gives the type I error rate. Set `details = TRUE` for stopping probabilities at each analysis. With `method = "mc"`, the function averages over the binomial distribution of successful predictive draws. Neither method requires a seed. The result includes a bound on the probability omitted by truncating the count distributions.
+The same `fit` can be used to vary `fut`, `min_pos`, and `min_neg`. Changes to the success thresholds, priors, performance goals, or analysis schedule require a new call to `multi_trial()`.
 
 ## Inspecting the simulation results
 
@@ -127,9 +128,11 @@ Use `plot(result)` to see when and why trials stop. `ggplot2::autoplot(result)` 
 
 | Task | Function |
 |:-----|:---------|
-| Vary prevalence, test accuracy, priors, or analysis schedules | `sim_grid()` |
+| Calculate operating characteristics across prevalences | `operating_characteristics()` |
+| Simulate trials across prevalences, test accuracies, priors, or schedules | `sim_grid()` |
 | Search for a common posterior threshold under specified null scenarios | `calibrate_threshold()` |
 | Compare adaptive schedules against a power target | `sample_size()` |
+| Calculate a fixed sample size for a one-sided exact binomial test | `binom_sample_size()` |
 | Tabulate the minimum correct classifications for each reference count | `stopping_boundaries()` |
 | Analyse an observed diagnostic table at a planned look | `analyse_interim()` |
 

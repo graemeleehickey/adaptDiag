@@ -47,7 +47,7 @@ Broglio et al. (2014, Section 6) report an overall type I error rate below 5%. T
 
 ### Comparison with the Appendix R code
 
-We ran `sim.trial()` from the Appendix using VGAM and compared it with `adaptDiag` on 20,000 simulated trials per scenario. Each pair used the same participants and test results. The two Monte Carlo (MC) implementations used separate sets of 10,000 predictive draws at each eligible interim analysis. We also ran `adaptDiag` with exact prediction on the same trials. Here, “exact” refers to the predictive probability of success at 700 participants. We still estimate the type I error rate by simulation.
+We ran `sim.trial()` from the Appendix using VGAM and compared it with `adaptDiag` on 20,000 simulated trials per scenario. Each pair used the same participants and test results. For comparison with the Appendix, we specified `method = "mc"` in `analyse_interim()`. The two Monte Carlo (MC) implementations used separate sets of 10,000 predictive draws at each eligible interim analysis. We also applied the default exact prediction in `adaptDiag` to the same trials. Here, “exact” refers to the predictive probability of success at 700 participants. We still estimate the type I error rate by simulation.
 
 ```{r paired-scenarios}
 library(adaptDiag)
@@ -602,7 +602,7 @@ We retain the original schedule, performance goals, posterior thresholds, and in
 2. At an eligible analysis, declare success if both posterior probabilities of exceeding the performance goals are at least 0.985.
 3. Otherwise, stop for futility at an interim analysis if the predictive probability of joint success at 700 is below 0.05. At 700, declare failure if either criterion is unmet.
 
-We use `method = "exact"` in `adaptDiag` to average over the possible numbers of additional histology positives and the corresponding test results. This removes the variability of the 10,000 predictive draws at each interim analysis. We also evaluate the [Appendix rule](#numerical-check), which stops for futility with at most 500 successful draws.
+By default, `multi_trial()` calculates the predictive probability of success by summing over the possible numbers of additional histology positives and the corresponding test results. This removes the variability of the 10,000 predictive draws at each interim analysis. We also evaluate the [Appendix rule](#numerical-check), which stops for futility with at most 500 successful draws.
 
 At 20% prevalence, the probability of reaching the minimum by the first analysis drops from `r pct(pbinom(34, 200, 0.20, lower.tail = FALSE))` to `r pct(pbinom(59, 200, 0.20, lower.tail = FALSE))`. By 300 participants, `r pct(pbinom(59, 300, 0.20, lower.tail = FALSE))` of recruitment sequences contain at least 60 histology positives.
 
@@ -668,7 +668,6 @@ joint_trial <- function(sensitivity, specificity, prevalence, trials, seed) {
     prior_spec = c(0.1, 0.1),
     prior_prev = c(0.1, 0.1),
     n_at_looks = seq(200, 700, 50),
-    method = "exact",
     n_trials = trials,
     seed = seed,
     ncores = workers

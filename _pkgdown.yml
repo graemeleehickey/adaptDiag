@@ -9,7 +9,7 @@ template:
 
 home:
   title: Bayesian Adaptive Designs for Diagnostic Trials
-  description: Estimate power, type I error, and mean sample size for Bayesian adaptive diagnostic trials with sensitivity, specificity, or both as primary endpoints.
+  description: Calculate power, type I error, and mean sample size numerically or by simulation for Bayesian adaptive diagnostic trials with sensitivity, specificity, or both as primary endpoints.
 
 navbar:
   structure:

@@ -13,7 +13,7 @@
 #' @param n_trials Number of independent trials to simulate. Must be a positive integer.
 #' @param seed Optional integer seed for the simulations. The default `NULL` uses the current random number generator state.
 #' @param ncores Maximum number of workers. The default is `1L` for sequential simulation. The number of workers cannot exceed `n_trials`.
-#' @param method Use `"mc"` (the default) for Monte Carlo prediction or `"exact"` for summation over the beta-binomial distributions. Both methods simulate the observed trial data.
+#' @param method Use `"exact"` (default) to sum over the beta-binomial distributions or `"mc"` for Monte Carlo prediction. Both methods simulate the observed trial data. If an interim analysis is planned, supplying `n_mc` without `method` gives a warning and retains exact prediction.
 #'
 #' @details Both test results are assumed to be available for each participant at analysis. Reference status follows a Bernoulli distribution with probability `prev_true`. The probability of correct classification is `sens_true` for reference positives and `spec_true` for reference negatives.
 #'
@@ -64,11 +64,17 @@
 #'   prev_true = 0.20,
 #'   n_at_looks = c(100, 200),
 #'   n_trials = 10,
-#'   seed = 123,
-#'   method = "exact"
+#'   seed = 123
 #' )
 #' head(fit$sims)
 #' summarise_trials(fit, min_pos = 15, fut = 0.05)
+#'
+#' # Simulate the same trials with Monte Carlo prediction at the interim analysis.
+#' mc <- multi_trial(
+#'   0.90, 0.95, 0.20, n_at_looks = c(100, 200),
+#'   n_trials = 10, seed = 123, method = "mc", n_mc = 10000
+#' )
+#' summarise_trials(mc, min_pos = 15, fut = 0.05)
 multi_trial <- function(
   sens_true,
   spec_true,
@@ -86,10 +92,9 @@ multi_trial <- function(
   n_trials = 1000,
   seed = NULL,
   ncores = 1L,
-  method = c("mc", "exact")
+  method = c("exact", "mc")
 ) {
   Call <- match.call()
-  method <- match.arg(method)
   if (
     !is.character(endpoint) ||
       length(endpoint) != 1L ||
@@ -144,6 +149,10 @@ multi_trial <- function(
   check_looks(n_at_looks)
   n_at_looks <- unname(n_at_looks)
   check_count(n_trials, "n_trials")
+  if (missing(method) && !missing(n_mc) && length(n_at_looks) > 1L) {
+    warn_unused_draws()
+  }
+  method <- match.arg(method)
   if (method == "mc" && length(n_at_looks) > 1L) {
     check_count(n_mc, "n_mc")
   } else {
@@ -208,4 +217,11 @@ multi_trial <- function(
     list(sims = sims, call = Call, args = design),
     class = "adapt_diag_sim"
   ))
+}
+
+warn_unused_draws <- function() {
+  warning(
+    'Exact prediction is now the default. Ignoring n_mc. Set method = "mc" to use Monte Carlo prediction.',
+    call. = FALSE
+  )
 }

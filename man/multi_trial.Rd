@@ -21,7 +21,7 @@ multi_trial(
   n_trials = 1000,
   seed = NULL,
   ncores = 1L,
-  method = c("mc", "exact")
+  method = c("exact", "mc")
 )
 }
 \arguments{
@@ -47,7 +47,7 @@ multi_trial(
 
 \item{ncores}{Maximum number of workers. The default is \code{1L} for sequential simulation. The number of workers cannot exceed \code{n_trials}.}
 
-\item{method}{Use \code{"mc"} (the default) for Monte Carlo prediction or \code{"exact"} for summation over the beta-binomial distributions. Both methods simulate the observed trial data.}
+\item{method}{Use \code{"exact"} (default) to sum over the beta-binomial distributions or \code{"mc"} for Monte Carlo prediction. Both methods simulate the observed trial data. If an interim analysis is planned, supplying \code{n_mc} without \code{method} gives a warning and retains exact prediction.}
 }
 \value{
 An \code{adapt_diag_sim} list returned invisibly with the original \code{call}, the argument values used (\code{args}), and a data frame (\code{sims}) with one row per trial at each analysis. The columns of \code{sims} are described below.
@@ -101,11 +101,17 @@ fit <- multi_trial(
   prev_true = 0.20,
   n_at_looks = c(100, 200),
   n_trials = 10,
-  seed = 123,
-  method = "exact"
+  seed = 123
 )
 head(fit$sims)
 summarise_trials(fit, min_pos = 15, fut = 0.05)
+
+# Simulate the same trials with Monte Carlo prediction at the interim analysis.
+mc <- multi_trial(
+  0.90, 0.95, 0.20, n_at_looks = c(100, 200),
+  n_trials = 10, seed = 123, method = "mc", n_mc = 10000
+)
+summarise_trials(mc, min_pos = 15, fut = 0.05)
 }
 \seealso{
 \code{\link[=operating_characteristics]{operating_characteristics()}} for numerical evaluation without simulation, \code{\link[=summarise_trials]{summarise_trials()}} for stopping decisions, \link{trial_methods} for summaries and broom methods, \link{trial_plots} for plots, and \code{\link[=compare_rules]{compare_rules()}} to compare stopping rules.
