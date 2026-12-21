@@ -1,6 +1,6 @@
 # Changelog
 
-## adaptDiag (development version)
+## adaptDiag 0.2.0
 
 ### Changes to existing analyses
 
@@ -45,7 +45,8 @@
   [`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
   selects the smallest maximum enrolment that meets the power target
   under every specified alternative. Both searches account for numerical
-  truncation.
+  truncation and allow for rounding when the calculated limit equals the
+  target.
 - [`oc_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/oc_grid.md),
   [`compare_rules()`](https://graemeleehickey.github.io/adaptDiag/reference/compare_rules.md),
   [`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md),
@@ -94,6 +95,9 @@
 - For a symmetric beta posterior, the probability of exceeding 0.5 is
   now exactly 0.5. Rounding could previously cause a trial to fail the
   success criterion at this threshold.
+- A posterior success threshold of 1 is now met only when the
+  performance goal is 0. Previously, rounding could lead to a
+  declaration of success for a positive goal.
 
 ### Documentation
 

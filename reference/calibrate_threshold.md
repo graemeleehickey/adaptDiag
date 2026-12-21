@@ -75,8 +75,7 @@ sample_size(
   Further named arguments for all candidates. Both approaches accept
   `prior_sens`, `prior_spec`, `prior_prev`, and `n_mc`. Simulation also
   accepts `ncores`. Numerical evaluation also accepts `tol` and
-  `joint_prediction` as in
-  [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md).
+  `joint_prediction`.
 
 - seed:
 
@@ -132,12 +131,8 @@ sample_size(
 
 - evaluation:
 
-  Use `"numerical"` (default) to calculate operating characteristics
-  with
-  [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
-  or `"simulation"` to simulate trials with
-  [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md).
-  Simulation requires a `seed`.
+  Use `"numerical"` (default) or `"simulation"`. Simulation requires a
+  `seed`.
 
 - power:
 
@@ -147,7 +142,9 @@ sample_size(
 
   Minimum posterior probabilities that sensitivity and specificity
   exceed their respective performance goals. Each threshold lies in
-  \\\[0, 1\]\\ and applies at all interim and final analyses.
+  \\\[0, 1\]\\ and applies at every analysis. A threshold of 0 is always
+  met. A threshold of 1 is met only for a goal of 0, even if a posterior
+  probability rounds to 1.
 
 ## Value
 
@@ -187,14 +184,21 @@ success requires both criteria at the same analysis. The null holds when
 either true accuracy is at or below its performance goal. Include
 relevant partial nulls and prevalences explicitly.
 
-Numerical evaluation counts paths omitted by truncation as failures.
-Calibration uses `min(1, type1_error + truncation_bound)` for each
-scenario, allowing every omitted path to succeed. Sizing uses the
-calculated `power` directly as a lower bound. These bounds account for
-truncation only and exclude floating-point error. Use a smaller `tol`
-(default `1e-12`) near a target, or `tol = 0` to retain all paths where
-memory permits. Scenarios with the same true sensitivity and specificity
-are evaluated together across prevalences.
+Numerical evaluation with
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+counts paths omitted by truncation as failures. Calibration uses
+`min(1, type1_error + truncation_bound)` for each scenario, allowing
+every omitted path to succeed. Sizing uses the calculated `power`
+directly as a lower bound. Use a smaller `tol` (default `1e-12`) near a
+target, or `tol = 0` to retain all paths where memory permits. Scenarios
+with the same true sensitivity and specificity are evaluated together
+across prevalences.
+
+The reported numerical bounds account for truncation only. To allow for
+rounding at equality, the search compares each bound with its target
+\\p\\ using a tolerance of \\8\epsilon \min(p, 1-p)\\, where
+\\\epsilon\\ is machine precision. This allowance does not change the
+reported bounds.
 
 To simulate trials, set `evaluation = "simulation"` and supply a `seed`.
 If you omit `evaluation` and supply `seed`, `n_trials`, `conf.level`, or

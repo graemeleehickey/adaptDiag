@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">adaptDiag</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,9 +51,9 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="adaptdiag-development-version">adaptDiag (development version)<a class="anchor" aria-label="anchor" href="#adaptdiag-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.2.0" id="adaptdiag-020">adaptDiag 0.2.0<a class="anchor" aria-label="anchor" href="#adaptdiag-020"></a></h2>
 <div class="section level3">
-<h3 id="changes-to-existing-analyses-development-version">Changes to existing analyses<a class="anchor" aria-label="anchor" href="#changes-to-existing-analyses-development-version"></a></h3>
+<h3 id="changes-to-existing-analyses-0-2-0">Changes to existing analyses<a class="anchor" aria-label="anchor" href="#changes-to-existing-analyses-0-2-0"></a></h3>
 <ul><li>
 <code><a href="../reference/multi_trial.html">multi_trial()</a></code> now uses exact beta-binomial prediction by default. Trial data are still simulated. The change can affect futility decisions near the threshold. To repeat a simulation from version 0.1.1, set <code>method = "mc"</code> and use the original seed and number of predictive draws (<code>n_mc</code>, default 10,000). If interim analyses are planned, supplying <code>n_mc</code> without <code>method</code> gives a warning and retains exact prediction.</li>
 <li>
@@ -62,13 +62,13 @@
 <code><a href="../reference/summarise_trials.html">summarise_trials()</a></code> retains the original six columns and appends Monte Carlo standard errors for the probability of success (<code>power_mcse</code>), probability of stopping for futility (<code>stop_futility_mcse</code>), and mean sample size (<code>n_avg_mcse</code>).</li>
 </ul></div>
 <div class="section level3">
-<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<h3 id="new-features-0-2-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-2-0"></a></h3>
 <ul><li>
 <code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code> calculates power, type I error, stopping probabilities, and mean sample size without simulating trials. It accepts a vector of prevalences and can report stopping probabilities by analysis and the probability of success conditional on the final number of reference positives.</li>
 <li>
 <code><a href="../reference/oc_grid.html">oc_grid()</a></code> evaluates combinations of test accuracy, prevalence, design settings, and stopping rules. <code><a href="../reference/compare_rules.html">compare_rules()</a></code> reports differences relative to the first rule in each scenario. It also accepts a <code><a href="../reference/multi_trial.html">multi_trial()</a></code> result for paired comparisons on the same simulated trials.</li>
 <li>
-<code><a href="../reference/calibrate_threshold.html">calibrate_threshold()</a></code> selects the lowest proposed posterior probability threshold that controls type I error under the specified null scenarios. Among the proposed schedules, <code><a href="../reference/calibrate_threshold.html">sample_size()</a></code> selects the smallest maximum enrolment that meets the power target under every specified alternative. Both searches account for numerical truncation.</li>
+<code><a href="../reference/calibrate_threshold.html">calibrate_threshold()</a></code> selects the lowest proposed posterior probability threshold that controls type I error under the specified null scenarios. Among the proposed schedules, <code><a href="../reference/calibrate_threshold.html">sample_size()</a></code> selects the smallest maximum enrolment that meets the power target under every specified alternative. Both searches account for numerical truncation and allow for rounding when the calculated limit equals the target.</li>
 <li>
 <code><a href="../reference/oc_grid.html">oc_grid()</a></code>, <code><a href="../reference/compare_rules.html">compare_rules()</a></code>, <code><a href="../reference/calibrate_threshold.html">calibrate_threshold()</a></code>, and <code><a href="../reference/calibrate_threshold.html">sample_size()</a></code> evaluate designs numerically by default. For simulation, set <code>evaluation = "simulation"</code> and supply a seed. <code><a href="../reference/sim_grid.html">sim_grid()</a></code> always simulates trials.</li>
 <li>
@@ -79,16 +79,17 @@
 <code><a href="../reference/analyse_interim.html">analyse_interim()</a></code> applies the trial rules to an observed diagnostic table. <code><a href="../reference/stopping_boundaries.html">stopping_boundaries()</a></code> gives the minimum number of correct classifications required for success at each reference count.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<h3 id="bug-fixes-0-2-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-2-0"></a></h3>
 <ul><li>
 <code><a href="../reference/binom_sample_size.html">binom_sample_size()</a></code> now searches from a sample size of 1 and accepts power equal to the target. The previous search could miss the smallest qualifying sample size. The function gives an error if no sample size up to <code>max_n</code> meets the target.</li>
 <li>
 <code><a href="../reference/multi_trial.html">multi_trial()</a></code> now honours the documented defaults for performance goals, success thresholds, and priors, checks inputs before simulation, and allows <code>n_trials = 1</code>.</li>
 <li>Fixed a problem that could cause parallel simulations to fail when more than one version of <code>adaptDiag</code> was installed.</li>
 <li>For a symmetric beta posterior, the probability of exceeding 0.5 is now exactly 0.5. Rounding could previously cause a trial to fail the success criterion at this threshold.</li>
+<li>A posterior success threshold of 1 is now met only when the performance goal is 0. Previously, rounding could lead to a declaration of success for a positive goal.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="documentation-development-version">Documentation<a class="anchor" aria-label="anchor" href="#documentation-development-version"></a></h3>
+<h3 id="documentation-0-2-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-2-0"></a></h3>
 <ul><li>Each website vignette now has a <strong>Print / Save as PDF</strong> button. Expand any additional code you want to include before printing.</li>
 <li>The GeneSearch vignette compares <code>adaptDiag</code> with the Appendix code of Broglio et al. (2014) under both partial nulls at 10% and 20% prevalence. A second analysis assesses power and type I error at prevalences from 15% to 30% with a minimum of 60 histology positives and the original 11 analyses from 200 to 700 participants.</li>
 <li>The sensitivity vignette illustrates how to bound type I error across all prevalences and assess power with binding futility.</li>

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">adaptDiag</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -114,7 +114,7 @@
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Further named arguments for all candidates. Both approaches accept <code>prior_sens</code>, <code>prior_spec</code>, <code>prior_prev</code>, and <code>n_mc</code>. Simulation also accepts <code>ncores</code>. Numerical evaluation also accepts <code>tol</code> and <code>joint_prediction</code> as in <code><a href="operating_characteristics.html">operating_characteristics()</a></code>.</p></dd>
+<dd><p>Further named arguments for all candidates. Both approaches accept <code>prior_sens</code>, <code>prior_spec</code>, <code>prior_prev</code>, and <code>n_mc</code>. Simulation also accepts <code>ncores</code>. Numerical evaluation also accepts <code>tol</code> and <code>joint_prediction</code>.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -154,7 +154,7 @@
 
 
 <dt id="arg-evaluation">evaluation<a class="anchor" aria-label="anchor" href="#arg-evaluation"></a></dt>
-<dd><p>Use <code>"numerical"</code> (default) to calculate operating characteristics with <code><a href="operating_characteristics.html">operating_characteristics()</a></code> or <code>"simulation"</code> to simulate trials with <code><a href="multi_trial.html">multi_trial()</a></code>. Simulation requires a <code>seed</code>.</p></dd>
+<dd><p>Use <code>"numerical"</code> (default) or <code>"simulation"</code>. Simulation requires a <code>seed</code>.</p></dd>
 
 
 <dt id="arg-power">power<a class="anchor" aria-label="anchor" href="#arg-power"></a></dt>
@@ -162,7 +162,7 @@
 
 
 <dt id="arg-succ-sens-succ-spec">succ_sens, succ_spec<a class="anchor" aria-label="anchor" href="#arg-succ-sens-succ-spec"></a></dt>
-<dd><p>Minimum posterior probabilities that sensitivity and specificity exceed their respective performance goals. Each threshold lies in \([0, 1]\) and applies at all interim and final analyses.</p></dd>
+<dd><p>Minimum posterior probabilities that sensitivity and specificity exceed their respective performance goals. Each threshold lies in \([0, 1]\) and applies at every analysis. A threshold of 0 is always met. A threshold of 1 is met only for a goal of 0, even if a posterior probability rounds to 1.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -178,7 +178,8 @@
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Each candidate is evaluated with its own posterior criteria and planned maximum. The first eligible success or binding futility stop determines the outcome. Set <code>fut = 0</code> to ignore futility. For co-primary endpoints, success requires both criteria at the same analysis. The null holds when either true accuracy is at or below its performance goal. Include relevant partial nulls and prevalences explicitly.</p>
-<p>Numerical evaluation counts paths omitted by truncation as failures. Calibration uses <code>min(1, type1_error + truncation_bound)</code> for each scenario, allowing every omitted path to succeed. Sizing uses the calculated <code>power</code> directly as a lower bound. These bounds account for truncation only and exclude floating-point error. Use a smaller <code>tol</code> (default <code>1e-12</code>) near a target, or <code>tol = 0</code> to retain all paths where memory permits. Scenarios with the same true sensitivity and specificity are evaluated together across prevalences.</p>
+<p>Numerical evaluation with <code><a href="operating_characteristics.html">operating_characteristics()</a></code> counts paths omitted by truncation as failures. Calibration uses <code>min(1, type1_error + truncation_bound)</code> for each scenario, allowing every omitted path to succeed. Sizing uses the calculated <code>power</code> directly as a lower bound. Use a smaller <code>tol</code> (default <code>1e-12</code>) near a target, or <code>tol = 0</code> to retain all paths where memory permits. Scenarios with the same true sensitivity and specificity are evaluated together across prevalences.</p>
+<p>The reported numerical bounds account for truncation only. To allow for rounding at equality, the search compares each bound with its target \(p\) using a tolerance of \(8\epsilon \min(p, 1-p)\), where \(\epsilon\) is machine precision. This allowance does not change the reported bounds.</p>
 <p>To simulate trials, set <code>evaluation = "simulation"</code> and supply a <code>seed</code>. If you omit <code>evaluation</code> and supply <code>seed</code>, <code>n_trials</code>, <code>conf.level</code>, or <code>ncores</code>, the search warns that these arguments are ignored and proceeds numerically.</p>
 <p>With simulation, each limit is an exact one-sided binomial confidence limit for the probability of success. For \(K\) combinations, the tail probability is \((1-\mathrm{conf.level})/K\). This Bonferroni adjustment covers the search within a call. Few trials or many candidates can make the limits too conservative for selection, even with zero observed errors or failures.</p>
 <p>The search evaluates every supplied candidate without assuming monotonic power or type I error. Selection applies only to the supplied scenarios. Sizing alone does not check type I error. Reassess both operating characteristics for the selected schedule and threshold, using fresh seeds for independent simulations.</p>

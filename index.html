@@ -23,7 +23,7 @@
 
     <a class="navbar-brand me-2" href="index.html">adaptDiag</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,10 +85,7 @@
 <p>The released version of <code>adaptDiag</code> is available from CRAN.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"adaptDiag"</span><span class="op">)</span></span></code></pre></div>
-<p>The examples below use the development version, available from <a href="https://github.com/graemeleehickey/adaptDiag" class="external-link">GitHub</a>.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"graemeleehickey/adaptDiag"</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>The examples below require <code>adaptDiag</code> 0.2.0 or later.</p>
 </div>
 <div class="section level2">
 <h2 id="numerical-operating-characteristics">Numerical operating characteristics<a class="anchor" aria-label="anchor" href="#numerical-operating-characteristics"></a>
@@ -96,7 +93,7 @@
 <p>Suppose that sensitivity and specificity are co-primary endpoints, with performance goals of 0.70 and 0.90, respectively. Analyses are planned after 200, 300, and 400 participants. For the trial to succeed, the posterior probability of exceeding each goal must be at least 0.985 at the same analysis. These thresholds are illustrative and have not been calibrated for this design.</p>
 <p>Decisions require at least 30 reference positives and 50 reference negatives. At an eligible interim analysis without success, the trial stops for futility if the predictive probability of meeting both criteria at 400 participants is below 5%.</p>
 <p>We use <code><a href="reference/oc_grid.html">oc_grid()</a></code> to calculate power for two true sensitivities and three prevalences, with specificity fixed at 0.963. By default, <code><a href="reference/oc_grid.html">oc_grid()</a></code> uses <code><a href="reference/operating_characteristics.html">operating_characteristics()</a></code> to sum over trial outcomes without simulating participants. Predictive probabilities are calculated exactly using the beta-binomial distributions.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://graemeleehickey.github.io/adaptDiag/">adaptDiag</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">oc</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/oc_grid.html">oc_grid</a></span><span class="op">(</span></span>
@@ -187,7 +184,7 @@
 <h2 id="comparing-futility-rules">Comparing futility rules<a class="anchor" aria-label="anchor" href="#comparing-futility-rules"></a>
 </h2>
 <p><code><a href="reference/compare_rules.html">compare_rules()</a></code> uses the first rule as the reference within each scenario. Here we compare four futility thresholds with no futility stopping. The default evaluation is numerical.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rules</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compare_rules.html">compare_rules</a></span><span class="op">(</span></span>
 <span>  sens_true <span class="op">=</span> <span class="fl">0.824</span>, spec_true <span class="op">=</span> <span class="fl">0.963</span>, prev_true <span class="op">=</span> <span class="fl">0.20</span>,</span>
 <span>  sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>, succ_sens <span class="op">=</span> <span class="fl">0.985</span>, succ_spec <span class="op">=</span> <span class="fl">0.985</span>,</span>
@@ -259,7 +256,7 @@
 </h3>
 <p>Both <code><a href="reference/oc_grid.html">oc_grid()</a></code> and <code><a href="reference/compare_rules.html">compare_rules()</a></code> accept <code>evaluation = "simulation"</code> with a <code>seed</code> and <code>n_trials</code>. Existing calls to <code><a href="reference/sim_grid.html">sim_grid()</a></code> continue to simulate trials. To inspect individual trials or compare further rules without repeating the simulation, pass the result of <code><a href="reference/multi_trial.html">multi_trial()</a></code> to <code><a href="reference/compare_rules.html">compare_rules()</a></code>.</p>
 <p>We simulate 100 trials at 20% prevalence to compare several futility rules on the same data. <code><a href="reference/multi_trial.html">multi_trial()</a></code> analyses the data at each planned look, irrespective of whether the trial would have stopped at an earlier analysis.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/multi_trial.html">multi_trial</a></span><span class="op">(</span></span>
 <span>  sens_true <span class="op">=</span> <span class="fl">0.824</span>,</span>
 <span>  spec_true <span class="op">=</span> <span class="fl">0.963</span>,</span>
@@ -277,7 +274,7 @@
 <span>  seed <span class="op">=</span> <span class="fl">1234L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="reference/multi_trial.html">multi_trial()</a></code> and <code><a href="reference/sim_grid.html">sim_grid()</a></code> use exact prediction by default. To reproduce simulations that used Monte Carlo prediction, specify <code>method = "mc"</code> with the original <code>n_mc</code> and seed. Both methods simulate trial data, so the precision of the estimated operating characteristics depends on <code>n_trials</code>.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">comparison</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compare_rules.html">compare_rules</a></span><span class="op">(</span></span>
 <span>  <span class="va">fit</span>,</span>
 <span>  fut <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.05</span>, <span class="fl">0.10</span>, <span class="fl">0.20</span>, <span class="fl">0.30</span><span class="op">)</span>,</span>
@@ -299,7 +296,7 @@
 <h2 id="inspecting-the-simulation-results">Inspecting the simulation results<a class="anchor" aria-label="anchor" href="#inspecting-the-simulation-results"></a>
 </h2>
 <p><code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> applies one set of stopping rules. The broom methods return one row per operating characteristic (<code><a href="reference/trial_methods.html">tidy()</a></code>), one per design (<code><a href="reference/trial_methods.html">glance()</a></code>), or one per trial and look (<code><a href="reference/trial_methods.html">augment()</a></code>). The intervals below quantify Monte Carlo uncertainty.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span>, min_pos <span class="op">=</span> <span class="fl">30</span>, min_neg <span class="op">=</span> <span class="fl">50</span>, fut <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="va">estimates</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/trial_methods.html">tidy</a></span><span class="op">(</span><span class="va">result</span>, conf.int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">estimates</span>, digits <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></code></pre></div>

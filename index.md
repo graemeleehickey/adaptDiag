@@ -19,14 +19,7 @@ The released version of `adaptDiag` is available from CRAN.
 install.packages("adaptDiag")
 ```
 
-The examples below use the development version, available from
-[GitHub](https://github.com/graemeleehickey/adaptDiag).
-
-``` r
-
-# install.packages("remotes")
-remotes::install_github("graemeleehickey/adaptDiag", build_vignettes = TRUE)
-```
+The examples below require `adaptDiag` 0.2.0 or later.
 
 ## Numerical operating characteristics
 

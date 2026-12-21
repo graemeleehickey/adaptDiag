@@ -556,10 +556,10 @@ Carlo sampling used to assess futility. All four values lie within the
 corresponding intervals.
 
 The largest absolute difference between the Appendix (VGAM 1.1-15) and
-`adaptDiag` 0.1.1.9000 with MC prediction was 0.010 percentage points.
-The two implementations disagreed on joint success in 9 of 80,000 pairs.
-In each case, one stopped for futility and the other continued to a
-later success.
+`adaptDiag` 0.2.0 with MC prediction was 0.010 percentage points. The
+two implementations disagreed on joint success in 9 of 80,000 pairs. In
+each case, one stopped for futility and the other continued to a later
+success.
 
 Like Section 6, `adaptDiag` uses a strict inequality for futility.
 Applying the inclusive Appendix rule to the same `adaptDiag` predictions

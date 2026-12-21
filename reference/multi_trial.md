@@ -64,7 +64,9 @@ multi_trial(
 
   Minimum posterior probabilities that sensitivity and specificity
   exceed their respective performance goals. Each threshold lies in
-  \\\[0, 1\]\\ and applies at all interim and final analyses.
+  \\\[0, 1\]\\ and applies at every analysis. A threshold of 0 is always
+  met. A threshold of 1 is met only for a goal of 0, even if a posterior
+  probability rounds to 1.
 
 - n_at_looks:
 
