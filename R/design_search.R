@@ -7,49 +7,63 @@
 #' @param n_at_looks For calibration, one vector of strictly increasing cumulative sample sizes. For sizing, a list of such schedules. When schedules have the same maximum, the first qualifying schedule in the supplied order takes priority. A single vector represents one schedule.
 #' @param alpha Largest acceptable one-sided type I error probability.
 #' @param power Minimum acceptable power.
-#' @param conf.level Simultaneous one-sided confidence level across all candidate and scenario combinations in this call.
-#' @param seed Integer seed for the first run. Subsequent runs use consecutive seeds with scenarios varying fastest and candidates ordered from smallest to largest.
-#' @param method Predictive calculation, either `"exact"` (default) or `"mc"`. Both simulate trial outcomes. Use the same method for calibration, sizing, and independent assessment.
-#' @param ... Additional named arguments to [multi_trial()] for a single design, chosen from `prior_sens`, `prior_spec`, `prior_prev`, `n_mc`, and `ncores`.
+#' @param evaluation Use `"simulation"` (default) for repeated trials with [multi_trial()] or `"numerical"` for [operating_characteristics()]. Numerical evaluation ignores `seed`, `n_trials`, and `conf.level`.
+#' @param method Use `"exact"` (default) or `"mc"` for prediction at interim analyses. With numerical evaluation, `"mc"` averages over the distribution of the number of successful predictive draws without generating random numbers.
+#' @param seed Integer seed required for simulation. Runs use consecutive seeds starting at `seed`, with scenarios varying fastest and candidates ordered from smallest to largest.
+#' @param n_trials Number of independent trials to simulate per candidate and scenario.
+#' @param conf.level Simultaneous one-sided confidence level across all simulated candidate and scenario combinations in this call.
+#' @param sens_pg,spec_pg Performance goals in \eqn{[0,1]}. For a single endpoint, the other goal and success threshold are ignored.
+#' @param ... Further named arguments for all candidates. Both approaches accept `prior_sens`, `prior_spec`, `prior_prev`, and `n_mc`. Simulation also accepts `ncores`. Numerical evaluation also accepts `tol` and `joint_prediction` as in [operating_characteristics()].
 #' @inheritParams multi_trial
 #' @inheritParams summarise_trials
-#' @details Every candidate is simulated with its own posterior criteria and planned maximum. The first eligible success or binding futility stop determines the outcome. Each trial generates its reference counts using the scenario prevalence. In joint designs success requires both criteria at the same look. The null holds when either true accuracy is at or below its performance goal. Only the supplied scenarios are assessed. Include relevant partial nulls and prevalences explicitly.
+#' @details Each candidate is evaluated with its own posterior criteria and planned maximum. The first eligible success or binding futility stop determines the outcome. Set `fut = 0` to ignore futility. For co-primary endpoints, success requires both criteria at the same analysis. The null holds when either true accuracy is at or below its performance goal. Include relevant partial nulls and prevalences explicitly.
 #'
-#' Each limit is an exact one-sided binomial confidence limit for the probability of success. For \eqn{K} combinations, the tail probability is \eqn{(1-\mathrm{conf.level})/K}. This Bonferroni adjustment covers the search within a call. Few trials or many candidates can make the limits too conservative for selection, even with zero observed errors or failures.
+#' With simulation, each limit is an exact one-sided binomial confidence limit for the probability of success. For \eqn{K} combinations, the tail probability is \eqn{(1-\mathrm{conf.level})/K}. This Bonferroni adjustment covers the search within a call. Few trials or many candidates can make the limits too conservative for selection, even with zero observed errors or failures.
 #'
-#' The search evaluates every supplied candidate, without assuming monotonic power or type I error. Sizing alone does not check type I error. Reassess both type I error and power with fresh seeds for the selected schedule and threshold, especially after changing the maximum sample size or look schedule.
+#' Numerical evaluation counts paths omitted by truncation as failures. Calibration uses `min(1, type1_error + truncation_bound)` for each scenario, allowing every omitted path to succeed. Sizing uses the calculated `power` directly as a lower bound. These bounds account for truncation only and exclude floating-point error. Use a smaller `tol` (default `1e-12`) near a target, or `tol = 0` to retain all paths where memory permits. Scenarios with the same true sensitivity and specificity are evaluated together across prevalences.
+#'
+#' The search evaluates every supplied candidate without assuming monotonic power or type I error. Selection applies only to the supplied scenarios. Sizing alone does not check type I error. Reassess both operating characteristics for the selected schedule and threshold, using fresh seeds for independent simulations.
 #' @return A list with the following components.
 #'
 #' * `selected` gives the chosen threshold or maximum sample size. It is `NA` if no candidate qualifies.
 #' * `selected_looks` gives the chosen schedule or `NULL` if none qualifies.
-#' * `candidates` reports the least favourable confidence limit and whether each candidate meets the target.
-#' * `results` gives one row per candidate and scenario. It records the design, seed, number of successes, operating characteristics, and one-sided confidence limit. Use `candidate_id` to match the two tables.
-#' * `target`, `conf.level`, and `tail_probability` record the target probability, simultaneous confidence level, and tail probability per comparison.
+#' * `candidates` reports the largest upper limit for type I error or the smallest lower limit for power (`worst_limit`) and whether each candidate meets the target (`pass`).
+#' * `results` gives the design and operating characteristics for each candidate and scenario. Use `candidate_id` to match the two tables.
+#' * `target` and `evaluation` record the target probability and the approach used to evaluate candidates.
+#' * `conf.level` and `tail_probability` give the simultaneous confidence level and tail probability per comparison for simulation. Both are `NULL` for numerical evaluation.
 #'
-#' For calibration, the results give the estimated type I error (`type1_error`), its Monte Carlo standard error (`type1_error_mcse`), and the upper limit (`type1_error_upper`). For sizing, the corresponding columns are `power`, `power_mcse`, and `power_lower`.
+#' Calibration reports `type1_error` and `type1_error_upper`. Sizing reports `power` and `power_lower`. Numerical results include `truncation_bound`. Simulated results include the seed, number of successes, and Monte Carlo standard errors.
+#' @seealso [operating_characteristics()], [multi_trial()], [binom_sample_size()]
 #'
 #' @examples
-#' # Small illustrative searches. Use many more trials for design decisions.
+#' # Numerical calibration under two partial nulls, followed by sizing.
 #' nulls <- data.frame(sens_true = c(0.8, 1), spec_true = c(1, 0.8), prev_true = 0.2)
 #' cal <- calibrate_threshold(
 #'   nulls, c(0.98, 0.999), c(50, 100, 200),
-#'   min_pos = 5, min_neg = 10, fut = 0.05, n_trials = 250, seed = 51
+#'   min_pos = 5, min_neg = 10, fut = 0.05, evaluation = "numerical"
 #' )
 #' cal$candidates
 #' alt <- data.frame(sens_true = 0.995, spec_true = 0.995, prev_true = 0.2)
 #' size <- sample_size(
 #'   alt, list(c(50, 100), c(50, 100, 200)),
-#'   succ_sens = 0.999, succ_spec = 0.999, fut = 0.05,
-#'   min_pos = 5, min_neg = 10, n_trials = 150, seed = 61
+#'   succ_sens = cal$selected, succ_spec = cal$selected, fut = 0.05,
+#'   min_pos = 5, min_neg = 10, evaluation = "numerical"
 #' )
 #' size$results[c("max_n", "power", "power_lower", "n_avg")]
+#'
+#' # A small illustrative simulation. Use more trials for design decisions.
+#' sim <- calibrate_threshold(
+#'   nulls, c(0.98, 0.999), c(50, 100, 200),
+#'   min_pos = 5, min_neg = 10, fut = 0.05, n_trials = 250, seed = 51
+#' )
+#' sim$candidates
 #' @export
 calibrate_threshold <- function(
   scenarios,
   thresholds,
   n_at_looks,
   ...,
-  seed,
+  seed = NULL,
   alpha = 0.05,
   conf.level = 0.95,
   n_trials = 1000,
@@ -59,7 +73,8 @@ calibrate_threshold <- function(
   min_pos = 1,
   min_neg = 0,
   fut = 0,
-  method = c("exact", "mc")
+  method = c("exact", "mc"),
+  evaluation = c("simulation", "numerical")
 ) {
   check_looks(n_at_looks)
   if (
@@ -90,6 +105,7 @@ calibrate_threshold <- function(
     min_neg,
     fut,
     match.arg(method),
+    match.arg(evaluation),
     list(...)
   )
 }
@@ -100,7 +116,7 @@ sample_size <- function(
   scenarios,
   n_at_looks,
   ...,
-  seed,
+  seed = NULL,
   power = 0.9,
   conf.level = 0.95,
   n_trials = 1000,
@@ -112,7 +128,8 @@ sample_size <- function(
   min_pos = 1,
   min_neg = 0,
   fut = 0,
-  method = c("exact", "mc")
+  method = c("exact", "mc"),
+  evaluation = c("simulation", "numerical")
 ) {
   if (!is.list(n_at_looks)) {
     n_at_looks <- list(n_at_looks)
@@ -143,6 +160,7 @@ sample_size <- function(
     min_neg,
     fut,
     match.arg(method),
+    match.arg(evaluation),
     list(...)
   )
 }
@@ -214,23 +232,13 @@ search_designs <- function(
   min_neg,
   fut,
   method,
+  evaluation,
   extra
 ) {
   check_rules(min_pos, min_neg, fut)
   check_endpoint(endpoint)
   check_probability(sens_pg, "sens_pg")
   check_probability(spec_pg, "spec_pg")
-  check_probability(conf.level, "conf.level", open = TRUE)
-  check_count(n_trials, "n_trials")
-  check_sim_names(extra)
-  if (
-    !all(
-      names(extra) %in%
-        c("prior_sens", "prior_spec", "prior_prev", "n_mc", "ncores")
-    )
-  ) {
-    stop("Only priors, n_mc, and ncores may be supplied through ...")
-  }
   scenarios <- check_scenarios(
     scenarios,
     calibration,
@@ -239,17 +247,12 @@ search_designs <- function(
     spec_pg
   )
   k <- nrow(scenarios) * length(designs)
-  seeds <- run_seeds(seed, k)
-  tail <- (1 - conf.level) / k
   values <- vapply(
     designs,
     function(d) if (calibration) d$succ_sens else max(d$n_at_looks),
     numeric(1)
   )
-  common <- c(
-    list(endpoint = endpoint, n_trials = n_trials, method = method),
-    extra
-  )
+  common <- list(endpoint = endpoint, method = method)
   if (endpoint != "spec") {
     common$sens_pg <- sens_pg
   }
@@ -257,46 +260,60 @@ search_designs <- function(
     common$spec_pg <- spec_pg
   }
 
-  runs <- lapply(seq_len(k), function(i) {
-    j <- (i - 1) %% nrow(scenarios) + 1
-    candidate <- (i - 1) %/% nrow(scenarios) + 1
-    truth <- list(
-      sens_true = scenarios$sens_true[j],
-      spec_true = scenarios$spec_true[j],
-      prev_true = scenarios$prev_true[j],
-      seed = seeds[i]
+  if (evaluation == "simulation") {
+    if (is.null(seed)) {
+      stop(
+        "Supply an integer seed for simulation or use evaluation = 'numerical'"
+      )
+    }
+    check_probability(conf.level, "conf.level", open = TRUE)
+    check_count(n_trials, "n_trials")
+    check_sim_names(extra)
+    if (
+      !all(
+        names(extra) %in%
+          c("prior_sens", "prior_spec", "prior_prev", "n_mc", "ncores")
+      )
+    ) {
+      stop("Only priors, n_mc, and ncores may be supplied through ...")
+    }
+    seeds <- run_seeds(seed, k)
+    tail <- (1 - conf.level) / k
+    common <- c(common, list(n_trials = n_trials), extra)
+    results <- simulate_candidates(
+      scenarios,
+      designs,
+      values,
+      common,
+      seeds,
+      min_pos,
+      min_neg,
+      fut
     )
-    fit <- do.call(multi_trial, c(truth, designs[[candidate]], common))
-    out <- glance(fit, min_pos = min_pos, min_neg = min_neg, fut = fut)
-    tibble::add_column(
-      out,
-      scenario = scenarios$scenario[j],
-      candidate_id = candidate,
-      candidate = values[candidate],
-      .before = 1
+    limit <- binomial_limit(results$successes, n_trials, tail, calibration)
+  } else {
+    conf.level <- tail <- NULL
+    results <- numerical_candidates(
+      scenarios,
+      designs,
+      values,
+      common,
+      extra,
+      min_pos,
+      min_neg,
+      fut
     )
-  })
-  results <- do.call(rbind, runs)
-  wins <- results$successes
-  # Use the smaller tail directly and avoid zero beta shape parameters.
+    # Omitted paths count as failures. They could all have succeeded.
+    limit <- if (calibration) {
+      pmin(1, results$power + results$truncation_bound)
+    } else {
+      results$power
+    }
+  }
   if (calibration) {
-    names(results)[match(c("power", "power_mcse"), names(results))] <- c(
-      "type1_error",
-      "type1_error_mcse"
-    )
-    limit <- rep(1, k)
-    ok <- wins < n_trials
-    limit[ok] <- qbeta(
-      tail,
-      wins[ok] + 1,
-      n_trials - wins[ok],
-      lower.tail = FALSE
-    )
+    names(results) <- sub("^power", "type1_error", names(results))
     results$type1_error_upper <- limit
   } else {
-    limit <- numeric(k)
-    ok <- wins > 0
-    limit[ok] <- qbeta(tail, wins[ok], n_trials - wins[ok] + 1)
     results$power_lower <- limit
   }
   worst <- apply(
@@ -320,6 +337,145 @@ search_designs <- function(
     results = results,
     target = target,
     conf.level = conf.level,
-    tail_probability = tail
+    tail_probability = tail,
+    evaluation = evaluation
   )
+}
+
+simulate_candidates <- function(
+  scenarios,
+  designs,
+  values,
+  common,
+  seeds,
+  min_pos,
+  min_neg,
+  fut
+) {
+  runs <- lapply(seq_along(seeds), function(i) {
+    j <- (i - 1) %% nrow(scenarios) + 1
+    candidate <- (i - 1) %/% nrow(scenarios) + 1
+    truth <- list(
+      sens_true = scenarios$sens_true[j],
+      spec_true = scenarios$spec_true[j],
+      prev_true = scenarios$prev_true[j],
+      seed = seeds[i]
+    )
+    fit <- do.call(multi_trial, c(truth, designs[[candidate]], common))
+    out <- glance(fit, min_pos = min_pos, min_neg = min_neg, fut = fut)
+    tibble::add_column(
+      out,
+      scenario = scenarios$scenario[j],
+      candidate_id = candidate,
+      candidate = values[candidate],
+      .before = 1
+    )
+  })
+  do.call(rbind, runs)
+}
+
+binomial_limit <- function(wins, n_trials, tail, calibration) {
+  # Use the smaller tail directly and avoid zero beta shape parameters.
+  if (calibration) {
+    limit <- rep(1, length(wins))
+    ok <- wins < n_trials
+    limit[ok] <- qbeta(
+      tail,
+      wins[ok] + 1,
+      n_trials - wins[ok],
+      lower.tail = FALSE
+    )
+  } else {
+    limit <- numeric(length(wins))
+    ok <- wins > 0
+    limit[ok] <- qbeta(tail, wins[ok], n_trials - wins[ok] + 1)
+  }
+  limit
+}
+
+numerical_candidates <- function(
+  scenarios,
+  designs,
+  values,
+  common,
+  extra,
+  min_pos,
+  min_neg,
+  fut
+) {
+  defaults <- list(
+    prior_sens = c(0.1, 0.1),
+    prior_spec = c(0.1, 0.1),
+    prior_prev = c(0.1, 0.1),
+    n_mc = 10000,
+    tol = 1e-12,
+    joint_prediction = NULL
+  )
+  if (
+    length(extra) &&
+      (is.null(names(extra)) ||
+        anyDuplicated(names(extra)) ||
+        !all(names(extra) %in% names(defaults)))
+  ) {
+    stop(
+      "For numerical evaluation, use unique named priors, n_mc, tol, or joint_prediction in ..."
+    )
+  }
+  defaults[names(extra)] <- extra
+  args <- c(
+    common,
+    defaults,
+    list(min_pos = min_pos, min_neg = min_neg, fut = fut)
+  )
+
+  # The conditional distribution of outcomes is shared across prevalences.
+  # Group exact numeric matches, preserving distinct values even when rounded
+  # scenario labels would coincide.
+  se <- scenarios$sens_true
+  sp <- scenarios$spec_true
+  groups <- split(seq_len(nrow(scenarios)), paste(match(se, se), match(sp, sp)))
+  original_order <- order(unlist(groups, use.names = FALSE))
+
+  runs <- lapply(seq_along(designs), function(i) {
+    design <- designs[[i]]
+    looks <- design$n_at_looks
+    by_accuracy <- lapply(groups, function(rows) {
+      truth <- list(
+        sens_true = se[rows[1]],
+        spec_true = sp[rows[1]],
+        prev_true = scenarios$prev_true[rows]
+      )
+      do.call(operating_characteristics, c(truth, design, args))
+    })
+    oc <- do.call(rbind, by_accuracy)[original_order, , drop = FALSE]
+    settings <- list(
+      scenario = scenarios$scenario,
+      candidate_id = i,
+      candidate = values[i],
+      sens_true = se,
+      spec_true = sp,
+      endpoint = args$endpoint,
+      sens_pg = if (args$endpoint != "spec") args$sens_pg else NA_real_,
+      spec_pg = if (args$endpoint != "sens") args$spec_pg else NA_real_,
+      prior_sens = list(args$prior_sens),
+      prior_spec = list(args$prior_spec),
+      prior_prev = list(args$prior_prev),
+      succ_sens = if (args$endpoint != "spec") design$succ_sens else NA_real_,
+      succ_spec = if (args$endpoint != "sens") design$succ_spec else NA_real_,
+      n_at_looks = list(looks),
+      max_n = max(looks),
+      min_pos = min_pos,
+      min_neg = min_neg,
+      fut = fut,
+      method = args$method,
+      n_mc = if (args$method == "mc" && fut > 0 && length(looks) > 1) {
+        args$n_mc
+      } else {
+        NA_integer_
+      },
+      tol = args$tol
+    )
+    tibble::as_tibble(c(settings, as.list(oc)))
+  })
+  do.call(rbind, runs)
 }

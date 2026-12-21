@@ -17,7 +17,7 @@
 * `summary()` applies stopping rules to a `multi_trial()` simulation. Simulations and detailed summaries support `print()`, `tidy()`, `glance()`, and `augment()`. The default data frame from `summarise_trials()` is unchanged.
 * `plot()` and `ggplot2::autoplot()` show stopping decisions, enrolment, predictive probabilities, and individual trial trajectories. `estimate_bias()` assesses posterior medians and credible interval coverage at stopping.
 * `compare_rules()` calculates paired differences and Monte Carlo standard errors on the same simulated trials. `sim_grid()` evaluates combinations of simulation settings and records the seed for each run.
-* `calibrate_threshold()` searches for a posterior threshold under specified null scenarios. `sample_size()` compares adaptive schedules under specified alternatives. Both searches account for binding futility and use simultaneous one-sided binomial limits for selection.
+* `calibrate_threshold()` searches for a posterior threshold under specified null scenarios. `sample_size()` compares adaptive schedules under specified alternatives. Both use simultaneous one-sided binomial limits by default. Set `evaluation = "numerical"` to use `operating_characteristics()` and account for truncation when checking the type I error and power targets.
 * `analyse_interim()` applies the trial rules to a cumulative diagnostic table. `stopping_boundaries()` tabulates how many correct classifications are required for posterior success at each reference count.
 
 * `multi_trial(method = "exact")` calculates marginal and joint predictive probabilities of success by summing over the future reference counts and the two conditional beta-binomial distributions.
@@ -32,7 +32,7 @@
 
 ## Documentation
 
-* Both vignettes use `operating_characteristics()` to check simulations. The sensitivity example also uses conditional crossing probabilities to bound type I error across all prevalences.
+* Both vignettes illustrate numerical calibration and sizing and compare the operating characteristics with simulations. The sensitivity example also uses conditional crossing probabilities to bound type I error across all prevalences.
 * Both vignettes show the analysis code alongside the results and use saved calculations by default. To repeat the calculations, set `refresh: true` under `params` in the vignette’s YAML header and knit the R Markdown file.
 * The GeneSearch vignette compares `adaptDiag` with the Appendix R code of Broglio et al. (2014) under both partial nulls at 10% and 20% prevalence. It illustrates how the minimum of 35 histology-positive participants affects the timing of decisions and the one-sided type I error rate.
 * The GeneSearch vignette uses `multi_trial()` and `summarise_trials()` to assess the design with 60 histology positives and 11 analyses from 200 to 700 participants. It checks simulated power and one-sided type I error under both partial nulls against a numerical calculation in R. The design meets the targets at 20% prevalence but misses them at 15% and 30%. Refreshing the vignette no longer requires a C++ compiler.

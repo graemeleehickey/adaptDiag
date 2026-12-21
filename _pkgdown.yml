@@ -43,7 +43,7 @@ reference:
       - estimate_bias
 
   - title: Design and sample size
-    desc: Search across adaptive designs or calculate a fixed sample size for an exact binomial test.
+    desc: Compare adaptive designs numerically or by simulation, or calculate a fixed sample size for an exact binomial test.
     contents:
       - calibrate_threshold
       - binom_sample_size

@@ -928,12 +928,90 @@ The solid curves show the numerical probabilities with exact prediction. The poi
 
 At 15% prevalence, only 105 histology positives are expected by 700 participants. Even without futility stopping, joint power is only `r pct(no_fut$power[1])`. At higher prevalence, more trials are eligible for early success. With exact prediction the specificity-null error first exceeds 5% at `r prev_label(min(grid$prevalence[grid$spec_null > 0.05]))` on the grid, followed by the sensitivity-null error at `r prev_label(min(grid$prevalence[grid$sens_null > 0.05]))`. Both exceed 5% at 30% prevalence.
 
+## Exploring other thresholds and sample sizes at 20% prevalence
+
+With the original analysis schedule and a minimum of 60 histology positives, could we lower the posterior threshold? We use `calibrate_threshold()` to find the smallest candidate for which the one-sided type I error is at most 5% under both partial nulls. We repeat the search ignoring futility to allow for trials that continue after a futility recommendation.
+
+`evaluation = "numerical"` uses `operating_characteristics()` to calculate the probabilities of success. The separate argument `method = "exact"` specifies how we calculate the predictive probability at each interim analysis. The table gives the larger of the two partial-null probabilities, including an upper bound on any probability omitted from the numerical calculation.
+
+```{r joint-calibration, eval = isTRUE(get0("refresh_results"))}
+partial_nulls <- data.frame(
+  scenario = c("Sensitivity", "Specificity"),
+  sens_true = c(0.70, 1), spec_true = c(1, 0.90), prev_true = 0.20
+)
+
+calibrate <- function(fut, thresholds, looks) {
+  calibrate_threshold(
+    partial_nulls, thresholds, n_at_looks = looks, alpha = 0.05,
+    endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
+    min_pos = 60, min_neg = 0, fut = fut,
+    method = "exact", evaluation = "numerical"
+  )
+}
+thresholds <- c(0.983, 0.984, 0.985, 0.986)
+binding <- calibrate(0.05, thresholds, seq(200, 700, 50))
+nonbinding <- calibrate(0, thresholds, seq(200, 700, 50))
+```
+
+```{r joint-calibration-table, echo = FALSE}
+knitr::kable(
+  data.frame(
+    Threshold = binding$candidates$threshold,
+    "Binding futility" = rate(binding$candidates$worst_limit),
+    "No futility" = rate(nonbinding$candidates$worst_limit),
+    check.names = FALSE
+  ),
+  row.names = FALSE, align = rep("r", 3)
+)
+```
+
+The first qualifying threshold is **`r binding$selected`** with binding futility and **`r nonbinding$selected`** when futility is ignored. At 0.984 the specificity-null error exceeds 5% if recruitment continues after every futility recommendation.
+
+We retain the original threshold of 0.985 and compare three maximum sample sizes. For each schedule, `sample_size()` calculates the predictive probability of success using that schedule's final sample size. Power assumes binding futility and excludes any omitted probability.
+
+```{r joint-sizing, eval = isTRUE(get0("refresh_results"))}
+joint_size <- sample_size(
+  data.frame(sens_true = 0.824, spec_true = 0.963, prev_true = 0.20),
+  n_at_looks = lapply(c(600, 650, 700), function(n) seq(200, n, 50)),
+  power = 0.90, endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
+  succ_sens = 0.985, succ_spec = 0.985, min_pos = 60, min_neg = 0,
+  fut = 0.05, method = "exact", evaluation = "numerical"
+)
+
+# Reassess type I error for the selected schedule.
+short_null <- calibrate(0.05, 0.985, joint_size$selected_looks)
+short_bound <- calibrate(0, 0.985, joint_size$selected_looks)
+```
+
+```{r joint-sizing-table, echo = FALSE}
+stopifnot(
+  max(abs(binding$results$type1_error[binding$results$candidate == 0.985] -
+            exact$success[2:3])) < 1e-11,
+  max(abs(nonbinding$results$type1_error[nonbinding$results$candidate == 0.985] -
+            bounds$success[2:3])) < 1e-11,
+  abs(joint_size$results$power[joint_size$results$max_n == 700] -
+        exact$success[1]) < 1e-11
+)
+knitr::kable(
+  data.frame(
+    "Maximum N" = joint_size$results$max_n,
+    "Joint power" = rate(joint_size$results$power),
+    "Mean N" = round(joint_size$results$n_avg, 1),
+    check.names = FALSE
+  ),
+  row.names = FALSE, align = rep("r", 3)
+)
+```
+
+Of the three schedules, **`r joint_size$selected` participants** is the smallest maximum giving at least 90% power. With this schedule, the sensitivity-null and specificity-null error rates are `r rate(short_null$results$type1_error[1])` and `r rate(short_null$results$type1_error[2])`, respectively. Even ignoring futility, the larger error rate is `r rate(short_bound$candidates$worst_limit)`. This exploratory comparison applies at 20% prevalence. The prevalence analysis above retains the original maximum of 700.
+
 ```{r save-results, eval = isTRUE(get0("refresh_results")), include = FALSE}
 session <- capture.output(sessionInfo())
 package_version <- as.character(packageVersion("adaptDiag"))
 looks <- seq(200, 700, 50)
 save(
   published, joint, joint_grid, sens_grid, spec_grid, joint_curves,
+  binding, nonbinding, joint_size, short_null, short_bound,
   looks, session, package_version,
   file = "julian-results.rda", compress = "xz"
 )
