@@ -1,7 +1,7 @@
 ---
 title: "Calibrating a success threshold for sensitivity"
 params:
-  refresh: false  # Set to true to repeat the calculations and update the saved results.
+  refresh: false
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -25,10 +25,10 @@ knitr::opts_chunk$set(
   out.width = "100%",
   dpi = 144
 )
-# get0() skips recalculation when knitr extracts R code without running setup.
-refresh_results <- params$refresh || !file.exists("type1-error-results.rda")
+results_file <- "type1-error-results.rda"
+refresh_results <- params$refresh || !file.exists(results_file)
 if (!refresh_results) {
-  load("type1-error-results.rda")
+  load(results_file)
 }
 pct <- function(x) sprintf("%.2f%%", 100 * x)
 interval <- function(x) paste(pct(x$lower), "to", pct(x$upper))
@@ -37,6 +37,8 @@ interval <- function(x) paste(pct(x$lower), "to", pct(x$upper))
 In the [GeneSearch example](julian.html), sensitivity and specificity are co-primary endpoints. Here we consider a trial with the single objective of demonstrating that sensitivity exceeds 0.70. We require at least 90% power at a true sensitivity of 0.824, with a one-sided type I error rate of at most 5%. The anticipated prevalence is 20%. As the number of reference positives determines the information available for estimating sensitivity, we also consider prevalences ranging from 15% to 30%.
 
 We first calculate the sample size for a fixed design and then consider an adaptive design with interim analyses for success and futility. We assume independent observations, constant prevalence and test performance, and complete paired test results at each analysis.
+
+By default, the vignette uses saved results for the adaptive design. To repeat the numerical calculations and simulations, set `refresh: true` under `params` in the YAML header and knit the vignette. This updates `type1-error-results.rda`.
 
 ## Fixed sample size
 
@@ -110,8 +112,8 @@ We consider maximum sample sizes of 850 and 1,000, with the first analysis at 25
 
 ```{r screen, eval = isTRUE(get0("refresh_results"))}
 screen_design <- function(looks, threshold) {
-  sens <- crossing(looks, threshold, "sens")$power
-  spec <- crossing(looks, threshold, "spec")$power
+  sens <- crossing(looks, threshold, "sens")[["power"]]
+  spec <- crossing(looks, threshold, "spec")[["power"]]
   data.frame(max_n = max(looks), threshold, sens = max(sens), spec = max(spec))
 }
 
@@ -129,8 +131,11 @@ options_by_cap <- passing[!duplicated(passing$max_n), ]
 stopifnot(identical(options_by_cap$max_n, c(850, 1000)))
 ```
 
-```{r screen-table, echo = FALSE}
+```{r six-analyses}
 shown <- subset(screen, max_n == 1000)
+```
+
+```{r screen-table, echo = FALSE}
 knitr::kable(
   data.frame(
     Threshold = sprintf("%.3f", shown$threshold),
@@ -278,7 +283,6 @@ assess <- function(fit, min_pos, min_neg) {
 </details>
 
 ```{r sensitivity-rules}
-RNGkind("Mersenne-Twister", "Inversion", "Rejection")
 workers <- 4L
 looks <- seq(250, 1000, 150)
 threshold <- 0.988
@@ -305,6 +309,7 @@ sensitivity_trial <- function(sensitivity, prevalence, trials, seed) {
 ```
 
 ```{r sensitivity-design, eval = isTRUE(get0("refresh_results"))}
+RNGkind("Mersenne-Twister", "Inversion", "Rejection")
 single <- rbind(
   sensitivity_trial(0.70, 0.20, 20000L, seed = 61001L),
   sensitivity_trial(0.824, 0.20, 20000L, seed = 61002L)
@@ -344,13 +349,17 @@ futility <- compare_rules(
 )
 ```
 
-```{r futility-table, echo = FALSE}
+```{r futility-at-20}
+reference <- subset(futility, fut == 0 & prev_true == 0.20)
 binding <- subset(futility, fut == 0.05)
 impact <- subset(binding, prev_true == 0.20)
+```
+
+```{r futility-table, echo = FALSE}
 knitr::kable(
   data.frame(
     Scenario = c("Null", "Alternative"),
-    "No futility" = pct(subset(futility, fut == 0 & prev_true == 0.20)$power),
+    "No futility" = pct(reference$power),
     "Binding futility" = pct(impact$power),
     "Change (pp)" = sprintf("%.2f", 100 * impact$power_change),
     "Mean N saved" = round(impact$n_saved, 1),
@@ -426,16 +435,6 @@ stopifnot(all(single_grid$power_lower >= 0.90), all(null$power <= selected$sens)
 
 </details>
 
-```{r save-results, eval = isTRUE(get0("refresh_results")), include = FALSE}
-session <- capture.output(sessionInfo())
-package_version <- as.character(packageVersion("adaptDiag"))
-save(
-  screen, options_by_cap, selected, calibration, sizing, single, single_grid,
-  futility, looks, session, package_version,
-  file = "type1-error-results.rda", compress = "xz"
-)
-```
-
 ```{r single-plot, echo = FALSE, fig.alt = "Simulated sensitivity power and simultaneous lower limits at seven prevalences. All lower limits exceed 90 percent."}
 par(mar = c(4.3, 4.5, 0.8, 0.5), las = 1)
 plot(
@@ -468,3 +467,13 @@ points(100 * single_grid$prevalence, 100 * single_grid$power, pch = 19, col = "#
 ```
 
 The solid line joins the numerical power values, the points give the simulation estimates, and the bars extend to the simultaneous lower confidence limits. The smallest lower limit is `r pct(min(single_grid$power_lower))` at `r 100 * single_grid$prevalence[which.min(single_grid$power_lower)]`% prevalence. All seven lower limits exceed 90% (dashed line). The power assessment is specific to the seven prevalences considered. The type I error bound applies at any prevalence under the assumed model.
+
+```{r save-results, eval = isTRUE(get0("refresh_results")), include = FALSE}
+session <- capture.output(sessionInfo())
+package_version <- as.character(packageVersion("adaptDiag"))
+save(
+  screen, options_by_cap, selected, calibration, sizing, single, single_grid,
+  futility, looks, session, package_version,
+  file = results_file, compress = "xz"
+)
+```

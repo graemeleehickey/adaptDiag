@@ -1,7 +1,7 @@
 ---
 title: "Evaluating sensitivity and specificity for the GeneSearch assay"
 params:
-  refresh: false  # Set to true to repeat the calculations and update the saved results.
+  refresh: false
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -25,19 +25,25 @@ knitr::opts_chunk$set(
   out.width = "100%",
   dpi = 144
 )
-# get0() skips recalculation when knitr extracts R code without running setup.
-refresh_results <- params$refresh || !file.exists("julian-results.rda")
-refresh_pairs <- params$refresh || !file.exists("broglio-pairs.rds")
+results_file <- "julian-results.rda"
+pairs_file <- "broglio-pairs.rds"
+refresh_results <- params$refresh || !file.exists(results_file)
+refresh_pairs <- params$refresh || !file.exists(pairs_file)
 if (!refresh_results) {
-  load("julian-results.rda")
+  load(results_file)
+}
+if (!refresh_pairs) {
+  broglio <- readRDS(pairs_file)
 }
 pct <- function(x) sprintf("%.2f%%", 100 * x)
-interval <- function(x) paste(pct(x$lower), "to", pct(x$upper))
+rate <- function(x) sprintf("%.3f%%", 100 * x)
 ```
 
 Julian et al. (2008) evaluated the GeneSearch Breast Lymph Node assay for intraoperative detection of sentinel lymph node metastases in patients with early-stage breast cancer. Histology was the reference standard. We first consider the design described by Broglio et al. (2014, Section 6) and then assess the effect of increasing the minimum number of histology positives from 35 to 60.
 
 The objective is to demonstrate that sensitivity exceeds 0.70 and specificity exceeds 0.90. We require at least 90% power to meet both criteria at a true sensitivity of 0.824 and specificity of 0.963, with a one-sided type I error rate of at most 5%. The [revised design](#revised-design) meets these targets at the anticipated prevalence of 20%. We also assess power and type I error at prevalences from 15% to 30%.
+
+By default, the vignette uses the results saved in `broglio-pairs.rds` and `julian-results.rda`. To repeat the simulations and numerical calculations, set `refresh: true` under `params` in the YAML header and knit the vignette. This updates both files and requires the `VGAM` package for the 80,000 paired trials.
 
 ## The design reported by Broglio et al.
 
@@ -459,11 +465,6 @@ broglio <- simulate_pairs(workers = 4L)
 ```
 
 ```{r paired-results, include = FALSE}
-if (!refresh_pairs) {
-  broglio <- readRDS("broglio-pairs.rds")
-} else {
-  saveRDS(broglio, "broglio-pairs.rds", compress = "xz")
-}
 stopifnot(identical(scenarios, broglio$scenarios), identical(blocks, broglio$blocks))
 ```
 
@@ -526,7 +527,6 @@ stopifnot(
 </details>
 
 ```{r published-table, echo = FALSE}
-rate <- function(x) sprintf("%.3f%%", 100 * x)
 knitr::kable(
   data.frame(
     Prevalence = sprintf("%.0f%%", 100 * sc$prevalence),
@@ -555,11 +555,17 @@ Like Section 6, `adaptDiag` uses a strict inequality for futility. Applying the 
 
 The analyses are scheduled by total enrolment. At each analysis, however, the denominators for sensitivity and specificity are the numbers of histology positives and negatives, respectively. These counts determine how many classification errors each endpoint can tolerate and still meet its posterior probability criterion. The unconditional type I error rate averages over the possible sequences of reference counts, whose probabilities depend on prevalence.
 
-The effect is particularly marked at the first analysis. At prevalence $p$, the number of histology positives among the first 200 participants follows a $\mathrm{Binomial}(200, p)$ distribution. The probability of having at least 35 positives is therefore **`r pct(pbinom(34, 200, 0.10, lower.tail = FALSE))` at 10% prevalence** and **`r pct(pbinom(34, 200, 0.20, lower.tail = FALSE))` at 20% prevalence**.
+The effect is particularly marked at the first analysis. At prevalence $p$, the number of histology positives among the first 200 participants follows a $\mathrm{Binomial}(200, p)$ distribution.
+
+```{r first-analysis}
+eligible_35 <- pbinom(34, 200, c(0.10, 0.20), lower.tail = FALSE)
+```
+
+The probability of having at least 35 positives is **`r pct(eligible_35[1])` at 10% prevalence** and **`r pct(eligible_35[2])` at 20% prevalence**.
 
 The minimum of 35 positives applies under **both** partial nulls. Even with perfect sensitivity, a trial cannot declare success on the strength of the specificity results before this minimum is met. At 20% prevalence, more trials are eligible for early stopping. Each additional eligible analysis provides an opportunity to meet both success criteria by chance. An early success counts even if the criteria would no longer be met at 700 participants.
 
-```{r cumulative-error, echo = FALSE, fig.height = 3.4, fig.alt = "Cumulative probability of joint success by enrolment under each partial null. At 20% prevalence errors accrue earlier and exceed 5% by the final analysis. Both curves at 10% end below 5%."}
+```{r cumulative-error}
 planned <- broglio$design$looks
 cumulative <- vapply(by_scenario, function(x) {
   wins <- x$n_vgam[x$vgam == 3]
@@ -567,6 +573,9 @@ cumulative <- vapply(by_scenario, function(x) {
 }, numeric(length(planned)))
 rownames(cumulative) <- planned
 stopifnot(all(cumulative[nrow(cumulative), ] == estimates$appendix))
+```
+
+```{r cumulative-plot, echo = FALSE, fig.height = 3.4, fig.alt = "Cumulative probability of joint success by enrolment under each partial null. At 20% prevalence errors accrue earlier and exceed 5% by the final analysis. Both curves at 10% end below 5%."}
 par(mfrow = c(1, 2), mar = c(4, 3.8, 2.1, 0.6), las = 1)
 cols <- c("#126374", "#AD4128")
 for (endpoint in c("Sensitivity", "Specificity")) {
@@ -598,7 +607,11 @@ We retain the original schedule, performance goals, posterior thresholds, and in
 
 By default, `multi_trial()` calculates the predictive probability of success by summing over the possible numbers of additional histology positives and the corresponding test results. This removes the variability of the 10,000 predictive draws at each interim analysis. We also evaluate the [Appendix rule](#numerical-check), which stops for futility with at most 500 successful draws.
 
-At 20% prevalence, the probability of reaching the minimum by the first analysis drops from `r pct(pbinom(34, 200, 0.20, lower.tail = FALSE))` to `r pct(pbinom(59, 200, 0.20, lower.tail = FALSE))`. By 300 participants, `r pct(pbinom(59, 300, 0.20, lower.tail = FALSE))` of recruitment sequences contain at least 60 histology positives.
+```{r revised-minimum}
+eligible_60 <- pbinom(59, c(200, 300), 0.20, lower.tail = FALSE)
+```
+
+At 20% prevalence, the probability of reaching the minimum by the first analysis drops from `r pct(eligible_35[2])` to `r pct(eligible_60[1])`. By 300 participants, `r pct(eligible_60[2])` of recruitment sequences contain at least 60 histology positives.
 
 ## Operating characteristics at 20% prevalence
 
@@ -645,7 +658,6 @@ assess <- function(fit) {
 </details>
 
 ```{r joint-design}
-RNGkind("Mersenne-Twister", "Inversion", "Rejection")
 workers <- 4L
 
 joint_trial <- function(sensitivity, specificity, prevalence, trials, seed) {
@@ -671,6 +683,7 @@ joint_trial <- function(sensitivity, specificity, prevalence, trials, seed) {
 ```
 
 ```{r simulate-joint, eval = isTRUE(get0("refresh_results"))}
+RNGkind("Mersenne-Twister", "Inversion", "Rejection")
 joint <- rbind(
   joint_trial(0.824, 0.963, 0.20, 20000L, seed = 72001L),
   joint_trial(0.70, 1.00, 0.20, 20000L, seed = 72002L),
@@ -787,8 +800,8 @@ evaluate_rules <- function(sensitivity, specificity, scenario) {
       prevalence = oc$prev_true, rule, scenario, mean_n = oc$n_avg,
       success = oc$power, early = oc$early_success,
       futility = oc$stop_futility, bound = oc$truncation_bound,
-      power_change = if (rule == "appendix") NA_real_ else oc$power_change,
-      n_saved = if (rule == "appendix") NA_real_ else oc$n_saved
+      power_change = if (rule == "appendix") NA_real_ else oc[["power_change"]],
+      n_saved = if (rule == "appendix") NA_real_ else oc[["n_saved"]]
     )
   }
   rbind(
@@ -988,7 +1001,7 @@ short_null <- calibrate(0.05, 0.985, joint_size$selected_looks)
 short_bound <- calibrate(0, 0.985, joint_size$selected_looks)
 ```
 
-```{r joint-sizing-table, echo = FALSE}
+```{r check-sizing}
 stopifnot(
   max(abs(binding$results$type1_error[binding$results$candidate == 0.985] -
             exact$success[2:3])) < 1e-11,
@@ -997,6 +1010,9 @@ stopifnot(
   abs(joint_size$results$power[joint_size$results$max_n == 700] -
         exact$success[1]) < 1e-11
 )
+```
+
+```{r joint-sizing-table, echo = FALSE}
 knitr::kable(
   data.frame(
     "Maximum N" = joint_size$results$max_n,
@@ -1018,8 +1034,12 @@ save(
   published, joint, joint_grid, sens_grid, spec_grid, joint_curves,
   binding, nonbinding, joint_size, short_null, short_bound,
   looks, session, package_version,
-  file = "julian-results.rda", compress = "xz"
+  file = results_file, compress = "xz"
 )
+```
+
+```{r save-pairs, eval = isTRUE(get0("refresh_pairs")), include = FALSE}
+saveRDS(broglio, pairs_file, compress = "xz")
 ```
 
 ## References
