@@ -200,6 +200,8 @@ function starts a local socket cluster and closes it on completion.
 
 ## See also
 
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+for numerical evaluation without simulation,
 [`summarise_trials()`](https://graemeleehickey.github.io/adaptDiag/reference/summarise_trials.md)
 for stopping decisions,
 [trial_methods](https://graemeleehickey.github.io/adaptDiag/reference/trial_methods.md)

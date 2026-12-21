@@ -36,6 +36,14 @@
 
 ### New features
 
+- [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+  calculates success and futility probabilities and mean enrolment
+  without simulating trials. It accepts a vector of prevalences and
+  supports exact prediction or averaging over Monte Carlo predictive
+  draws. Set `details = TRUE` for results by analysis and add `tol = 0`
+  for success probabilities conditional on every possible final
+  reference count.
+
 - [`summary()`](https://rdrr.io/r/base/summary.html) applies stopping
   rules to a
   [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
@@ -89,6 +97,9 @@
 
 ### Bug fixes
 
+- A symmetric beta posterior now gives a probability of exactly 0.5
+  above a performance goal of 0.5. This prevents rounding from turning a
+  tie at the success threshold into a failure.
 - Parallel simulations now use the main R session’s library paths, so
   the workers can find the same package version when several versions
   are installed.
@@ -105,6 +116,10 @@
 
 ### Documentation
 
+- Both vignettes use
+  [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+  to check simulations. The sensitivity example also uses conditional
+  crossing probabilities to bound type I error across all prevalences.
 - Both vignettes show the analysis code alongside the results and use
   saved calculations by default. To repeat the calculations, set
   `refresh: true` under `params` in the vignette’s YAML header and knit

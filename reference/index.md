@@ -1,5 +1,13 @@
 # Package index
 
+## Numerical operating characteristics
+
+Calculate power, type I error, stopping probabilities, and mean
+enrolment across prevalences.
+
+- [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+  : Numerical operating characteristics of an adaptive diagnostic trial
+
 ## Simulation
 
 Simulate diagnostic trials and summarise their operating

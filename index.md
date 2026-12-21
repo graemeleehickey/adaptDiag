@@ -20,10 +20,10 @@ The released version of `adaptDiag` is available from CRAN.
 install.packages("adaptDiag")
 ```
 
-The example below uses the development version, available from
+The examples below use the development version, available from
 [GitHub](https://github.com/graemeleehickey/adaptDiag). It includes
-exact prediction, paired comparisons of stopping rules, and
-simulation-based searches for adaptive designs.
+numerical operating characteristics, paired comparisons of stopping
+rules, and simulation-based searches for adaptive designs.
 
 ``` r
 
@@ -112,7 +112,40 @@ For a fixed design,
 gives the required number of reference positives or negatives for a
 one-sided exact binomial test.
 
-## Inspecting the results
+## Numerical operating characteristics
+
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+evaluates the same design without simulating trial data. We calculate
+power at three prevalences with binding futility and exact prediction.
+
+``` r
+
+oc <- operating_characteristics(
+  sens_true = 0.824, spec_true = 0.963, prev_true = c(0.15, 0.20, 0.25),
+  sens_pg = 0.70, spec_pg = 0.90, succ_sens = 0.985, succ_spec = 0.985,
+  n_at_looks = c(200, 300, 400), min_pos = 30, min_neg = 50,
+  fut = 0.05, method = "exact"
+)
+knitr::kable(
+  oc[c("prev_true", "power", "early_success", "stop_futility", "n_avg")],
+  digits = c(2, 4, 4, 4, 1)
+)
+```
+
+| prev_true |  power | early_success | stop_futility | n_avg |
+|----------:|-------:|--------------:|--------------:|------:|
+|      0.15 | 0.5866 |        0.4427 |        0.2020 | 314.2 |
+|      0.20 | 0.7102 |        0.5644 |        0.1375 | 289.5 |
+|      0.25 | 0.8004 |        0.6520 |        0.0890 | 281.4 |
+
+Under a null scenario, `power` gives the type I error rate. Set
+`details = TRUE` for stopping probabilities at each analysis. With
+`method = "mc"`, the function averages over the binomial distribution of
+successful predictive draws. Neither method requires a seed. The result
+includes a bound on the probability omitted by truncating the count
+distributions.
+
+## Inspecting the simulation results
 
 [`summary()`](https://rdrr.io/r/base/summary.html) applies one set of
 stopping rules. The broom methods return one row per operating

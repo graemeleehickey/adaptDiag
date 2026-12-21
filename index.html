@@ -84,7 +84,7 @@
 <p>The released version of <code>adaptDiag</code> is available from CRAN.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"adaptDiag"</span><span class="op">)</span></span></code></pre></div>
-<p>The example below uses the development version, available from <a href="https://github.com/graemeleehickey/adaptDiag" class="external-link">GitHub</a>. It includes exact prediction, paired comparisons of stopping rules, and simulation-based searches for adaptive designs.</p>
+<p>The examples below use the development version, available from <a href="https://github.com/graemeleehickey/adaptDiag" class="external-link">GitHub</a>. It includes numerical operating characteristics, paired comparisons of stopping rules, and simulation-based searches for adaptive designs.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"graemeleehickey/adaptDiag"</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
@@ -134,10 +134,59 @@
 <p>The same <code>fit</code> can be used to vary <code>fut</code>, <code>min_pos</code>, and <code>min_neg</code>. Changes to the success thresholds, priors, performance goals, or analysis schedule require a new call to <code><a href="reference/multi_trial.html">multi_trial()</a></code>. For a fixed design, <code><a href="reference/binom_sample_size.html">binom_sample_size()</a></code> gives the required number of reference positives or negatives for a one-sided exact binomial test.</p>
 </div>
 <div class="section level2">
-<h2 id="inspecting-the-results">Inspecting the results<a class="anchor" aria-label="anchor" href="#inspecting-the-results"></a>
+<h2 id="numerical-operating-characteristics">Numerical operating characteristics<a class="anchor" aria-label="anchor" href="#numerical-operating-characteristics"></a>
+</h2>
+<p><code><a href="reference/operating_characteristics.html">operating_characteristics()</a></code> evaluates the same design without simulating trial data. We calculate power at three prevalences with binding futility and exact prediction.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">oc</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/operating_characteristics.html">operating_characteristics</a></span><span class="op">(</span></span>
+<span>  sens_true <span class="op">=</span> <span class="fl">0.824</span>, spec_true <span class="op">=</span> <span class="fl">0.963</span>, prev_true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="fl">0.20</span>, <span class="fl">0.25</span><span class="op">)</span>,</span>
+<span>  sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>, succ_sens <span class="op">=</span> <span class="fl">0.985</span>, succ_spec <span class="op">=</span> <span class="fl">0.985</span>,</span>
+<span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">300</span>, <span class="fl">400</span><span class="op">)</span>, min_pos <span class="op">=</span> <span class="fl">30</span>, min_neg <span class="op">=</span> <span class="fl">50</span>,</span>
+<span>  fut <span class="op">=</span> <span class="fl">0.05</span>, method <span class="op">=</span> <span class="st">"exact"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span></span>
+<span>  <span class="va">oc</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"prev_true"</span>, <span class="st">"power"</span>, <span class="st">"early_success"</span>, <span class="st">"stop_futility"</span>, <span class="st">"n_avg"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>  digits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr>
+<th align="right">prev_true</th>
+<th align="right">power</th>
+<th align="right">early_success</th>
+<th align="right">stop_futility</th>
+<th align="right">n_avg</th>
+</tr></thead>
+<tbody>
+<tr>
+<td align="right">0.15</td>
+<td align="right">0.5866</td>
+<td align="right">0.4427</td>
+<td align="right">0.2020</td>
+<td align="right">314.2</td>
+</tr>
+<tr>
+<td align="right">0.20</td>
+<td align="right">0.7102</td>
+<td align="right">0.5644</td>
+<td align="right">0.1375</td>
+<td align="right">289.5</td>
+</tr>
+<tr>
+<td align="right">0.25</td>
+<td align="right">0.8004</td>
+<td align="right">0.6520</td>
+<td align="right">0.0890</td>
+<td align="right">281.4</td>
+</tr>
+</tbody>
+</table>
+<p>Under a null scenario, <code>power</code> gives the type I error rate. Set <code>details = TRUE</code> for stopping probabilities at each analysis. With <code>method = "mc"</code>, the function averages over the binomial distribution of successful predictive draws. Neither method requires a seed. The result includes a bound on the probability omitted by truncating the count distributions.</p>
+</div>
+<div class="section level2">
+<h2 id="inspecting-the-simulation-results">Inspecting the simulation results<a class="anchor" aria-label="anchor" href="#inspecting-the-simulation-results"></a>
 </h2>
 <p><code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> applies one set of stopping rules. The broom methods return one row per operating characteristic (<code><a href="reference/trial_methods.html">tidy()</a></code>), one per design (<code><a href="reference/trial_methods.html">glance()</a></code>), or one per trial and look (<code><a href="reference/trial_methods.html">augment()</a></code>). The intervals below quantify Monte Carlo uncertainty.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span>, min_pos <span class="op">=</span> <span class="fl">30</span>, min_neg <span class="op">=</span> <span class="fl">50</span>, fut <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="va">estimates</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/trial_methods.html">tidy</a></span><span class="op">(</span><span class="va">result</span>, conf.int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">estimates</span>, digits <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
