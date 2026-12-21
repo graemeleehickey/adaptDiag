@@ -126,10 +126,12 @@ look_status <- function(x, args, min_pos, min_neg, fut) {
   final <- x$n == max(args$n_at_looks)
   success <- eligible
   if (args$endpoint != "spec") {
-    success <- success & x$pp_sens >= args$succ_sens
+    success <- success &
+      posterior_success(x$pp_sens, args$sens_pg, args$succ_sens)
   }
   if (args$endpoint != "sens") {
-    success <- success & x$pp_spec >= args$succ_spec
+    success <- success &
+      posterior_success(x$pp_spec, args$spec_pg, args$succ_spec)
   }
   prediction <- x[[paste0("ppp_succ_", args$endpoint)]]
   futile <- eligible & !final & !success & prediction < fut

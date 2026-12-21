@@ -7,7 +7,7 @@
 #' @param endpoint Use `"sens"` for sensitivity, `"spec"` for specificity, or `"both"` (the default) for co-primary endpoints. With co-primary endpoints, both success criteria must be met at the same analysis.
 #' @param sens_pg,spec_pg Performance goals for sensitivity and specificity, each in \eqn{[0, 1]}. For a single endpoint, the unused goal and success threshold are set to 1, giving zero probability of success for that endpoint.
 #' @param prior_sens,prior_spec,prior_prev Positive, finite shape parameters for the independent beta priors on sensitivity, specificity, and prevalence, respectively. Each pair defaults to `c(0.1, 0.1)`. See Details.
-#' @param succ_sens,succ_spec Minimum posterior probabilities that sensitivity and specificity exceed their respective performance goals. Each threshold lies in \eqn{[0, 1]} and applies at all interim and final analyses.
+#' @param succ_sens,succ_spec Minimum posterior probabilities that sensitivity and specificity exceed their respective performance goals. Each threshold lies in \eqn{[0, 1]} and applies at every analysis. A threshold of 0 is always met. A threshold of 1 is met only for a goal of 0, even if a posterior probability rounds to 1.
 #' @param n_at_looks Strictly increasing vector of positive integers giving the cumulative sample size at each analysis. The last value is the maximum sample size. A single value specifies a fixed sample size.
 #' @param n_mc Number of predictive draws per interim analysis. Must be a positive integer for Monte Carlo prediction. Ignored for exact prediction or a single analysis.
 #' @param n_trials Number of independent trials to simulate. Must be a positive integer.

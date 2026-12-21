@@ -326,7 +326,7 @@ oc_advance <- function(state, hit, from, to, se, sp) {
 # A fractional prior can give a different last bit when counts are added
 # in two steps. Only denominators close to the threshold need a second test.
 oc_ties <- function(total, limit, prior, goal, threshold) {
-  if (all(prior == floor(prior)) || threshold == 0) {
+  if (all(prior == floor(prior)) || threshold %in% c(0, 1)) {
     return(NULL)
   }
   near <- function(e) {
@@ -374,8 +374,8 @@ oc_pass <- function(observed, future, errors, limit, prior, ties = NULL) {
         valid <- which(u >= 0 & u <= k)
         a <- (prior[1] + (observed - errors[valid]))
         b <- (prior[2] + errors[valid])
-        pass <- posterior_tail(ties$goal, a + (k - u[valid]), b + u[valid]) >=
-          ties$threshold
+        pp <- posterior_tail(ties$goal, a + (k - u[valid]), b + u[valid])
+        pass <- posterior_success(pp, ties$goal, ties$threshold)
         changed <- which(pass != (step == 0))
         if (length(changed)) {
           cols <- valid[changed]

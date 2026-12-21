@@ -7,18 +7,20 @@
 #' @param n_at_looks For calibration, one vector of strictly increasing cumulative sample sizes. For sizing, a list of such schedules. When schedules have the same maximum, the first qualifying schedule in the supplied order takes priority. A single vector represents one schedule.
 #' @param alpha Largest acceptable one-sided type I error probability.
 #' @param power Minimum acceptable power.
-#' @param evaluation Use `"numerical"` (default) to calculate operating characteristics with [operating_characteristics()] or `"simulation"` to simulate trials with [multi_trial()]. Simulation requires a `seed`.
+#' @param evaluation Use `"numerical"` (default) or `"simulation"`. Simulation requires a `seed`.
 #' @param method Use `"exact"` (default) or `"mc"` for prediction at interim analyses. With numerical evaluation, `"mc"` averages over the distribution of the number of successful predictive draws without generating random numbers.
 #' @param seed Integer seed required for simulation. Runs use consecutive seeds starting at `seed`, with scenarios varying fastest and candidates ordered from smallest to largest.
 #' @param n_trials Number of independent trials to simulate per candidate and scenario.
 #' @param conf.level Simultaneous one-sided confidence level across all simulated candidate and scenario combinations in this call.
 #' @param sens_pg,spec_pg Performance goals in \eqn{[0,1]}. For a single endpoint, the other goal and success threshold are ignored.
-#' @param ... Further named arguments for all candidates. Both approaches accept `prior_sens`, `prior_spec`, `prior_prev`, and `n_mc`. Simulation also accepts `ncores`. Numerical evaluation also accepts `tol` and `joint_prediction` as in [operating_characteristics()].
+#' @param ... Further named arguments for all candidates. Both approaches accept `prior_sens`, `prior_spec`, `prior_prev`, and `n_mc`. Simulation also accepts `ncores`. Numerical evaluation also accepts `tol` and `joint_prediction`.
 #' @inheritParams multi_trial
 #' @inheritParams summarise_trials
 #' @details Each candidate is evaluated with its own posterior criteria and planned maximum. The first eligible success or binding futility stop determines the outcome. Set `fut = 0` to ignore futility. For co-primary endpoints, success requires both criteria at the same analysis. The null holds when either true accuracy is at or below its performance goal. Include relevant partial nulls and prevalences explicitly.
 #'
-#' Numerical evaluation counts paths omitted by truncation as failures. Calibration uses `min(1, type1_error + truncation_bound)` for each scenario, allowing every omitted path to succeed. Sizing uses the calculated `power` directly as a lower bound. These bounds account for truncation only and exclude floating-point error. Use a smaller `tol` (default `1e-12`) near a target, or `tol = 0` to retain all paths where memory permits. Scenarios with the same true sensitivity and specificity are evaluated together across prevalences.
+#' Numerical evaluation with [operating_characteristics()] counts paths omitted by truncation as failures. Calibration uses `min(1, type1_error + truncation_bound)` for each scenario, allowing every omitted path to succeed. Sizing uses the calculated `power` directly as a lower bound. Use a smaller `tol` (default `1e-12`) near a target, or `tol = 0` to retain all paths where memory permits. Scenarios with the same true sensitivity and specificity are evaluated together across prevalences.
+#'
+#' The reported numerical bounds account for truncation only. To allow for rounding at equality, the search compares each bound with its target \eqn{p} using a tolerance of \eqn{8\epsilon \min(p, 1-p)}, where \eqn{\epsilon} is machine precision. This allowance does not change the reported bounds.
 #'
 #' To simulate trials, set `evaluation = "simulation"` and supply a `seed`. If you omit `evaluation` and supply `seed`, `n_trials`, `conf.level`, or `ncores`, the search warns that these arguments are ignored and proceeds numerically.
 #'
@@ -344,7 +346,13 @@ search_designs <- function(
     2,
     if (calibration) max else min
   )
-  pass <- if (calibration) worst <= target else worst >= target
+  # Compare the final limits, retaining the full adjustment for truncation.
+  tolerance <- if (evaluation == "numerical") target_tolerance(target) else 0
+  pass <- if (calibration) {
+    worst <= target + tolerance
+  } else {
+    worst >= target - tolerance
+  }
   candidates <- data.frame(
     candidate_id = seq_along(values),
     candidate = unname(values),

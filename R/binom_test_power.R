@@ -57,10 +57,8 @@ binom_sample_size <- function(
   # Use short blocks for small designs and bound memory for large searches.
   first <- 1
   block <- 256
-  # Allow for rounding at exact equality, relative to the smaller tail.
-  tolerance <- 8 * .Machine$double.eps
-  max_size <- alpha + tolerance * min(alpha, 1 - alpha)
-  min_power <- power - tolerance * min(power, 1 - power)
+  max_size <- alpha + target_tolerance(alpha)
+  min_power <- power - target_tolerance(power)
   while (first <= max_n) {
     last <- min(first + block - 1, max_n)
     n <- seq.int(first, last)

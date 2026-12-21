@@ -24,7 +24,7 @@ stopping_boundaries(
 
 \item{prior_sens, prior_spec}{Pairs of positive, finite beta prior shapes for sensitivity and specificity, respectively.}
 
-\item{succ_sens, succ_spec}{Minimum posterior probabilities that sensitivity and specificity exceed their respective performance goals. Each threshold lies in \eqn{[0, 1]} and applies at all interim and final analyses.}
+\item{succ_sens, succ_spec}{Minimum posterior probabilities that sensitivity and specificity exceed their respective performance goals. Each threshold lies in \eqn{[0, 1]} and applies at every analysis. A threshold of 0 is always met. A threshold of 1 is met only for a goal of 0, even if a posterior probability rounds to 1.}
 }
 \value{
 A data frame giving the endpoint, reference count, and smallest number of correct classifications satisfying the posterior threshold. \code{NA} means that success is impossible at that count.

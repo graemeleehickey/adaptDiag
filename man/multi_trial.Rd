@@ -35,7 +35,7 @@ multi_trial(
 
 \item{prior_sens, prior_spec, prior_prev}{Positive, finite shape parameters for the independent beta priors on sensitivity, specificity, and prevalence, respectively. Each pair defaults to \code{c(0.1, 0.1)}. See Details.}
 
-\item{succ_sens, succ_spec}{Minimum posterior probabilities that sensitivity and specificity exceed their respective performance goals. Each threshold lies in \eqn{[0, 1]} and applies at all interim and final analyses.}
+\item{succ_sens, succ_spec}{Minimum posterior probabilities that sensitivity and specificity exceed their respective performance goals. Each threshold lies in \eqn{[0, 1]} and applies at every analysis. A threshold of 0 is always met. A threshold of 1 is met only for a goal of 0, even if a posterior probability rounds to 1.}
 
 \item{n_at_looks}{Strictly increasing vector of positive integers giving the cumulative sample size at each analysis. The last value is the maximum sample size. A single value specifies a fixed sample size.}
 

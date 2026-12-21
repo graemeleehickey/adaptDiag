@@ -37,7 +37,7 @@ analyse_interim(
 
 \item{prior_sens, prior_spec, prior_prev}{Positive, finite shape parameters for the independent beta priors on sensitivity, specificity, and prevalence, respectively. Each pair defaults to \code{c(0.1, 0.1)}. See Details.}
 
-\item{succ_sens, succ_spec}{Minimum posterior probabilities that sensitivity and specificity exceed their respective performance goals. Each threshold lies in \eqn{[0, 1]} and applies at all interim and final analyses.}
+\item{succ_sens, succ_spec}{Minimum posterior probabilities that sensitivity and specificity exceed their respective performance goals. Each threshold lies in \eqn{[0, 1]} and applies at every analysis. A threshold of 0 is always met. A threshold of 1 is met only for a goal of 0, even if a posterior probability rounds to 1.}
 
 \item{min_pos, min_neg}{Minimum numbers of reference positives and negatives required for a decision, including success at the final analysis. Both must be non-negative integers. The defaults are \code{min_pos = 1} and \code{min_neg = 0} for all designs. For specificity alone, consider setting \code{min_pos = 0} and specifying a positive \code{min_neg}.}
 

@@ -1,7 +1,7 @@
 Package: adaptDiag
 Type: Package
 Title: Bayesian Adaptive Designs for Diagnostic Trials
-Version: 0.1.1.9000
+Version: 0.2.0
 Authors@R: c(
     person("Graeme L.", "Hickey",
            email = "graemeleehickey@gmail.com",
@@ -13,7 +13,7 @@ Authors@R: c(
     person(given = "Becton, Dickinson and Company",
            role = "cph")
     )
-Description: Designs and evaluates Bayesian adaptive diagnostic trials with sensitivity, specificity, or both as primary endpoints. Calculates power, type I error, stopping probabilities, and mean sample size by summing over possible trial outcomes or by simulation. Posterior probabilities determine success. Predictive probabilities for futility are calculated by exact beta-binomial summation or Monte Carlo sampling. Compares stopping rules, calibrates posterior thresholds, selects adaptive sample sizes, and analyses observed interim results.
+Description: Designs and evaluates Bayesian adaptive diagnostic trials with sensitivity, specificity, or both as primary endpoints, following the approach of Broglio et al. (2014) <doi:10.1080/10543406.2014.888569>. Calculates power, type I error, stopping probabilities, and mean sample size by summing over possible trial outcomes or by simulation. Posterior probabilities determine success. Predictive probabilities for futility are calculated by exact beta-binomial summation or Monte Carlo sampling. Compares stopping rules, calibrates posterior thresholds, selects adaptive sample sizes, and analyses observed interim results.
 License: GPL-3
 Encoding: UTF-8
 URL: https://graemeleehickey.github.io/adaptDiag/,

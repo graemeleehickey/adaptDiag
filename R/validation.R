@@ -1,3 +1,8 @@
+# Allow for rounding at an inclusive design target, relative to the smaller tail.
+target_tolerance <- function(target) {
+  8 * .Machine$double.eps * min(target, 1 - target)
+}
+
 check_probability <- function(x, name, open = FALSE) {
   if (
     !is.numeric(x) ||

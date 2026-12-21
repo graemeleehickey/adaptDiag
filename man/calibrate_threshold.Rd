@@ -51,7 +51,7 @@ sample_size(
 
 \item{n_at_looks}{For calibration, one vector of strictly increasing cumulative sample sizes. For sizing, a list of such schedules. When schedules have the same maximum, the first qualifying schedule in the supplied order takes priority. A single vector represents one schedule.}
 
-\item{...}{Further named arguments for all candidates. Both approaches accept \code{prior_sens}, \code{prior_spec}, \code{prior_prev}, and \code{n_mc}. Simulation also accepts \code{ncores}. Numerical evaluation also accepts \code{tol} and \code{joint_prediction} as in \code{\link[=operating_characteristics]{operating_characteristics()}}.}
+\item{...}{Further named arguments for all candidates. Both approaches accept \code{prior_sens}, \code{prior_spec}, \code{prior_prev}, and \code{n_mc}. Simulation also accepts \code{ncores}. Numerical evaluation also accepts \code{tol} and \code{joint_prediction}.}
 
 \item{seed}{Integer seed required for simulation. Runs use consecutive seeds starting at \code{seed}, with scenarios varying fastest and candidates ordered from smallest to largest.}
 
@@ -71,11 +71,11 @@ sample_size(
 
 \item{method}{Use \code{"exact"} (default) or \code{"mc"} for prediction at interim analyses. With numerical evaluation, \code{"mc"} averages over the distribution of the number of successful predictive draws without generating random numbers.}
 
-\item{evaluation}{Use \code{"numerical"} (default) to calculate operating characteristics with \code{\link[=operating_characteristics]{operating_characteristics()}} or \code{"simulation"} to simulate trials with \code{\link[=multi_trial]{multi_trial()}}. Simulation requires a \code{seed}.}
+\item{evaluation}{Use \code{"numerical"} (default) or \code{"simulation"}. Simulation requires a \code{seed}.}
 
 \item{power}{Minimum acceptable power.}
 
-\item{succ_sens, succ_spec}{Minimum posterior probabilities that sensitivity and specificity exceed their respective performance goals. Each threshold lies in \eqn{[0, 1]} and applies at all interim and final analyses.}
+\item{succ_sens, succ_spec}{Minimum posterior probabilities that sensitivity and specificity exceed their respective performance goals. Each threshold lies in \eqn{[0, 1]} and applies at every analysis. A threshold of 0 is always met. A threshold of 1 is met only for a goal of 0, even if a posterior probability rounds to 1.}
 }
 \value{
 A list with the following components.
@@ -96,7 +96,9 @@ Calibration reports \code{type1_error} and \code{type1_error_upper}. Sizing repo
 \details{
 Each candidate is evaluated with its own posterior criteria and planned maximum. The first eligible success or binding futility stop determines the outcome. Set \code{fut = 0} to ignore futility. For co-primary endpoints, success requires both criteria at the same analysis. The null holds when either true accuracy is at or below its performance goal. Include relevant partial nulls and prevalences explicitly.
 
-Numerical evaluation counts paths omitted by truncation as failures. Calibration uses \code{min(1, type1_error + truncation_bound)} for each scenario, allowing every omitted path to succeed. Sizing uses the calculated \code{power} directly as a lower bound. These bounds account for truncation only and exclude floating-point error. Use a smaller \code{tol} (default \code{1e-12}) near a target, or \code{tol = 0} to retain all paths where memory permits. Scenarios with the same true sensitivity and specificity are evaluated together across prevalences.
+Numerical evaluation with \code{\link[=operating_characteristics]{operating_characteristics()}} counts paths omitted by truncation as failures. Calibration uses \code{min(1, type1_error + truncation_bound)} for each scenario, allowing every omitted path to succeed. Sizing uses the calculated \code{power} directly as a lower bound. Use a smaller \code{tol} (default \code{1e-12}) near a target, or \code{tol = 0} to retain all paths where memory permits. Scenarios with the same true sensitivity and specificity are evaluated together across prevalences.
+
+The reported numerical bounds account for truncation only. To allow for rounding at equality, the search compares each bound with its target \eqn{p} using a tolerance of \eqn{8\epsilon \min(p, 1-p)}, where \eqn{\epsilon} is machine precision. This allowance does not change the reported bounds.
 
 To simulate trials, set \code{evaluation = "simulation"} and supply a \code{seed}. If you omit \code{evaluation} and supply \code{seed}, \code{n_trials}, \code{conf.level}, or \code{ncores}, the search warns that these arguments are ignored and proceeds numerically.
 

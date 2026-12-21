@@ -7,6 +7,15 @@ posterior_tail <- function(goal, a, b) {
   p
 }
 
+# A proper beta posterior has positive mass below every positive goal.
+# Even a tail probability that rounds to 1 cannot establish certainty.
+posterior_success <- function(probability, goal, threshold) {
+  if (threshold == 1) {
+    return(rep(goal == 0, length(probability)))
+  }
+  probability >= threshold
+}
+
 # Find the minimum count for success at each possible final denominator.
 # A cutoff of n + 1 means that success is impossible.
 required_correct <- function(n_max, goal, threshold, prior) {
@@ -21,7 +30,7 @@ required_correct <- function(n_max, goal, threshold, prior) {
       prior[1] + mid,
       prior[2] + (n[active] - mid)
     )
-    pass <- pp >= threshold
+    pass <- posterior_success(pp, goal, threshold)
     high[active[pass]] <- mid[pass]
     low[active[!pass]] <- mid[!pass] + 1
   }
@@ -111,7 +120,7 @@ mc_success <- function(
   a <- posterior[1] + draws
   b <- posterior[2] + future_errors
   if (is.null(cutoff)) {
-    return(posterior_tail(goal, a, b) >= threshold)
+    return(posterior_success(posterior_tail(goal, a, b), goal, threshold))
   }
   total <- correct + draws
   success <- total >= cutoff[correct + errors + size + 1]
@@ -120,8 +129,8 @@ mc_success <- function(
   # from prior + (observed + future). Preserve the original test even at ties.
   changed <- a != prior[1] + total | b != prior[2] + (errors + future_errors)
   if (any(changed)) {
-    success[changed] <- posterior_tail(goal, a[changed], b[changed]) >=
-      threshold
+    pp <- posterior_tail(goal, a[changed], b[changed])
+    success[changed] <- posterior_success(pp, goal, threshold)
   }
   success
 }

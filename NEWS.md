@@ -1,4 +1,4 @@
-# adaptDiag (development version)
+# adaptDiag 0.2.0
 
 ## Changes to existing analyses
 
@@ -10,7 +10,7 @@
 
 * `operating_characteristics()` calculates power, type I error, stopping probabilities, and mean sample size without simulating trials. It accepts a vector of prevalences and can report stopping probabilities by analysis and the probability of success conditional on the final number of reference positives.
 * `oc_grid()` evaluates combinations of test accuracy, prevalence, design settings, and stopping rules. `compare_rules()` reports differences relative to the first rule in each scenario. It also accepts a `multi_trial()` result for paired comparisons on the same simulated trials.
-* `calibrate_threshold()` selects the lowest proposed posterior probability threshold that controls type I error under the specified null scenarios. Among the proposed schedules, `sample_size()` selects the smallest maximum enrolment that meets the power target under every specified alternative. Both searches account for numerical truncation.
+* `calibrate_threshold()` selects the lowest proposed posterior probability threshold that controls type I error under the specified null scenarios. Among the proposed schedules, `sample_size()` selects the smallest maximum enrolment that meets the power target under every specified alternative. Both searches account for numerical truncation and allow for rounding when the calculated limit equals the target.
 * `oc_grid()`, `compare_rules()`, `calibrate_threshold()`, and `sample_size()` evaluate designs numerically by default. For simulation, set `evaluation = "simulation"` and supply a seed. `sim_grid()` always simulates trials.
 * `summarise_trials()` accepts a minimum number of reference negatives (`min_neg`, default 0). Set `details = TRUE` for decision counts and individual trial results at stopping, or `print_table = FALSE` to suppress the printed counts.
 * `summary()` applies stopping rules to simulated trials. New `print()`, `plot()`, `ggplot2::autoplot()`, `tidy()`, `glance()`, and `augment()` methods help inspect simulations and their summaries. `estimate_bias()` assesses bias and credible interval coverage at stopping.
@@ -22,6 +22,7 @@
 * `multi_trial()` now honours the documented defaults for performance goals, success thresholds, and priors, checks inputs before simulation, and allows `n_trials = 1`.
 * Fixed a problem that could cause parallel simulations to fail when more than one version of `adaptDiag` was installed.
 * For a symmetric beta posterior, the probability of exceeding 0.5 is now exactly 0.5. Rounding could previously cause a trial to fail the success criterion at this threshold.
+* A posterior success threshold of 1 is now met only when the performance goal is 0. Previously, rounding could lead to a declaration of success for a positive goal.
 
 ## Documentation
 
