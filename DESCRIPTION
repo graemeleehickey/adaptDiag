@@ -34,7 +34,6 @@ Imports:
 Suggests:
     broom,
     ggplot2 (>= 3.4.0),
-    Rcpp,
     rmarkdown,
     knitr,
     testthat (>= 3.0.0),
