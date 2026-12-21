@@ -5,11 +5,10 @@ studies. The objective is to demonstrate that sensitivity, specificity,
 or both exceed prespecified performance goals. The designs are based on
 the Goldilocks approach of Broglio et al. (2014).
 
-At each interim analysis, the posterior probability of exceeding the
-performance goal determines whether the trial can stop for success. If
-the success criterion is not met, the trial can stop for futility on the
-basis of the predictive probability of success at the maximum sample
-size.
+The package calculates power, type I error, stopping probabilities, and
+mean sample size numerically or by simulation. It also calibrates
+posterior success thresholds, compares analysis schedules, and analyses
+observed interim results.
 
 ## Installation
 
@@ -21,10 +20,7 @@ install.packages("adaptDiag")
 ```
 
 The examples below use the development version, available from
-[GitHub](https://github.com/graemeleehickey/adaptDiag). It includes
-numerical operating characteristics, paired comparisons of stopping
-rules, and searches for adaptive designs by simulation or numerical
-calculation.
+[GitHub](https://github.com/graemeleehickey/adaptDiag).
 
 ``` r
 
@@ -32,7 +28,7 @@ calculation.
 remotes::install_github("graemeleehickey/adaptDiag", build_vignettes = TRUE)
 ```
 
-## Comparing futility rules
+## Numerical operating characteristics
 
 Suppose that sensitivity and specificity are co-primary endpoints, with
 performance goals of 0.70 and 0.90, respectively. Analyses are planned
@@ -41,15 +37,61 @@ posterior probability of exceeding each goal must be at least 0.985 at
 the same analysis. These thresholds are illustrative and have not been
 calibrated for this design.
 
-We simulate 100 trials at a true sensitivity of 0.824, specificity of
-0.963, and prevalence of 20%.
+Decisions require at least 30 reference positives and 50 reference
+negatives. At an eligible interim analysis without success, the trial
+stops for futility if the predictive probability of meeting both
+criteria at 400 participants is below 5%.
+
+We use
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+to calculate power at three prevalences for a true sensitivity of 0.824
+and specificity of 0.963. The function sums over possible trial outcomes
+without simulating participants. By default, it calculates predictive
+probabilities exactly using the beta-binomial distributions.
+
+``` r
+
+library(adaptDiag)
+
+oc <- operating_characteristics(
+  sens_true = 0.824, spec_true = 0.963, prev_true = c(0.15, 0.20, 0.25),
+  sens_pg = 0.70, spec_pg = 0.90, succ_sens = 0.985, succ_spec = 0.985,
+  n_at_looks = c(200, 300, 400), min_pos = 30, min_neg = 50, fut = 0.05
+)
+knitr::kable(
+  oc[c("prev_true", "power", "early_success", "stop_futility", "n_avg")],
+  col.names = c("Prevalence", "Power", "Early success", "Futility", "Mean N"),
+  digits = c(2, 4, 4, 4, 1)
+)
+```
+
+| Prevalence |  Power | Early success | Futility | Mean N |
+|-----------:|-------:|--------------:|---------:|-------:|
+|       0.15 | 0.5866 |        0.4427 |   0.2020 |  314.2 |
+|       0.20 | 0.7102 |        0.5644 |   0.1375 |  289.5 |
+|       0.25 | 0.8004 |        0.6520 |   0.0890 |  281.4 |
+
+At 20% prevalence, power is 71.02% and mean enrolment is 289.5
+participants. Under a null scenario, `power` gives the type I error
+rate. The result includes a bound on the probability omitted by
+truncating the count distributions. Set `details = TRUE` for stopping
+probabilities at each analysis.
+
+For a design that uses Monte Carlo prediction, set `method = "mc"` and
+specify the number of predictive draws per interim analysis (`n_mc`).
+The numerical calculation averages over the binomial distribution of
+successful draws. Neither prediction method requires a seed in
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md).
+
+## Comparing futility rules by simulation
+
+We simulate 100 trials at 20% prevalence to compare several futility
+rules on the same data.
 [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
 analyses the data at each planned look, irrespective of whether the
 trial would have stopped at an earlier analysis.
 
 ``` r
-
-library(adaptDiag)
 
 fit <- multi_trial(
   sens_true = 0.824,
@@ -64,16 +106,18 @@ fit <- multi_trial(
   prior_spec = c(0.1, 0.1),
   prior_prev = c(0.1, 0.1),
   n_at_looks = c(200, 300, 400),
-  method = "exact",
   n_trials = 100,
   seed = 1234L
 )
 ```
 
-All rules require at least 30 reference positives and 50 reference
-negatives for a decision. With `fut = 0.05`, a trial that has not
-already succeeded stops for futility if the predictive probability of
-meeting both criteria at 400 participants is below 5%.
+[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
+and
+[`sim_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/sim_grid.md)
+use exact prediction by default. To reproduce simulations that used
+Monte Carlo prediction, specify `method = "mc"` with the original `n_mc`
+and seed. Both methods simulate trial data, so the precision of the
+estimated operating characteristics depends on `n_trials`.
 
 ``` r
 
@@ -98,53 +142,10 @@ participants (paired Monte Carlo standard error 5.63). Both rules yield
 75 successes in these 100 trials. A larger simulation is needed to
 assess any loss of power.
 
-With `method = "exact"`, the predictive probability is calculated by
-summing over the beta-binomial distributions. The default,
-`method = "mc"`, uses `n_mc` predictive draws per interim analysis. Both
-methods simulate the trial data, so the precision of the estimated
-operating characteristics still depends on `n_trials`.
-
 The same `fit` can be used to vary `fut`, `min_pos`, and `min_neg`.
 Changes to the success thresholds, priors, performance goals, or
 analysis schedule require a new call to
 [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md).
-For a fixed design,
-[`binom_sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/binom_sample_size.md)
-gives the required number of reference positives or negatives for a
-one-sided exact binomial test.
-
-## Numerical operating characteristics
-
-[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
-evaluates the same design without simulating trial data. We calculate
-power at three prevalences with binding futility and exact prediction.
-
-``` r
-
-oc <- operating_characteristics(
-  sens_true = 0.824, spec_true = 0.963, prev_true = c(0.15, 0.20, 0.25),
-  sens_pg = 0.70, spec_pg = 0.90, succ_sens = 0.985, succ_spec = 0.985,
-  n_at_looks = c(200, 300, 400), min_pos = 30, min_neg = 50,
-  fut = 0.05, method = "exact"
-)
-knitr::kable(
-  oc[c("prev_true", "power", "early_success", "stop_futility", "n_avg")],
-  digits = c(2, 4, 4, 4, 1)
-)
-```
-
-| prev_true |  power | early_success | stop_futility | n_avg |
-|----------:|-------:|--------------:|--------------:|------:|
-|      0.15 | 0.5866 |        0.4427 |        0.2020 | 314.2 |
-|      0.20 | 0.7102 |        0.5644 |        0.1375 | 289.5 |
-|      0.25 | 0.8004 |        0.6520 |        0.0890 | 281.4 |
-
-Under a null scenario, `power` gives the type I error rate. Set
-`details = TRUE` for stopping probabilities at each analysis. With
-`method = "mc"`, the function averages over the binomial distribution of
-successful predictive draws. Neither method requires a seed. The result
-includes a bound on the probability omitted by truncating the count
-distributions.
 
 ## Inspecting the simulation results
 
@@ -183,9 +184,11 @@ interval coverage at stopping, use `estimate_bias(result)`.
 
 | Task | Function |
 |:---|:---|
-| Vary prevalence, test accuracy, priors, or analysis schedules | [`sim_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/sim_grid.md) |
+| Calculate operating characteristics across prevalences | [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md) |
+| Simulate trials across prevalences, test accuracies, priors, or schedules | [`sim_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/sim_grid.md) |
 | Search for a common posterior threshold under specified null scenarios | [`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md) |
 | Compare adaptive schedules against a power target | [`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md) |
+| Calculate a fixed sample size for a one-sided exact binomial test | [`binom_sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/binom_sample_size.md) |
 | Tabulate the minimum correct classifications for each reference count | [`stopping_boundaries()`](https://graemeleehickey.github.io/adaptDiag/reference/stopping_boundaries.md) |
 | Analyse an observed diagnostic table at a planned look | [`analyse_interim()`](https://graemeleehickey.github.io/adaptDiag/reference/analyse_interim.md) |
 

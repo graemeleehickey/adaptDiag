@@ -34,8 +34,9 @@ sim_grid(
   Further named arguments to
   [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md).
   Supply vectors for alternative scalar settings and a list of pairs to
-  vary a prior. The default prediction method is `"mc"`, as in
-  [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md).
+  vary a prior. Prediction is exact by default. Set `method = "mc"` for
+  Monte Carlo prediction or `method = c("exact", "mc")` to include both
+  methods in the grid.
 
 - seed:
 
@@ -66,11 +67,18 @@ for paired contrasts. Use
 [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
 with the recorded seed and settings to recover individual trial data.
 
+The grid always simulates trial data. The `method` argument controls
+prediction at interim analyses. Supplying `n_mc` without `method` gives
+one warning if any schedule includes an interim analysis. Prediction
+remains exact and each combination retains its own seed. To calculate
+operating characteristics without simulating trials, use
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md).
+
 ## Examples
 
 ``` r
 grid <- sim_grid(c(0.8, 0.9), 0.95, c(0.1, 0.2), c(50, 100),
-                 n_trials = 20, method = "exact", seed = 42, fut = c(0, 0.05))
+                 n_trials = 20, seed = 42, fut = c(0, 0.05))
 grid[c("simulation", "seed", "sens_true", "prev_true", "fut", "power", "n_avg")]
 #> # A tibble: 8 × 7
 #>   simulation  seed sens_true prev_true   fut power n_avg

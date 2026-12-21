@@ -77,10 +77,12 @@ does not enter the decision rule.
     reaches the final analysis without meeting the success criterion is
     unsuccessful.
 
-Futility is binding. With `method = "exact"`,
+Futility is binding. We use exact prediction, the default in
 [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
-calculates the predictive probability by summing over the possible
-numbers of additional reference positives and true positives. We
+and
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md).
+Both functions sum over the possible numbers of additional reference
+positives and true positives to calculate the predictive probability. We
 calculate the operating characteristics numerically and check them by
 simulation.
 
@@ -347,7 +349,6 @@ sensitivity_trial <- function(sensitivity, prevalence, trials, seed) {
     prior_spec = c(0.1, 0.1),
     prior_prev = c(0.1, 0.1),
     n_at_looks = looks,
-    method = "exact",
     n_trials = trials,
     seed = seed,
     ncores = workers

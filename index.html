@@ -11,8 +11,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Bayesian Adaptive Designs for Diagnostic Trials">
-<meta name="description" content="Estimate power, type I error, and mean sample size for Bayesian adaptive diagnostic trials with sensitivity, specificity, or both as primary endpoints.">
-<meta property="og:description" content="Estimate power, type I error, and mean sample size for Bayesian adaptive diagnostic trials with sensitivity, specificity, or both as primary endpoints.">
+<meta name="description" content="Calculate power, type I error, and mean sample size numerically or by simulation for Bayesian adaptive diagnostic trials with sensitivity, specificity, or both as primary endpoints.">
+<meta property="og:description" content="Calculate power, type I error, and mean sample size numerically or by simulation for Bayesian adaptive diagnostic trials with sensitivity, specificity, or both as primary endpoints.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -77,84 +77,44 @@
 
 <!-- badges: end -->
 <p><code>adaptDiag</code> implements Bayesian adaptive designs for diagnostic accuracy studies. The objective is to demonstrate that sensitivity, specificity, or both exceed prespecified performance goals. The designs are based on the Goldilocks approach of Broglio et al. (2014).</p>
-<p>At each interim analysis, the posterior probability of exceeding the performance goal determines whether the trial can stop for success. If the success criterion is not met, the trial can stop for futility on the basis of the predictive probability of success at the maximum sample size.</p>
+<p>The package calculates power, type I error, stopping probabilities, and mean sample size numerically or by simulation. It also calibrates posterior success thresholds, compares analysis schedules, and analyses observed interim results.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <p>The released version of <code>adaptDiag</code> is available from CRAN.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"adaptDiag"</span><span class="op">)</span></span></code></pre></div>
-<p>The examples below use the development version, available from <a href="https://github.com/graemeleehickey/adaptDiag" class="external-link">GitHub</a>. It includes numerical operating characteristics, paired comparisons of stopping rules, and searches for adaptive designs by simulation or numerical calculation.</p>
+<p>The examples below use the development version, available from <a href="https://github.com/graemeleehickey/adaptDiag" class="external-link">GitHub</a>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"graemeleehickey/adaptDiag"</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="comparing-futility-rules">Comparing futility rules<a class="anchor" aria-label="anchor" href="#comparing-futility-rules"></a>
+<h2 id="numerical-operating-characteristics">Numerical operating characteristics<a class="anchor" aria-label="anchor" href="#numerical-operating-characteristics"></a>
 </h2>
 <p>Suppose that sensitivity and specificity are co-primary endpoints, with performance goals of 0.70 and 0.90, respectively. Analyses are planned after 200, 300, and 400 participants. For the trial to succeed, the posterior probability of exceeding each goal must be at least 0.985 at the same analysis. These thresholds are illustrative and have not been calibrated for this design.</p>
-<p>We simulate 100 trials at a true sensitivity of 0.824, specificity of 0.963, and prevalence of 20%. <code><a href="reference/multi_trial.html">multi_trial()</a></code> analyses the data at each planned look, irrespective of whether the trial would have stopped at an earlier analysis.</p>
+<p>Decisions require at least 30 reference positives and 50 reference negatives. At an eligible interim analysis without success, the trial stops for futility if the predictive probability of meeting both criteria at 400 participants is below 5%.</p>
+<p>We use <code><a href="reference/operating_characteristics.html">operating_characteristics()</a></code> to calculate power at three prevalences for a true sensitivity of 0.824 and specificity of 0.963. The function sums over possible trial outcomes without simulating participants. By default, it calculates predictive probabilities exactly using the beta-binomial distributions.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://graemeleehickey.github.io/adaptDiag/">adaptDiag</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/multi_trial.html">multi_trial</a></span><span class="op">(</span></span>
-<span>  sens_true <span class="op">=</span> <span class="fl">0.824</span>,</span>
-<span>  spec_true <span class="op">=</span> <span class="fl">0.963</span>,</span>
-<span>  prev_true <span class="op">=</span> <span class="fl">0.20</span>,</span>
-<span>  endpoint <span class="op">=</span> <span class="st">"both"</span>,</span>
-<span>  sens_pg <span class="op">=</span> <span class="fl">0.70</span>,</span>
-<span>  spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
-<span>  succ_sens <span class="op">=</span> <span class="fl">0.985</span>,</span>
-<span>  succ_spec <span class="op">=</span> <span class="fl">0.985</span>,</span>
-<span>  prior_sens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
-<span>  prior_spec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
-<span>  prior_prev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
-<span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">300</span>, <span class="fl">400</span><span class="op">)</span>,</span>
-<span>  method <span class="op">=</span> <span class="st">"exact"</span>,</span>
-<span>  n_trials <span class="op">=</span> <span class="fl">100</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">1234L</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>All rules require at least 30 reference positives and 50 reference negatives for a decision. With <code>fut = 0.05</code>, a trial that has not already succeeded stops for futility if the predictive probability of meeting both criteria at 400 participants is below 5%.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">comparison</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compare_rules.html">compare_rules</a></span><span class="op">(</span></span>
-<span>  <span class="va">fit</span>,</span>
-<span>  fut <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.05</span>, <span class="fl">0.10</span>, <span class="fl">0.20</span>, <span class="fl">0.30</span><span class="op">)</span>,</span>
-<span>  min_pos <span class="op">=</span> <span class="fl">30</span>,</span>
-<span>  min_neg <span class="op">=</span> <span class="fl">50</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">comparison</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fut"</span>, <span class="st">"power"</span>, <span class="st">"stop_futility"</span>, <span class="st">"n_avg"</span>, <span class="st">"n_saved"</span>, <span class="st">"n_saved_mcse"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;    fut power stop_futility n_avg n_saved n_saved_mcse</span></span>
-<span><span class="co">#&gt; 1 0.00  0.75          0.00   300       0     0.000000</span></span>
-<span><span class="co">#&gt; 2 0.05  0.75          0.11   281      19     5.630903</span></span>
-<span><span class="co">#&gt; 3 0.10  0.75          0.14   275      25     6.415732</span></span>
-<span><span class="co">#&gt; 4 0.20  0.71          0.20   264      36     7.456270</span></span>
-<span><span class="co">#&gt; 5 0.30  0.69          0.25   253      47     8.343025</span></span></code></pre></div>
-<p>The first row, with futility stopping disabled, is the reference for all comparisons. At the 5% threshold, mean enrolment falls by 19 participants (paired Monte Carlo standard error 5.63). Both rules yield 75 successes in these 100 trials. A larger simulation is needed to assess any loss of power.</p>
-<p>With <code>method = "exact"</code>, the predictive probability is calculated by summing over the beta-binomial distributions. The default, <code>method = "mc"</code>, uses <code>n_mc</code> predictive draws per interim analysis. Both methods simulate the trial data, so the precision of the estimated operating characteristics still depends on <code>n_trials</code>.</p>
-<p>The same <code>fit</code> can be used to vary <code>fut</code>, <code>min_pos</code>, and <code>min_neg</code>. Changes to the success thresholds, priors, performance goals, or analysis schedule require a new call to <code><a href="reference/multi_trial.html">multi_trial()</a></code>. For a fixed design, <code><a href="reference/binom_sample_size.html">binom_sample_size()</a></code> gives the required number of reference positives or negatives for a one-sided exact binomial test.</p>
-</div>
-<div class="section level2">
-<h2 id="numerical-operating-characteristics">Numerical operating characteristics<a class="anchor" aria-label="anchor" href="#numerical-operating-characteristics"></a>
-</h2>
-<p><code><a href="reference/operating_characteristics.html">operating_characteristics()</a></code> evaluates the same design without simulating trial data. We calculate power at three prevalences with binding futility and exact prediction.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">oc</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/operating_characteristics.html">operating_characteristics</a></span><span class="op">(</span></span>
+<span><span class="va">oc</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/operating_characteristics.html">operating_characteristics</a></span><span class="op">(</span></span>
 <span>  sens_true <span class="op">=</span> <span class="fl">0.824</span>, spec_true <span class="op">=</span> <span class="fl">0.963</span>, prev_true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="fl">0.20</span>, <span class="fl">0.25</span><span class="op">)</span>,</span>
 <span>  sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>, succ_sens <span class="op">=</span> <span class="fl">0.985</span>, succ_spec <span class="op">=</span> <span class="fl">0.985</span>,</span>
-<span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">300</span>, <span class="fl">400</span><span class="op">)</span>, min_pos <span class="op">=</span> <span class="fl">30</span>, min_neg <span class="op">=</span> <span class="fl">50</span>,</span>
-<span>  fut <span class="op">=</span> <span class="fl">0.05</span>, method <span class="op">=</span> <span class="st">"exact"</span></span>
+<span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">300</span>, <span class="fl">400</span><span class="op">)</span>, min_pos <span class="op">=</span> <span class="fl">30</span>, min_neg <span class="op">=</span> <span class="fl">50</span>, fut <span class="op">=</span> <span class="fl">0.05</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span></span>
 <span>  <span class="va">oc</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"prev_true"</span>, <span class="st">"power"</span>, <span class="st">"early_success"</span>, <span class="st">"stop_futility"</span>, <span class="st">"n_avg"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>  col.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Prevalence"</span>, <span class="st">"Power"</span>, <span class="st">"Early success"</span>, <span class="st">"Futility"</span>, <span class="st">"Mean N"</span><span class="op">)</span>,</span>
 <span>  digits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <thead><tr>
-<th align="right">prev_true</th>
-<th align="right">power</th>
-<th align="right">early_success</th>
-<th align="right">stop_futility</th>
-<th align="right">n_avg</th>
+<th align="right">Prevalence</th>
+<th align="right">Power</th>
+<th align="right">Early success</th>
+<th align="right">Futility</th>
+<th align="right">Mean N</th>
 </tr></thead>
 <tbody>
 <tr>
@@ -180,7 +140,47 @@
 </tr>
 </tbody>
 </table>
-<p>Under a null scenario, <code>power</code> gives the type I error rate. Set <code>details = TRUE</code> for stopping probabilities at each analysis. With <code>method = "mc"</code>, the function averages over the binomial distribution of successful predictive draws. Neither method requires a seed. The result includes a bound on the probability omitted by truncating the count distributions.</p>
+<p>At 20% prevalence, power is 71.02% and mean enrolment is 289.5 participants. Under a null scenario, <code>power</code> gives the type I error rate. The result includes a bound on the probability omitted by truncating the count distributions. Set <code>details = TRUE</code> for stopping probabilities at each analysis.</p>
+<p>For a design that uses Monte Carlo prediction, set <code>method = "mc"</code> and specify the number of predictive draws per interim analysis (<code>n_mc</code>). The numerical calculation averages over the binomial distribution of successful draws. Neither prediction method requires a seed in <code><a href="reference/operating_characteristics.html">operating_characteristics()</a></code>.</p>
+</div>
+<div class="section level2">
+<h2 id="comparing-futility-rules-by-simulation">Comparing futility rules by simulation<a class="anchor" aria-label="anchor" href="#comparing-futility-rules-by-simulation"></a>
+</h2>
+<p>We simulate 100 trials at 20% prevalence to compare several futility rules on the same data. <code><a href="reference/multi_trial.html">multi_trial()</a></code> analyses the data at each planned look, irrespective of whether the trial would have stopped at an earlier analysis.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/multi_trial.html">multi_trial</a></span><span class="op">(</span></span>
+<span>  sens_true <span class="op">=</span> <span class="fl">0.824</span>,</span>
+<span>  spec_true <span class="op">=</span> <span class="fl">0.963</span>,</span>
+<span>  prev_true <span class="op">=</span> <span class="fl">0.20</span>,</span>
+<span>  endpoint <span class="op">=</span> <span class="st">"both"</span>,</span>
+<span>  sens_pg <span class="op">=</span> <span class="fl">0.70</span>,</span>
+<span>  spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
+<span>  succ_sens <span class="op">=</span> <span class="fl">0.985</span>,</span>
+<span>  succ_spec <span class="op">=</span> <span class="fl">0.985</span>,</span>
+<span>  prior_sens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
+<span>  prior_spec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
+<span>  prior_prev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
+<span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">300</span>, <span class="fl">400</span><span class="op">)</span>,</span>
+<span>  n_trials <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>  seed <span class="op">=</span> <span class="fl">1234L</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="reference/multi_trial.html">multi_trial()</a></code> and <code><a href="reference/sim_grid.html">sim_grid()</a></code> use exact prediction by default. To reproduce simulations that used Monte Carlo prediction, specify <code>method = "mc"</code> with the original <code>n_mc</code> and seed. Both methods simulate trial data, so the precision of the estimated operating characteristics depends on <code>n_trials</code>.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">comparison</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compare_rules.html">compare_rules</a></span><span class="op">(</span></span>
+<span>  <span class="va">fit</span>,</span>
+<span>  fut <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.05</span>, <span class="fl">0.10</span>, <span class="fl">0.20</span>, <span class="fl">0.30</span><span class="op">)</span>,</span>
+<span>  min_pos <span class="op">=</span> <span class="fl">30</span>,</span>
+<span>  min_neg <span class="op">=</span> <span class="fl">50</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">comparison</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fut"</span>, <span class="st">"power"</span>, <span class="st">"stop_futility"</span>, <span class="st">"n_avg"</span>, <span class="st">"n_saved"</span>, <span class="st">"n_saved_mcse"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    fut power stop_futility n_avg n_saved n_saved_mcse</span></span>
+<span><span class="co">#&gt; 1 0.00  0.75          0.00   300       0     0.000000</span></span>
+<span><span class="co">#&gt; 2 0.05  0.75          0.11   281      19     5.630903</span></span>
+<span><span class="co">#&gt; 3 0.10  0.75          0.14   275      25     6.415732</span></span>
+<span><span class="co">#&gt; 4 0.20  0.71          0.20   264      36     7.456270</span></span>
+<span><span class="co">#&gt; 5 0.30  0.69          0.25   253      47     8.343025</span></span></code></pre></div>
+<p>The first row, with futility stopping disabled, is the reference for all comparisons. At the 5% threshold, mean enrolment falls by 19 participants (paired Monte Carlo standard error 5.63). Both rules yield 75 successes in these 100 trials. A larger simulation is needed to assess any loss of power.</p>
+<p>The same <code>fit</code> can be used to vary <code>fut</code>, <code>min_pos</code>, and <code>min_neg</code>. Changes to the success thresholds, priors, performance goals, or analysis schedule require a new call to <code><a href="reference/multi_trial.html">multi_trial()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="inspecting-the-simulation-results">Inspecting the simulation results<a class="anchor" aria-label="anchor" href="#inspecting-the-simulation-results"></a>
@@ -259,7 +259,11 @@
 </tr></thead>
 <tbody>
 <tr>
-<td align="left">Vary prevalence, test accuracy, priors, or analysis schedules</td>
+<td align="left">Calculate operating characteristics across prevalences</td>
+<td align="left"><code><a href="reference/operating_characteristics.html">operating_characteristics()</a></code></td>
+</tr>
+<tr>
+<td align="left">Simulate trials across prevalences, test accuracies, priors, or schedules</td>
 <td align="left"><code><a href="reference/sim_grid.html">sim_grid()</a></code></td>
 </tr>
 <tr>
@@ -269,6 +273,10 @@
 <tr>
 <td align="left">Compare adaptive schedules against a power target</td>
 <td align="left"><code><a href="reference/calibrate_threshold.html">sample_size()</a></code></td>
+</tr>
+<tr>
+<td align="left">Calculate a fixed sample size for a one-sided exact binomial test</td>
+<td align="left"><code><a href="reference/binom_sample_size.html">binom_sample_size()</a></code></td>
 </tr>
 <tr>
 <td align="left">Tabulate the minimum correct classifications for each reference count</td>

@@ -26,7 +26,7 @@ multi_trial(
   n_trials = 1000,
   seed = NULL,
   ncores = 1L,
-  method = c("mc", "exact")
+  method = c("exact", "mc")
 )
 ```
 
@@ -94,9 +94,10 @@ multi_trial(
 
 - method:
 
-  Use `"mc"` (the default) for Monte Carlo prediction or `"exact"` for
-  summation over the beta-binomial distributions. Both methods simulate
-  the observed trial data.
+  Use `"exact"` (default) to sum over the beta-binomial distributions or
+  `"mc"` for Monte Carlo prediction. Both methods simulate the observed
+  trial data. If an interim analysis is planned, supplying `n_mc`
+  without `method` gives a warning and retains exact prediction.
 
 ## Value
 
@@ -220,8 +221,7 @@ fit <- multi_trial(
   prev_true = 0.20,
   n_at_looks = c(100, 200),
   n_trials = 10,
-  seed = 123,
-  method = "exact"
+  seed = 123
 )
 head(fit$sims)
 #>   stage   pp_sens   pp_spec ppp_succ_sens ppp_succ_spec ppp_succ_both tp  tn fp
@@ -246,6 +246,22 @@ head(fit$sims)
 #> 5     3
 #> 6     3
 summarise_trials(fit, min_pos = 15, fut = 0.05)
+#>              n
+#> decision      100 200
+#>   early win     6   0
+#>   late win      0   2
+#>   no stopping   0   2
+#>   power stop_futility n_avg      sens      spec mean_pos power_mcse
+#> 1   0.8             0   140 0.9339991 0.9548944       28  0.1333333
+#>   stop_futility_mcse n_avg_mcse
+#> 1                  0   16.32993
+
+# Simulate the same trials with Monte Carlo prediction at the interim analysis.
+mc <- multi_trial(
+  0.90, 0.95, 0.20, n_at_looks = c(100, 200),
+  n_trials = 10, seed = 123, method = "mc", n_mc = 10000
+)
+summarise_trials(mc, min_pos = 15, fut = 0.05)
 #>              n
 #> decision      100 200
 #>   early win     6   0

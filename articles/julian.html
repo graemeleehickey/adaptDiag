@@ -120,12 +120,14 @@ analysis is a type I error.</p>
 </h3>
 <p>We ran <code>sim.trial()</code> from the Appendix using VGAM and
 compared it with <code>adaptDiag</code> on 20,000 simulated trials per
-scenario. Each pair used the same participants and test results. The two
-Monte Carlo (MC) implementations used separate sets of 10,000 predictive
-draws at each eligible interim analysis. We also ran
-<code>adaptDiag</code> with exact prediction on the same trials. Here,
-“exact” refers to the predictive probability of success at 700
-participants. We still estimate the type I error rate by simulation.</p>
+scenario. Each pair used the same participants and test results. For
+comparison with the Appendix, we specified <code>method = "mc"</code> in
+<code><a href="../reference/analyse_interim.html">analyse_interim()</a></code>. The two Monte Carlo (MC) implementations
+used separate sets of 10,000 predictive draws at each eligible interim
+analysis. We also applied the default exact prediction in
+<code>adaptDiag</code> to the same trials. Here, “exact” refers to the
+predictive probability of success at 700 participants. We still estimate
+the type I error rate by simulation.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://graemeleehickey.github.io/adaptDiag/">adaptDiag</a></span><span class="op">)</span></span>
 <span></span>
@@ -712,12 +714,13 @@ probabilities of exceeding the performance goals are at least
 predictive probability of joint success at 700 is below 0.05. At 700,
 declare failure if either criterion is unmet.</li>
 </ol>
-<p>We use <code>method = "exact"</code> in <code>adaptDiag</code> to
-average over the possible numbers of additional histology positives and
-the corresponding test results. This removes the variability of the
-10,000 predictive draws at each interim analysis. We also evaluate the
-<a href="#numerical-check">Appendix rule</a>, which stops for futility
-with at most 500 successful draws.</p>
+<p>By default, <code><a href="../reference/multi_trial.html">multi_trial()</a></code> calculates the predictive
+probability of success by summing over the possible numbers of
+additional histology positives and the corresponding test results. This
+removes the variability of the 10,000 predictive draws at each interim
+analysis. We also evaluate the <a href="#numerical-check">Appendix
+rule</a>, which stops for futility with at most 500 successful
+draws.</p>
 <p>At 20% prevalence, the probability of reaching the minimum by the
 first analysis drops from 83.44% to 0.05%. By 300 participants, 52.30%
 of recruitment sequences contain at least 60 histology positives.</p>
@@ -784,7 +787,6 @@ joint success
 <span>    prior_spec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
 <span>    prior_prev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
 <span>    n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, <span class="fl">50</span><span class="op">)</span>,</span>
-<span>    method <span class="op">=</span> <span class="st">"exact"</span>,</span>
 <span>    n_trials <span class="op">=</span> <span class="va">trials</span>,</span>
 <span>    seed <span class="op">=</span> <span class="va">seed</span>,</span>
 <span>    ncores <span class="op">=</span> <span class="va">workers</span></span>

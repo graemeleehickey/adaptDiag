@@ -40,12 +40,14 @@ analysis is a type I error.
 
 We ran `sim.trial()` from the Appendix using VGAM and compared it with
 `adaptDiag` on 20,000 simulated trials per scenario. Each pair used the
-same participants and test results. The two Monte Carlo (MC)
-implementations used separate sets of 10,000 predictive draws at each
-eligible interim analysis. We also ran `adaptDiag` with exact prediction
-on the same trials. Here, “exact” refers to the predictive probability
-of success at 700 participants. We still estimate the type I error rate
-by simulation.
+same participants and test results. For comparison with the Appendix, we
+specified `method = "mc"` in
+[`analyse_interim()`](https://graemeleehickey.github.io/adaptDiag/reference/analyse_interim.md).
+The two Monte Carlo (MC) implementations used separate sets of 10,000
+predictive draws at each eligible interim analysis. We also applied the
+default exact prediction in `adaptDiag` to the same trials. Here,
+“exact” refers to the predictive probability of success at 700
+participants. We still estimate the type I error rate by simulation.
 
 ``` r
 
@@ -623,10 +625,12 @@ paired test results at each analysis.
     predictive probability of joint success at 700 is below 0.05. At
     700, declare failure if either criterion is unmet.
 
-We use `method = "exact"` in `adaptDiag` to average over the possible
-numbers of additional histology positives and the corresponding test
-results. This removes the variability of the 10,000 predictive draws at
-each interim analysis. We also evaluate the [Appendix
+By default,
+[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
+calculates the predictive probability of success by summing over the
+possible numbers of additional histology positives and the corresponding
+test results. This removes the variability of the 10,000 predictive
+draws at each interim analysis. We also evaluate the [Appendix
 rule](#numerical-check), which stops for futility with at most 500
 successful draws.
 
@@ -700,7 +704,6 @@ joint_trial <- function(sensitivity, specificity, prevalence, trials, seed) {
     prior_spec = c(0.1, 0.1),
     prior_prev = c(0.1, 0.1),
     n_at_looks = seq(200, 700, 50),
-    method = "exact",
     n_trials = trials,
     seed = seed,
     ncores = workers

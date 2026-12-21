@@ -83,7 +83,7 @@
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Further named arguments to <code><a href="multi_trial.html">multi_trial()</a></code>. Supply vectors for alternative scalar settings and a list of pairs to vary a prior. The default prediction method is <code>"mc"</code>, as in <code><a href="multi_trial.html">multi_trial()</a></code>.</p></dd>
+<dd><p>Further named arguments to <code><a href="multi_trial.html">multi_trial()</a></code>. Supply vectors for alternative scalar settings and a list of pairs to vary a prior. Prediction is exact by default. Set <code>method = "mc"</code> for Monte Carlo prediction or <code>method = c("exact", "mc")</code> to include both methods in the grid.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -101,12 +101,13 @@
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Each combination of simulation settings is run once. All stopping rules for that combination are applied to the same trials. Use <code><a href="compare_rules.html">compare_rules()</a></code> for paired contrasts. Use <code><a href="multi_trial.html">multi_trial()</a></code> with the recorded seed and settings to recover individual trial data.</p>
+<p>The grid always simulates trial data. The <code>method</code> argument controls prediction at interim analyses. Supplying <code>n_mc</code> without <code>method</code> gives one warning if any schedule includes an interim analysis. Prediction remains exact and each combination retains its own seed. To calculate operating characteristics without simulating trials, use <code><a href="operating_characteristics.html">operating_characteristics()</a></code>.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu">sim_grid</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.8</span>, <span class="fl">0.9</span><span class="op">)</span>, <span class="fl">0.95</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.2</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">50</span>, <span class="fl">100</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>                 n_trials <span class="op">=</span> <span class="fl">20</span>, method <span class="op">=</span> <span class="st">"exact"</span>, seed <span class="op">=</span> <span class="fl">42</span>, fut <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.05</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>                 n_trials <span class="op">=</span> <span class="fl">20</span>, seed <span class="op">=</span> <span class="fl">42</span>, fut <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.05</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">grid</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"simulation"</span>, <span class="st">"seed"</span>, <span class="st">"sens_true"</span>, <span class="st">"prev_true"</span>, <span class="st">"fut"</span>, <span class="st">"power"</span>, <span class="st">"n_avg"</span><span class="op">)</span><span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 8 × 7</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   simulation  seed sens_true prev_true   fut power n_avg</span>

@@ -74,7 +74,7 @@
 <span>  n_trials <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ncores <span class="op">=</span> <span class="fl">1L</span>,</span>
-<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mc"</span>, <span class="st">"exact"</span><span class="op">)</span></span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"exact"</span>, <span class="st">"mc"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -127,7 +127,7 @@
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>Use <code>"mc"</code> (the default) for Monte Carlo prediction or <code>"exact"</code> for summation over the beta-binomial distributions. Both methods simulate the observed trial data.</p></dd>
+<dd><p>Use <code>"exact"</code> (default) to sum over the beta-binomial distributions or <code>"mc"</code> for Monte Carlo prediction. Both methods simulate the observed trial data. If an interim analysis is planned, supplying <code>n_mc</code> without <code>method</code> gives a warning and retains exact prediction.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -180,8 +180,7 @@ As both endpoints depend on the same reference count, multiplying the marginal p
 <span class="r-in"><span>  prev_true <span class="op">=</span> <span class="fl">0.20</span>,</span></span>
 <span class="r-in"><span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">200</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  n_trials <span class="op">=</span> <span class="fl">10</span>,</span></span>
-<span class="r-in"><span>  seed <span class="op">=</span> <span class="fl">123</span>,</span></span>
-<span class="r-in"><span>  method <span class="op">=</span> <span class="st">"exact"</span></span></span>
+<span class="r-in"><span>  seed <span class="op">=</span> <span class="fl">123</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">sims</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   stage   pp_sens   pp_spec ppp_succ_sens ppp_succ_spec ppp_succ_both tp  tn fp</span>
@@ -206,6 +205,22 @@ As both endpoints depend on the same reference count, multiplying the marginal p
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5     3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6     3</span>
 <span class="r-in"><span><span class="fu"><a href="summarise_trials.html">summarise_trials</a></span><span class="op">(</span><span class="va">fit</span>, min_pos <span class="op">=</span> <span class="fl">15</span>, fut <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              n</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> decision      100 200</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   early win     6   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   late win      0   2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   no stopping   0   2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   power stop_futility n_avg      sens      spec mean_pos power_mcse</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0.8             0   140 0.9339991 0.9548944       28  0.1333333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   stop_futility_mcse n_avg_mcse</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                  0   16.32993</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Simulate the same trials with Monte Carlo prediction at the interim analysis.</span></span></span>
+<span class="r-in"><span><span class="va">mc</span> <span class="op">&lt;-</span> <span class="fu">multi_trial</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fl">0.90</span>, <span class="fl">0.95</span>, <span class="fl">0.20</span>, n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">200</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  n_trials <span class="op">=</span> <span class="fl">10</span>, seed <span class="op">=</span> <span class="fl">123</span>, method <span class="op">=</span> <span class="st">"mc"</span>, n_mc <span class="op">=</span> <span class="fl">10000</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="summarise_trials.html">summarise_trials</a></span><span class="op">(</span><span class="va">mc</span>, min_pos <span class="op">=</span> <span class="fl">15</span>, fut <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              n</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> decision      100 200</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   early win     6   0</span>

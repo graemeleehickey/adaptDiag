@@ -29,11 +29,16 @@
   The three new columns (`power_mcse`, `stop_futility_mcse`, and
   `n_avg_mcse`) follow the six original columns. Use column names when
   combining summaries from different versions.
-- Monte Carlo prediction remains the default for
-  [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md).
-  Changing to exact prediction can affect stopping decisions near the
-  futility boundary. Repeat the calibration and power calculations if
-  the prediction method changes.
+- [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
+  and
+  [`sim_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/sim_grid.md)
+  now use exact prediction by default. Both still simulate trial data.
+  To reproduce earlier simulations, specify `method = "mc"` with the
+  original number of predictive draws (`n_mc`, default 10,000) and seed.
+  Supplying `n_mc` without `method` gives a warning when interim
+  analyses are planned. Changing the prediction method can affect
+  futility decisions near the threshold, so reassess type I error and
+  power if the method changes.
 
 ### New features
 

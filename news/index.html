@@ -64,7 +64,8 @@
 <code><a href="../reference/multi_trial.html">multi_trial()</a></code> now runs sequentially by default. Set <code>ncores</code> to use multiple workers. Each trial has its own random number stream, and existing parallel workers are unaffected. When updating calls written before version 0.1.1, specify <code>seed</code> and <code>ncores</code> by name.</li>
 <li>
 <code><a href="../reference/summarise_trials.html">summarise_trials()</a></code> now reports Monte Carlo standard errors for the probability of success, probability of stopping for futility, and mean sample size. The three new columns (<code>power_mcse</code>, <code>stop_futility_mcse</code>, and <code>n_avg_mcse</code>) follow the six original columns. Use column names when combining summaries from different versions.</li>
-<li>Monte Carlo prediction remains the default for <code><a href="../reference/multi_trial.html">multi_trial()</a></code>. Changing to exact prediction can affect stopping decisions near the futility boundary. Repeat the calibration and power calculations if the prediction method changes.</li>
+<li>
+<code><a href="../reference/multi_trial.html">multi_trial()</a></code> and <code><a href="../reference/sim_grid.html">sim_grid()</a></code> now use exact prediction by default. Both still simulate trial data. To reproduce earlier simulations, specify <code>method = "mc"</code> with the original number of predictive draws (<code>n_mc</code>, default 10,000) and seed. Supplying <code>n_mc</code> without <code>method</code> gives a warning when interim analyses are planned. Changing the prediction method can affect futility decisions near the threshold, so reassess type I error and power if the method changes.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
