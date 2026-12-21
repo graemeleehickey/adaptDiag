@@ -462,25 +462,23 @@ participants. The Appendix stops for futility if at most 500 of 10,000
 draws meet both criteria. We can therefore average over the predictive
 draws using P(X \leq 500) for X \sim \mathrm{Binomial}(10000, q). The
 strict inequality in Section 6 corresponds to 499 or fewer successful
-draws.
+draws. When there are no additional histology positives in a predictive
+draw, the Appendix substitutes one for the sensitivity calculation. The
+numerical check below and `adaptDiag` allow zero.
 
 Calculate the type I error rate numerically under each partial null
 
 ``` r
 
-# Maximum number of errors allowed by the posterior criterion at each m.
-error_limit <- function(n_max, goal, threshold) {
-  vapply(
-    0:n_max,
-    function(m) {
-      errors <- 0:m
-      pp <- pbeta(goal, 0.1 + (m - errors), 0.1 + errors, lower.tail = FALSE)
-      sum(pp >= threshold) - 1L
-    },
-    integer(1)
-  )
-}
-
+# At each denominator, -1 means that even perfect classification is insufficient.
+boundaries <- stopping_boundaries(
+  n_max = 700, sens_pg = 0.70, spec_pg = 0.90,
+  prior_sens = c(0.1, 0.1), prior_spec = c(0.1, 0.1),
+  succ_sens = 0.985, succ_spec = 0.985
+)
+limits <- with(boundaries, split(
+  ifelse(is.na(min_correct), -1, n_ref - min_correct), endpoint
+))
 
 # Partial nulls for the design in Broglio et al. (2014, Section 6 and Appendix).
 # The other endpoint is perfect, so only two counts vary at each analysis.
@@ -488,9 +486,8 @@ error_limit <- function(n_max, goal, threshold) {
 published_error <- function(prevalence, sens_null, last_futile = 500L) {
   p <- if (sens_null) prevalence else 1 - prevalence
   goal <- if (sens_null) 0.70 else 0.90
-  other <- if (sens_null) 0.90 else 0.70
-  limit <- error_limit(700, goal, 0.985)
-  other_limit <- error_limit(700, other, 0.985)
+  limit <- if (sens_null) limits$sens else limits$spec
+  other_limit <- if (sens_null) limits$spec else limits$sens
   state <- matrix(1, 1, 1)
   success <- futile <- omitted <- 0
 
@@ -623,7 +620,7 @@ calculation that averages over the possible trial outcomes and the Monte
 Carlo sampling used to assess futility. All four values lie within the
 corresponding intervals.
 
-The largest absolute difference between the Appendix (VGAM 0.8-3) and
+The largest absolute difference between the Appendix (VGAM 1.1-15) and
 `adaptDiag` 0.1.1.9000 with MC prediction was 0.010 percentage points.
 The two implementations disagreed on joint success in 9 of 80,000 pairs.
 In each case, one stopped for futility and the other continued to a
@@ -632,7 +629,9 @@ later success.
 Like Section 6, `adaptDiag` uses a strict inequality for futility.
 Applying the inclusive Appendix rule to the same `adaptDiag` predictions
 changed the stopping sample size in 68 trials without changing any
-success decisions.
+success decisions. In the numerical calculation, changing the futility
+cutoff from 500 to 499 successful draws changed the type I error rate by
+less than 0.001 percentage points in each scenario.
 
 ### Why does the type I error depend on prevalence?
 
@@ -678,97 +677,248 @@ over the full joint null hypothesis.
 
 ## A minimum of 60 histology positives
 
-We change one feature of the Appendix design. A decision now requires at
-least **60 histology-positive participants**. There is no minimum number
-of histology negatives. We assume independent observations, constant
-prevalence and test performance, and complete paired test results at
-each analysis.
+We retain the original schedule, performance goals, posterior
+thresholds, and independent Beta(0.1, 0.1) priors. A decision now
+requires at least **60 histology-positive participants**. There is no
+minimum number of histology negatives. We assume independent
+observations, constant prevalence and test performance, and complete
+paired test results at each analysis.
 
 1.  Analyse the accumulating data after 200 participants and every 50
     thereafter, up to 700. If there are fewer than 60 histology
     positives, continue to the next analysis or declare failure at 700.
 2.  At an eligible analysis, declare success if both posterior
     probabilities of exceeding the performance goals are at least 0.985.
-3.  If the success criteria are unmet at an eligible interim analysis,
-    stop for futility if at most 500 of 10,000 predictions meet both
-    criteria at 700. Otherwise, continue recruitment. At 700, declare
-    failure if either criterion is unmet.
+3.  Otherwise, stop for futility at an interim analysis if the
+    predictive probability of joint success at 700 is below 0.05. At
+    700, declare failure if either criterion is unmet.
 
-The independent Beta(0.1, 0.1) priors are unchanged. At 20% prevalence,
-the probability of reaching the minimum by the first analysis drops from
-83.44% to 0.05%. By 300 participants, 52.30% of recruitment sequences
-contain at least 60 histology positives.
+We use `method = "exact"` in `adaptDiag` to average over the possible
+numbers of additional histology positives and the corresponding test
+results. This removes the variability of the 10,000 predictive draws at
+each interim analysis. We also evaluate the [Appendix
+rule](#numerical-check), which stops for futility with at most 500
+successful draws.
+
+At 20% prevalence, the probability of reaching the minimum by the first
+analysis drops from 83.44% to 0.05%. By 300 participants, 52.30% of
+recruitment sequences contain at least 60 histology positives.
 
 ## Operating characteristics at 20% prevalence
 
 The joint null hypothesis holds if sensitivity is at most 0.70 or
-specificity is at most 0.90 (Stark and Zapf, 2020). We calculate the
-probability of joint success under the alternative and at both partial
-nulls. We average over the possible trial outcomes and the 10,000
-predictive draws at each interim analysis. These numerical results do
-not have Monte Carlo sampling error.
+specificity is at most 0.90 (Stark and Zapf, 2020). We simulate the
+alternative, both partial nulls with perfect performance on the other
+endpoint, and three further null scenarios. We apply the stopping rules
+with and without futility to the same trials.
 
-`joint_probabilities()` tracks the probabilities of reaching each
-analysis with each possible pair of false-negative and false-positive
-counts, conditional on the number of histology positives. Given m
-positives among n participants, the conditional probability that
-participant n is positive is m/n. This allows the same calculation to be
-used at every prevalence. At each analysis we average the probabilities
-of stopping over the binomial distribution of m and carry the continuing
-trials forward. The excluded tails account for less than 10^{-11}
-probability per scenario.
-
-The Appendix replaces zero additional histology positives with one when
-predicting sensitivity, leaving the number of negatives unchanged. We
-retain this convention for the Appendix results. The numerical check for
-the original design in `published_error()` and the `adaptDiag`
-calculations allow zero additional positives.
-
-Update the probabilities between analyses using Rcpp and a C++ compiler
+Summarise each scenario and calculate a 95% confidence interval for
+joint success
 
 ``` r
 
-# Between analyses, update probabilities conditional on the current number
-# of positives. For the nth participant the conditional chance of a positive
-# is m/n. Index the array by false negatives, false positives, positives,
-# and futility rule. Descending indices preserve the previous probabilities.
-# This loop is compiled only when regenerating the vignette data.
-Rcpp::cppFunction(
-  '
-Rcpp::NumericVector advance_joint(Rcpp::NumericVector state, int from, int to,
-                                  int upper, double se, double sp) {
-  Rcpp::IntegerVector d = state.attr("dim");
-  int a = d[0], b = d[1], plane = a*b;
-  Rcpp::NumericVector out = Rcpp::clone(state);
-  double *v = out.begin();
-  for (int rule = 0; rule < d[3]; ++rule) {
-    for (int n = from+1; n <= to; ++n) {
-      for (int m = std::min(upper, n); m >= 0; --m) {
-        double p = double(m)/n;
-        for (int fp = std::min(b-1, n-m); fp >= 0; --fp) {
-          int first = ((rule*d[2]+m)*b+fp)*a;
-          for (int fn = std::min(a-1, m); fn >= 0; --fn) {
-            int j = first+fn;
-            double neg = sp*v[j];
-            if (fp > 0) neg += (1-sp)*v[j-a];
-            double pos = 0;
-            if (m > 0) {
-              pos = se*v[j-plane];
-              if (fn > 0) pos += (1-se)*v[j-plane-1];
-            }
-            v[j] = p*pos + (1-p)*neg;
-          }
-        }
-      }
-    }
-  }
-  return out;
-}'
+assess <- function(fit) {
+  out <- summarise_trials(
+    fit, min_pos = 60, min_neg = 0, fut = 0.05,
+    details = TRUE, print_table = FALSE
+  )
+  no_fut <- summarise_trials(
+    fit, min_pos = 60, min_neg = 0, fut = 0, print_table = FALSE
+  )
+  a <- fit$args
+  wins <- sum(out$trials$decision %in% c("early win", "late win"))
+  ci <- binom.test(wins, a$n_trials)$conf.int
+  stopifnot(wins / a$n_trials == out$summary$power, no_fut$power >= out$summary$power)
+  data.frame(
+    endpoint = a$endpoint,
+    sensitivity = a$sens_true,
+    specificity = a$spec_true,
+    prevalence = a$prev_true,
+    threshold = a$succ_sens,
+    max_n = max(a$n_at_looks),
+    min_pos = out$rules$min_pos,
+    min_neg = out$rules$min_neg,
+    seed = a$seed,
+    trials = a$n_trials,
+    successes = wins,
+    lower = ci[1],
+    upper = ci[2],
+    early = mean(out$trials$decision == "early win"),
+    out$summary,
+    no_futility = no_fut$power,
+    no_futility_mcse = no_fut$power_mcse
+  )
+}
+```
+
+``` r
+
+RNGkind("Mersenne-Twister", "Inversion", "Rejection")
+workers <- 4L
+
+joint_trial <- function(sensitivity, specificity, prevalence, trials, seed) {
+  fit <- multi_trial(
+    sens_true = sensitivity,
+    spec_true = specificity,
+    prev_true = prevalence,
+    endpoint = "both",
+    sens_pg = 0.70,
+    spec_pg = 0.90,
+    succ_sens = 0.985,
+    succ_spec = 0.985,
+    prior_sens = c(0.1, 0.1),
+    prior_spec = c(0.1, 0.1),
+    prior_prev = c(0.1, 0.1),
+    n_at_looks = seq(200, 700, 50),
+    method = "exact",
+    n_trials = trials,
+    seed = seed,
+    ncores = workers
+  )
+  assess(fit)
+}
+```
+
+``` r
+
+joint <- rbind(
+  joint_trial(0.824, 0.963, 0.20, 20000L, seed = 72001L),
+  joint_trial(0.70, 1.00, 0.20, 20000L, seed = 72002L),
+  joint_trial(1.00, 0.90, 0.20, 20000L, seed = 72003L),
+  joint_trial(0.70, 0.963, 0.20, 10000L, seed = 72004L),
+  joint_trial(0.824, 0.90, 0.20, 10000L, seed = 72005L),
+  joint_trial(0.70, 0.90, 0.20, 20000L, seed = 72006L)
 )
 ```
 
-Calculate joint success, futility, and mean enrolment under each
-stopping rule
+| Sensitivity | Specificity | Trials | Success (95% CI) | Early success | Futility | Mean N |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.824 | 0.963 | 20,000 | 92.295% (91.92–92.66%) | 91.01% | 6.09% | 391.6 |
+| 0.700 | 1.000 | 20,000 | 4.485% (4.20–4.78%) | 4.33% | 94.24% | 381.3 |
+| 1.000 | 0.900 | 20,000 | 4.835% (4.54–5.14%) | 4.71% | 94.19% | 380.6 |
+| 0.700 | 0.963 | 10,000 | 4.380% (3.99–4.80%) | 4.24% | 94.34% | 383.0 |
+| 0.824 | 0.900 | 10,000 | 4.060% (3.68–4.47%) | 3.85% | 95.01% | 375.7 |
+| 0.700 | 0.900 | 20,000 | 0.145% (0.10–0.21%) | 0.14% | 99.80% | 332.7 |
+
+With binding futility, **estimated joint power is 92.295%** and mean
+enrolment is 391.6 participants. The estimated one-sided type I error
+rates are 4.485% under the sensitivity null and 4.835% under the
+specificity null. When both endpoints are at their goals, the estimated
+probability of joint success is only 0.145%. Assessing this last
+scenario alone would substantially understate the type I error under the
+partial nulls.
+
+The pointwise 95% exact binomial intervals quantify simulation
+uncertainty. The interval for the specificity null includes 5%, so the
+simulation alone does not establish control at that level. We check the
+probabilities numerically below.
+
+## Power and type I error across prevalences
+
+We repeat the simulations at seven prevalences from 15% to 30%. We use
+20,000 trials per partial null at each prevalence. For power, we use
+20,000 trials at 15% and 20% prevalence and 5,000 elsewhere. We reuse
+the trials at 20%.
+
+``` r
+
+# Reuse the same 20% trials in the prevalence comparison.
+simulate_grid <- function(primary, trials, first_seed) {
+  prevalence <- seq(0.15, 0.30, by = 0.025)
+  do.call(rbind, lapply(seq_along(prevalence), function(i) {
+    if (prevalence[i] == 0.20) {
+      return(primary)
+    }
+    joint_trial(
+      primary$sensitivity, primary$specificity, prevalence[i],
+      trials = trials[i], seed = first_seed + i
+    )
+  }))
+}
+
+joint_grid <- simulate_grid(joint[1, ], c(20000L, 5000L, 20000L, rep(5000L, 4)), 74000L)
+sens_grid <- simulate_grid(joint[2, ], rep(20000L, 7), 75000L)
+spec_grid <- simulate_grid(joint[3, ], rep(20000L, 7), 76000L)
+
+# Simultaneous one-sided limits for power in both vignettes.
+joint_grid$power_lower <- with(
+  joint_grid,
+  qbeta(0.05 / 14, successes, trials - successes + 1)
+)
+```
+
+| Prevalence | Joint power | Lower limit | Sensitivity null | Specificity null | Mean N |
+|-----------:|------------:|------------:|-----------------:|-----------------:|-------:|
+|      15.0% |     84.550% |      83.85% |           3.885% |           3.830% |  480.9 |
+|      17.5% |     88.840% |      87.59% |           4.335% |           4.355% |  431.7 |
+|      20.0% |     92.295% |      91.77% |           4.485% |           4.835% |  391.6 |
+|      22.5% |     95.120% |      94.24% |           4.640% |           5.045% |  358.4 |
+|      25.0% |     96.460% |      95.70% |           5.080% |           5.385% |  334.8 |
+|      27.5% |     97.360% |      96.69% |           4.900% |           5.840% |  310.0 |
+|      30.0% |     98.020% |      97.43% |           5.480% |           6.010% |  294.2 |
+
+The one-sided lower limits for power have at least 95% simultaneous
+coverage across the seven prevalences in this example and the seven in
+the [sensitivity-only
+example](https://graemeleehickey.github.io/adaptDiag/articles/type1-error.md),
+using a Bonferroni adjustment. The two null columns estimate one-sided
+type I error. Mean enrolment is under the alternative.
+
+At 25% prevalence, the estimated error rate under the sensitivity null
+is just above 5%, whereas at 27.5% it is just below 5%. Both confidence
+intervals include 5%. We therefore use a numerical calculation to locate
+the crossings more precisely.
+
+## Numerical check of the stopping rules
+
+We calculate operating characteristics at 151 prevalences in increments
+of 0.1 percentage points. We use
+[`stopping_boundaries()`](https://graemeleehickey.github.io/adaptDiag/reference/stopping_boundaries.md)
+for both posterior criteria and average over possible trial outcomes. We
+compare exact prediction, the Appendix rule with 10,000 predictive
+draws, and no futility stopping. For the Appendix rule, we integrate
+over the binomial distribution of successful draws and retain the
+Appendix convention for zero additional positives.
+
+Calculate the probabilities of success, futility, and final failure at
+each analysis
+
+Given m histology positives among n participants, the probability that
+participant n is positive is m/n. We use this result to update the
+distribution of false negatives and false positives among trials still
+recruiting. At each analysis, we average the conditional stopping
+probabilities over the binomial distribution of m for each prevalence.
+The excluded tails account for less than 10^{-11} probability per
+scenario.
+
+``` r
+
+# Conditional on m positives among n participants, the nth is positive
+# with probability m/n. Put m first so the weights apply to each table.
+advance_joint <- function(state, from, to, upper, se, sp) {
+  use <- seq_len(upper + 1L)
+  x <- aperm(state[, , use, , drop = FALSE], c(3, 1, 2, 4))
+  for (n in seq.int(from + 1L, to)) {
+    p <- (0:upper) / n
+    # An incorrect result adds one error in the corresponding stratum.
+    pos <- se * x
+    if (se < 1) {
+      pos[, -1, , ] <- pos[, -1, , , drop = FALSE] +
+        (1 - se) * x[, -dim(x)[2], , , drop = FALSE]
+    }
+    neg <- sp * x
+    if (sp < 1) {
+      neg[, , -1, ] <- neg[, , -1, , drop = FALSE] +
+        (1 - sp) * x[, , -dim(x)[3], , drop = FALSE]
+    }
+    # A positive result requires m - 1 previous positives. At m = 0
+    # its weight is zero, so the first row is a placeholder.
+    x <- p * pos[c(1L, seq_len(upper)), , , , drop = FALSE] + (1 - p) * neg
+  }
+  state[, , use, ] <- aperm(x, c(2, 3, 1, 4))
+  state
+}
+```
 
 ``` r
 
@@ -793,8 +943,8 @@ joint_probabilities <- function(prevalence) {
   looks <- seq(200, 700, 50)
   cap <- max(looks)
   minimum <- 60L
-  sens <- error_limit(cap, 0.70, 0.985)
-  spec <- error_limit(cap, 0.90, 0.985)
+  sens <- limits$sens
+  spec <- limits$spec
   scenarios <- data.frame(
     scenario = c("alternative", "sensitivity_null", "specificity_null"),
     se = c(0.824, 0.70, 1),
@@ -922,21 +1072,57 @@ joint_probabilities <- function(prevalence) {
 joint_curves <- joint_probabilities((150:300) / 1000)
 ```
 
+Check the simulated operating characteristics at all seven prevalences
+
 ``` r
 
-at20 <- subset(joint_curves, rule == "appendix" & prevalence == 0.20)
+check_run <- function(sim, scenario_name) {
+  reference <- function(rule_name) {
+    ref <- subset(joint_curves, rule == rule_name & scenario == scenario_name)
+    ref[match(round(sim$prevalence, 3), ref$prevalence), ]
+  }
+  binding <- reference("exact")
+  no_fut <- reference("no_futility")
+  early_mcse <- with(sim, sqrt(early * (1 - early) / (trials - 1)))
+  stopifnot(
+    all(abs(binding$success - sim$power) < 5 * sim$power_mcse),
+    all(abs(binding$early - sim$early) < 5 * early_mcse),
+    all(abs(binding$mean_n - sim$n_avg) < 5 * sim$n_avg_mcse),
+    all(abs(binding$futility - sim$stop_futility) < 5 * sim$stop_futility_mcse),
+    all(abs(no_fut$success - sim$no_futility) < 5 * sim$no_futility_mcse)
+  )
+  abs(binding$success - sim$power) / sim$power_mcse
+}
+differences <- c(
+  check_run(joint_grid, "alternative"),
+  check_run(sens_grid, "sensitivity_null"),
+  check_run(spec_grid, "specificity_null")
+)
 ```
 
-| Scenario         | Success | Early success | Futility | Mean N |
-|:-----------------|--------:|--------------:|---------:|-------:|
-| Alternative      | 92.353% |        91.06% |    6.00% |  391.8 |
-| Sensitivity null |  4.537% |         4.37% |   94.29% |  381.5 |
-| Specificity null |  4.710% |         4.53% |   94.19% |  380.7 |
+``` r
 
-At 20% prevalence, **joint power is 92.35%**. The one-sided type I error
-rates are 4.54% with sensitivity of 0.70 and perfect specificity, and
-4.71% with perfect sensitivity and specificity of 0.90. Mean enrolment
-under the alternative is 391.8 participants.
+at20 <- subset(joint_curves, prevalence == 0.20)
+exact <- subset(at20, rule == "exact")
+appendix <- subset(at20, rule == "appendix")
+bounds <- subset(at20, rule == "no_futility")
+# Check against the independently calculated Appendix probabilities at 20%.
+stopifnot(
+  max(abs(appendix$success - c(0.9235261883, 0.0453676065, 0.0471036874))) < 1e-9
+)
+```
+
+| Scenario         | Exact prediction | Appendix rule | No futility |
+|:-----------------|-----------------:|--------------:|------------:|
+| Alternative      |          92.366% |       92.353% |     93.478% |
+| Sensitivity null |           4.538% |        4.537% |      4.680% |
+| Specificity null |           4.712% |        4.710% |      4.853% |
+
+**At 20% prevalence both futility rules meet the power and type I error
+targets.** The table gives the probabilities of joint success under each
+rule. Across all 21 combinations of prevalence and scenario, the largest
+absolute difference between the simulated and numerical probabilities
+with exact prediction was 1.79 Monte Carlo standard errors.
 
 ### What if futility is non-binding?
 
@@ -948,23 +1134,13 @@ largest crossing probability under either component of the null
 therefore occurs with that endpoint at its goal and the other endpoint
 perfect.
 
-``` r
-
-bounds <- subset(joint_curves, rule == "no_futility" & prevalence == 0.20)
-```
-
-At 20% prevalence, the two crossing probabilities are 4.68% and 4.85%.
-Their maximum bounds the one-sided type I error rate over the full joint
+At 20% prevalence, the larger of the two crossing probabilities is
+4.853%. This bounds the one-sided type I error rate over the full joint
 null hypothesis **at this prevalence**.
 
-## Power and type I error across prevalences
+### At which prevalences are both targets met?
 
-We evaluate the same rules from 15% to 30% prevalence in increments of
-0.1 percentage points. The table shows selected values. The two null
-columns give one-sided type I error rates. Mean enrolment is under the
-alternative.
-
-Identify the prevalences meeting the power and type I error targets
+Compare the unrounded probabilities with the targets
 
 ``` r
 
@@ -979,222 +1155,42 @@ by_rule <- function(name) {
     mean_n = alt$mean_n
   )
 }
-grid <- by_rule("appendix")
-exact <- by_rule("exact")
+grid <- by_rule("exact")
+appendix_grid <- by_rule("appendix")
 no_fut <- by_rule("no_futility")
 eligible <- function(x) with(x, power >= 0.90 & sens_null <= 0.05 & spec_null <= 0.05)
 passing <- grid$prevalence[eligible(grid)]
 stopifnot(
-  identical(passing, exact$prevalence[eligible(exact)]),
-  all(diff(round(1000 * passing)) == 1)
+  identical(passing, appendix_grid$prevalence[eligible(appendix_grid)]),
+  all(diff(round(1000 * passing)) == 1),
+  all(grid$power <= no_fut$power, appendix_grid$power <= no_fut$power),
+  all(grid$sens_null <= no_fut$sens_null, grid$spec_null <= no_fut$spec_null),
+  all(appendix_grid$sens_null <= no_fut$sens_null,
+      appendix_grid$spec_null <= no_fut$spec_null)
 )
 ```
-
-| Prevalence | Joint power | Sensitivity null | Specificity null | Mean N |
-|-----------:|------------:|-----------------:|-----------------:|-------:|
-|      15.0% |      84.19% |           3.840% |           3.823% |  481.5 |
-|      17.5% |      89.06% |           4.241% |           4.318% |  431.6 |
-|      20.0% |      92.35% |           4.537% |           4.710% |  391.8 |
-|      22.5% |      94.69% |           4.787% |           5.038% |  359.6 |
-|      25.0% |      96.30% |           4.999% |           5.346% |  333.0 |
-|      27.5% |      97.38% |           5.176% |           5.636% |  311.2 |
-|      30.0% |      98.11% |           5.333% |           5.886% |  293.1 |
 
 **The design does not meet the targets throughout the range.** With
-binding futility, joint power reaches 90% and both partial-null error
-rates remain at or below 5% at the grid points from 18.2% through 22.1%.
-We compare unrounded probabilities with the targets. For example, at
-22.2% prevalence the specificity-null error rate is 5.0007%.
+binding futility, both methods meet the power and partial-null error
+targets at the grid points from 18.2% through 22.1%. At 22.2%
+prevalence, the specificity-null error rate is 5.0016% with exact
+prediction and 5.0007% with the Appendix rule.
 
-![Power increases from 84% to 98% across prevalences of 15% to 30%. The
-specificity-null error crosses 5% first, followed by the
-sensitivity-null error.](julian_files/figure-html/prevalence-plot-1.png)
+![Power rises with prevalence. The specificity-null error rate crosses
+5% before the sensitivity-null error rate. Simulated estimates are close
+to the numerical
+curves.](julian_files/figure-html/prevalence-plot-1.png)
 
-The dashed lines mark the targets. At 15% prevalence, only 105 histology
-positives are expected by 700 participants. Even without futility
-stopping, joint power is only 85.17%. At higher prevalence, more trials
-are eligible for early success. The specificity-null error first exceeds
+The solid curves show the numerical probabilities with exact prediction.
+The points and vertical bars show the simulation estimates and pointwise
+95% exact binomial intervals. The dashed lines mark the targets.
+
+At 15% prevalence, only 105 histology positives are expected by 700
+participants. Even without futility stopping, joint power is only
+85.17%. At higher prevalence, more trials are eligible for early
+success. With exact prediction the specificity-null error first exceeds
 5% at 22.2% on the grid, followed by the sensitivity-null error at
 25.1%. Both exceed 5% at 30% prevalence.
-
-## Checking the design with `adaptDiag`
-
-With `method = "exact"`,
-[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
-conditions on the number of additional histology positives, multiplies
-the two conditional probabilities of meeting the posterior criteria, and
-averages over the predictive distribution of this count. We stop for
-futility when the resulting probability is strictly below 0.05. This
-avoids the variability of 10,000 predictive draws. Across the grid, the
-largest absolute difference from the Appendix calculation is 0.013
-percentage points for power and 0.002 percentage points for type I
-error. Both approaches identify the same grid points meeting the
-targets.
-
-We also simulate the design at 20% prevalence, including less favourable
-values of the other endpoint and the scenario in which both parameters
-are at their performance goals.
-
-Summarise the simulated trials and calculate exact confidence intervals
-
-``` r
-
-assess <- function(fit, min_pos, min_neg) {
-  out <- summarise_trials(
-    fit,
-    min_pos = min_pos,
-    min_neg = min_neg,
-    fut = 0.05,
-    details = TRUE,
-    print_table = FALSE
-  )
-  a <- fit$args
-  wins <- sum(out$trials$decision %in% c("early win", "late win"))
-  ci <- binom.test(wins, a$n_trials)$conf.int
-  stopifnot(wins / a$n_trials == out$summary$power)
-  data.frame(
-    endpoint = a$endpoint,
-    sensitivity = a$sens_true,
-    specificity = a$spec_true,
-    prevalence = a$prev_true,
-    threshold = a$succ_sens,
-    max_n = max(a$n_at_looks),
-    min_pos,
-    min_neg,
-    seed = a$seed,
-    trials = a$n_trials,
-    successes = wins,
-    lower = ci[1],
-    upper = ci[2],
-    early = mean(out$trials$decision == "early win"),
-    out$summary
-  )
-}
-```
-
-``` r
-
-RNGkind("Mersenne-Twister", "Inversion", "Rejection")
-workers <- 4L
-
-joint_trial <- function(sensitivity, specificity, prevalence, trials, seed) {
-  fit <- multi_trial(
-    sens_true = sensitivity,
-    spec_true = specificity,
-    prev_true = prevalence,
-    endpoint = "both",
-    sens_pg = 0.70,
-    spec_pg = 0.90,
-    succ_sens = 0.985,
-    succ_spec = 0.985,
-    prior_sens = c(0.1, 0.1),
-    prior_spec = c(0.1, 0.1),
-    prior_prev = c(0.1, 0.1),
-    n_at_looks = seq(200, 700, 50),
-    method = "exact",
-    n_trials = trials,
-    seed = seed,
-    ncores = workers
-  )
-  assess(fit, min_pos = 60, min_neg = 0)
-}
-```
-
-``` r
-
-joint <- rbind(
-  joint_trial(0.824, 0.963, 0.20, 20000L, seed = 72001L),
-  joint_trial(0.70, 1.00, 0.20, 20000L, seed = 72002L),
-  joint_trial(1.00, 0.90, 0.20, 20000L, seed = 72003L),
-  joint_trial(0.70, 0.963, 0.20, 10000L, seed = 72004L),
-  joint_trial(0.824, 0.90, 0.20, 10000L, seed = 72005L),
-  joint_trial(0.70, 0.90, 0.20, 20000L, seed = 72006L)
-)
-```
-
-| Sensitivity | Specificity | Trials | Success |     95% interval | Mean N |
-|------------:|------------:|-------:|--------:|-----------------:|-------:|
-|       0.824 |       0.963 |  20000 |  92.30% | 91.92% to 92.66% |  391.6 |
-|       0.700 |       1.000 |  20000 |   4.49% |   4.20% to 4.78% |  381.3 |
-|       1.000 |       0.900 |  20000 |   4.83% |   4.54% to 5.14% |  380.6 |
-|       0.700 |       0.963 |  10000 |   4.38% |   3.99% to 4.80% |  383.0 |
-|       0.824 |       0.900 |  10000 |   4.06% |   3.68% to 4.47% |  375.7 |
-|       0.700 |       0.900 |  20000 |   0.14% |   0.10% to 0.21% |  332.7 |
-
-The pointwise 95% exact binomial intervals quantify simulation
-uncertainty. The numerical results with exact prediction for the
-alternative and the two partial nulls fall within the corresponding
-intervals in the first three rows. When both parameters are at their
-performance goals, the estimated probability of joint success is only
-0.145%. Assessing that scenario alone would understate the type I error
-rate under the partial nulls.
-
-Compare the simulations with the numerical results at seven prevalences
-
-``` r
-
-# Reuse the primary power result at 20% and simulate the remaining points.
-power_grid <- function(primary, simulate, first_seed) {
-  prevalence <- seq(0.15, 0.30, by = 0.025)
-  grid <- do.call(
-    rbind,
-    lapply(seq_along(prevalence), function(i) {
-      p <- prevalence[i]
-      if (p == 0.20) {
-        return(primary)
-      }
-      simulate(
-        prevalence = p,
-        trials = if (p == 0.15) 20000L else 5000L,
-        seed = first_seed + i
-      )
-    })
-  )
-  # One-sided exact lower limits, simultaneous across both designs.
-  grid$power_lower <- with(
-    grid,
-    qbeta(0.05 / 14, successes, trials - successes + 1)
-  )
-  grid
-}
-```
-
-``` r
-
-joint_grid <- power_grid(
-  joint[1, ],
-  function(...) {
-    joint_trial(0.824, 0.963, ...)
-  },
-  first_seed = 74000L
-)
-```
-
-``` r
-
-# Match the simulation scenarios to the exact-prediction calculation.
-check_run <- function(sim, name) {
-  ref <- subset(joint_curves, rule == "exact" & scenario == name)
-  ref <- ref[match(round(sim$prevalence, 3), ref$prevalence), ]
-  stopifnot(
-    all(abs(ref$success - sim$power) < 5 * sim$power_mcse),
-    all(abs(ref$mean_n - sim$n_avg) < 5 * sim$n_avg_mcse)
-  )
-}
-check_run(joint_grid, "alternative")
-check_run(joint[2, ], "sensitivity_null")
-check_run(joint[3, ], "specificity_null")
-# Check the independently computed 20% values for the Appendix rules.
-primary <- subset(joint_curves, rule == "appendix" & prevalence == 0.20)
-stopifnot(
-  max(abs(primary$success - c(0.9235261883, 0.0453676065, 0.0471036874))) <
-    1e-9,
-  all(
-    joint_curves$success[joint_curves$rule == "appendix"] <=
-      joint_curves$success[joint_curves$rule == "no_futility"] + 1e-12
-  )
-)
-```
 
 ## References
 

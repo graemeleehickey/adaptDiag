@@ -114,11 +114,15 @@
   prevalence. It illustrates how the minimum of 35 histology-positive
   participants affects the timing of decisions and the one-sided type I
   error rate.
-- The revised GeneSearch design requires 60 histology positives for a
-  decision and retains the 11 analyses from 200 to 700 participants. The
-  vignette assesses power and one-sided type I error under both partial
-  nulls from 15% to 30% prevalence. The design meets the targets at 20%
-  prevalence but misses them at the extremes of this range.
+- The GeneSearch vignette uses
+  [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
+  and
+  [`summarise_trials()`](https://graemeleehickey.github.io/adaptDiag/reference/summarise_trials.md)
+  to assess the design with 60 histology positives and 11 analyses from
+  200 to 700 participants. It checks simulated power and one-sided type
+  I error under both partial nulls against a numerical calculation in R.
+  The design meets the targets at 20% prevalence but misses them at 15%
+  and 30%. Refreshing the vignette no longer requires a C++ compiler.
 - The fixed sample size examples account for random reference counts.
   The separate sensitivity-only example assesses a six-analysis design
   with a maximum of 1,000 participants and a minimum of 35 reference
