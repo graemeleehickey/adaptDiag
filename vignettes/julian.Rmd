@@ -932,7 +932,7 @@ At 15% prevalence, only 105 histology positives are expected by 700 participants
 
 With the original analysis schedule and a minimum of 60 histology positives, could we lower the posterior threshold? We use `calibrate_threshold()` to find the smallest candidate for which the one-sided type I error is at most 5% under both partial nulls. We repeat the search ignoring futility to allow for trials that continue after a futility recommendation.
 
-`evaluation = "numerical"` uses `operating_characteristics()` to calculate the probabilities of success. The separate argument `method = "exact"` specifies how we calculate the predictive probability at each interim analysis. The table gives the larger of the two partial-null probabilities, including an upper bound on any probability omitted from the numerical calculation.
+By default, `calibrate_threshold()` and `sample_size()` use `operating_characteristics()` to calculate the probabilities of success numerically. We use exact prediction at each interim analysis (`method = "exact"`). The table gives the larger of the two partial-null probabilities, including an upper bound on any probability omitted from the numerical calculation.
 
 ```{r joint-calibration, eval = isTRUE(get0("refresh_results"))}
 partial_nulls <- data.frame(
@@ -944,8 +944,7 @@ calibrate <- function(fut, thresholds, looks) {
   calibrate_threshold(
     partial_nulls, thresholds, n_at_looks = looks, alpha = 0.05,
     endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
-    min_pos = 60, min_neg = 0, fut = fut,
-    method = "exact", evaluation = "numerical"
+    min_pos = 60, min_neg = 0, fut = fut, method = "exact"
   )
 }
 thresholds <- c(0.983, 0.984, 0.985, 0.986)
@@ -975,7 +974,7 @@ joint_size <- sample_size(
   n_at_looks = lapply(c(600, 650, 700), function(n) seq(200, n, 50)),
   power = 0.90, endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
   succ_sens = 0.985, succ_spec = 0.985, min_pos = 60, min_neg = 0,
-  fut = 0.05, method = "exact", evaluation = "numerical"
+  fut = 0.05, method = "exact"
 )
 
 # Reassess type I error for the selected schedule.

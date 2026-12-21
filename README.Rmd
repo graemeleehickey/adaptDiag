@@ -133,7 +133,9 @@ Use `plot(result)` to see when and why trials stop. `ggplot2::autoplot(result)` 
 | Tabulate the minimum correct classifications for each reference count | `stopping_boundaries()` |
 | Analyse an observed diagnostic table at a planned look | `analyse_interim()` |
 
-By default, `calibrate_threshold()` and `sample_size()` require a seed and use simultaneous one-sided binomial confidence limits from simulated trials. Set `evaluation = "numerical"` to use `operating_characteristics()` instead. Calibration allows for all omitted probability when checking type I error, and sizing counts only the calculated probability of success towards the power target. Both searches apply binding futility when `fut > 0`.
+By default, `calibrate_threshold()` and `sample_size()` evaluate each design numerically with `operating_characteristics()` and use exact prediction at interim analyses. Neither search requires a seed. Calibration adds an upper bound on any omitted probability to the calculated type I error. Sizing uses the calculated power as a lower bound.
+
+To simulate trials, set `evaluation = "simulation"` and supply a `seed`. Both searches then use simultaneous one-sided binomial confidence limits across the candidates and scenarios. With either approach, `fut > 0` specifies binding futility.
 
 The searches cover only the supplied scenarios. For co-primary endpoints, include both partial nulls. Recheck type I error after changing the schedule, as illustrated in the [GeneSearch example](https://graemeleehickey.github.io/adaptDiag/articles/julian.html#exploring-other-thresholds-and-sample-sizes-at-20-prevalence).
 

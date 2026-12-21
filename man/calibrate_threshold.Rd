@@ -21,7 +21,7 @@ calibrate_threshold(
   min_neg = 0,
   fut = 0,
   method = c("exact", "mc"),
-  evaluation = c("simulation", "numerical")
+  evaluation = c("numerical", "simulation")
 )
 
 sample_size(
@@ -41,7 +41,7 @@ sample_size(
   min_neg = 0,
   fut = 0,
   method = c("exact", "mc"),
-  evaluation = c("simulation", "numerical")
+  evaluation = c("numerical", "simulation")
 )
 }
 \arguments{
@@ -71,7 +71,7 @@ sample_size(
 
 \item{method}{Use \code{"exact"} (default) or \code{"mc"} for prediction at interim analyses. With numerical evaluation, \code{"mc"} averages over the distribution of the number of successful predictive draws without generating random numbers.}
 
-\item{evaluation}{Use \code{"simulation"} (default) for repeated trials with \code{\link[=multi_trial]{multi_trial()}} or \code{"numerical"} for \code{\link[=operating_characteristics]{operating_characteristics()}}. Numerical evaluation ignores \code{seed}, \code{n_trials}, and \code{conf.level}.}
+\item{evaluation}{Use \code{"numerical"} (default) to calculate operating characteristics with \code{\link[=operating_characteristics]{operating_characteristics()}} or \code{"simulation"} to simulate trials with \code{\link[=multi_trial]{multi_trial()}}. Simulation requires a \code{seed}.}
 
 \item{power}{Minimum acceptable power.}
 
@@ -96,9 +96,11 @@ Calibration reports \code{type1_error} and \code{type1_error_upper}. Sizing repo
 \details{
 Each candidate is evaluated with its own posterior criteria and planned maximum. The first eligible success or binding futility stop determines the outcome. Set \code{fut = 0} to ignore futility. For co-primary endpoints, success requires both criteria at the same analysis. The null holds when either true accuracy is at or below its performance goal. Include relevant partial nulls and prevalences explicitly.
 
-With simulation, each limit is an exact one-sided binomial confidence limit for the probability of success. For \eqn{K} combinations, the tail probability is \eqn{(1-\mathrm{conf.level})/K}. This Bonferroni adjustment covers the search within a call. Few trials or many candidates can make the limits too conservative for selection, even with zero observed errors or failures.
-
 Numerical evaluation counts paths omitted by truncation as failures. Calibration uses \code{min(1, type1_error + truncation_bound)} for each scenario, allowing every omitted path to succeed. Sizing uses the calculated \code{power} directly as a lower bound. These bounds account for truncation only and exclude floating-point error. Use a smaller \code{tol} (default \code{1e-12}) near a target, or \code{tol = 0} to retain all paths where memory permits. Scenarios with the same true sensitivity and specificity are evaluated together across prevalences.
+
+To simulate trials, set \code{evaluation = "simulation"} and supply a \code{seed}. If you omit \code{evaluation} and supply \code{seed}, \code{n_trials}, \code{conf.level}, or \code{ncores}, the search warns that these arguments are ignored and proceeds numerically.
+
+With simulation, each limit is an exact one-sided binomial confidence limit for the probability of success. For \eqn{K} combinations, the tail probability is \eqn{(1-\mathrm{conf.level})/K}. This Bonferroni adjustment covers the search within a call. Few trials or many candidates can make the limits too conservative for selection, even with zero observed errors or failures.
 
 The search evaluates every supplied candidate without assuming monotonic power or type I error. Selection applies only to the supplied scenarios. Sizing alone does not check type I error. Reassess both operating characteristics for the selected schedule and threshold, using fresh seeds for independent simulations.
 }
@@ -107,21 +109,22 @@ The search evaluates every supplied candidate without assuming monotonic power o
 nulls <- data.frame(sens_true = c(0.8, 1), spec_true = c(1, 0.8), prev_true = 0.2)
 cal <- calibrate_threshold(
   nulls, c(0.98, 0.999), c(50, 100, 200),
-  min_pos = 5, min_neg = 10, fut = 0.05, evaluation = "numerical"
+  min_pos = 5, min_neg = 10, fut = 0.05
 )
 cal$candidates
 alt <- data.frame(sens_true = 0.995, spec_true = 0.995, prev_true = 0.2)
 size <- sample_size(
   alt, list(c(50, 100), c(50, 100, 200)),
   succ_sens = cal$selected, succ_spec = cal$selected, fut = 0.05,
-  min_pos = 5, min_neg = 10, evaluation = "numerical"
+  min_pos = 5, min_neg = 10
 )
 size$results[c("max_n", "power", "power_lower", "n_avg")]
 
 # A small illustrative simulation. Use more trials for design decisions.
 sim <- calibrate_threshold(
   nulls, c(0.98, 0.999), c(50, 100, 200),
-  min_pos = 5, min_neg = 10, fut = 0.05, n_trials = 250, seed = 51
+  min_pos = 5, min_neg = 10, fut = 0.05,
+  evaluation = "simulation", n_trials = 250, seed = 51
 )
 sim$candidates
 }

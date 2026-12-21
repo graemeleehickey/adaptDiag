@@ -9,7 +9,7 @@
 
 * `multi_trial()` now runs sequentially by default. Set `ncores` to use multiple workers. Each trial has its own random number stream, and existing parallel workers are unaffected. When updating calls written before version 0.1.1, specify `seed` and `ncores` by name.
 * `summarise_trials()` now reports Monte Carlo standard errors for the probability of success, probability of stopping for futility, and mean sample size. The three new columns (`power_mcse`, `stop_futility_mcse`, and `n_avg_mcse`) follow the six original columns. Use column names when combining summaries from different versions.
-* Monte Carlo prediction remains the default. Changing to exact prediction can affect stopping decisions near the futility boundary. Repeat the calibration and power calculations if the prediction method changes.
+* Monte Carlo prediction remains the default for `multi_trial()`. Changing to exact prediction can affect stopping decisions near the futility boundary. Repeat the calibration and power calculations if the prediction method changes.
 
 ## New features
 
@@ -17,7 +17,7 @@
 * `summary()` applies stopping rules to a `multi_trial()` simulation. Simulations and detailed summaries support `print()`, `tidy()`, `glance()`, and `augment()`. The default data frame from `summarise_trials()` is unchanged.
 * `plot()` and `ggplot2::autoplot()` show stopping decisions, enrolment, predictive probabilities, and individual trial trajectories. `estimate_bias()` assesses posterior medians and credible interval coverage at stopping.
 * `compare_rules()` calculates paired differences and Monte Carlo standard errors on the same simulated trials. `sim_grid()` evaluates combinations of simulation settings and records the seed for each run.
-* `calibrate_threshold()` searches for a posterior threshold under specified null scenarios. `sample_size()` compares adaptive schedules under specified alternatives. Both use simultaneous one-sided binomial limits by default. Set `evaluation = "numerical"` to use `operating_characteristics()` and account for truncation when checking the type I error and power targets.
+* `calibrate_threshold()` searches for a posterior threshold under specified null scenarios. `sample_size()` compares adaptive schedules under specified alternatives. Both now use `operating_characteristics()` by default and account for truncation when checking the type I error and power targets. To retain simulation with simultaneous one-sided binomial limits, set `evaluation = "simulation"` and supply a `seed`. Calls that omit `evaluation` warn if they include simulation settings.
 * `analyse_interim()` applies the trial rules to a cumulative diagnostic table. `stopping_boundaries()` tabulates how many correct classifications are required for posterior success at each reference count.
 
 * `multi_trial(method = "exact")` calculates marginal and joint predictive probabilities of success by summing over the future reference counts and the two conditional beta-binomial distributions.

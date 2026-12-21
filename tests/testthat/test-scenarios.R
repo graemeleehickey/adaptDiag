@@ -81,12 +81,14 @@ test_that("calibration runs both specified partial nulls with candidate-specific
     c(10, 20),
     fut = .45,
     min_neg = 2,
+    evaluation = "simulation",
     n_trials = 30,
     seed = 110,
     alpha = .3,
     conf.level = .9
   )
   z <- result$results
+  expect_identical(result$evaluation, "simulation")
   expect_equal(z$seed, 110:113)
   expect_equal(z$candidate, c(.7, .7, .99, .99))
   expect_equal(as.character(z$scenario), rep(c("se", "sp"), 2))
@@ -130,6 +132,7 @@ test_that("adaptive sizing uses the lowest lower limit and checks every schedule
   z <- sample_size(
     alt,
     list(c(12, 24, 36), c(12, 24)),
+    evaluation = "simulation",
     seed = 15,
     method = "mc",
     n_mc = 100,
@@ -139,6 +142,7 @@ test_that("adaptive sizing uses the lowest lower limit and checks every schedule
     power = .25
   )
   rows <- z$results
+  expect_identical(z$evaluation, "simulation")
   expect_equal(rows$max_n, c(24, 24, 36, 36))
   expect_equal(rows$seed, 15:18)
   for (i in 1:4) {
@@ -177,6 +181,7 @@ test_that("extreme counts and no qualifying design are handled without extrapola
     c(5, 10),
     endpoint = "sens",
     alpha = .25,
+    evaluation = "simulation",
     n_trials = 20,
     seed = 5
   )
@@ -190,15 +195,31 @@ test_that("extreme counts and no qualifying design are handled without extrapola
     min_pos = 12,
     power = .8,
     succ_sens = 0,
+    evaluation = "simulation",
     n_trials = 20,
     seed = 8
   )
   expect_equal(size$results$power, c(0, 1))
   expect_equal(size$results$power_lower[1], 0)
   expect_equal(size$selected, 15)
-  expect_true(is.na(sample_size(alt, 10, seed = 1, n_trials = 1)$selected))
+  small <- sample_size(
+    alt,
+    10,
+    evaluation = "simulation",
+    seed = 1,
+    n_trials = 1
+  )
+  expect_true(is.na(small$selected))
+  expect_null(small$selected_looks)
   expect_true(is.na(
-    calibrate_threshold(null, .98, 10, seed = 4, n_trials = 1)$selected
+    calibrate_threshold(
+      null,
+      .98,
+      10,
+      evaluation = "simulation",
+      seed = 4,
+      n_trials = 1
+    )$selected
   ))
   sp <- transform(alt, prev_true = 0)
   expect_equal(
@@ -207,18 +228,20 @@ test_that("extreme counts and no qualifying design are handled without extrapola
       10,
       endpoint = "spec",
       min_pos = 0,
+      evaluation = "simulation",
       seed = 21,
       succ_spec = 0,
       n_trials = 30
     )$selected,
     10
   )
-  expect_error(calibrate_threshold(alt, .9, 10, seed = 1), "null")
-  expect_error(calibrate_threshold(null, c(.9, NA), 10, seed = 1), "thresholds")
-  expect_error(sample_size(null, 10, seed = 1), "alternative")
+  expect_error(calibrate_threshold(alt, .9, 10), "null")
+  expect_error(calibrate_threshold(null, c(.9, NA), 10), "thresholds")
+  expect_error(sample_size(null, 10), "alternative")
   tie <- sample_size(
     alt,
     list(c(5, 10), c(3, 10)),
+    evaluation = "simulation",
     seed = 1,
     endpoint = "sens",
     n_trials = 20,
@@ -227,31 +250,43 @@ test_that("extreme counts and no qualifying design are handled without extrapola
   )
   expect_equal(tie$selected_looks, c(5, 10))
   expect_equal(tie$results$candidate_id, 1:2)
-  expect_null(sample_size(alt, 10, seed = 1, n_trials = 1)$selected_looks)
-  expect_error(sample_size(alt, list(), seed = 1), "schedules")
-  expect_error(sample_size(alt[0, ], 10, seed = 1), "data frame")
-  expect_error(sample_size(alt, c(10, 5), seed = 1), "increasing")
-  expect_error(sample_size(alt, 10, seed = 1, conf.level = 1), "conf.level")
-  expect_error(sample_size(alt, 10, seed = 1, extra = 1), "named")
+  expect_error(sample_size(alt, list()), "schedules")
+  expect_error(sample_size(alt[0, ], 10), "data frame")
+  expect_error(sample_size(alt, c(10, 5)), "increasing")
+  expect_error(
+    sample_size(alt, 10, evaluation = "simulation", seed = 1, conf.level = 1),
+    "conf.level"
+  )
+  expect_error(
+    sample_size(alt, 10, evaluation = "simulation", seed = 1, extra = 1),
+    "named"
+  )
 })
 
 test_that("search inputs cannot silently change the intended scenarios", {
   null <- data.frame(sens_true = 0.8, spec_true = 1, prev_true = 0.2)
   expect_error(
-    calibrate_threshold(null, numeric(), 10, seed = 1),
+    calibrate_threshold(null, numeric(), 10),
     "non-empty vector"
   )
   expect_error(
-    calibrate_threshold(null, 0.99, 10, seed = 1, succ_sens = 0.9),
+    calibrate_threshold(
+      null,
+      0.99,
+      10,
+      evaluation = "simulation",
+      seed = 1,
+      succ_sens = 0.9
+    ),
     "Only priors"
   )
   nulls <- rbind(null, transform(null, prev_true = 0.4))
   nulls$scenario <- "same label"
   expect_error(
-    calibrate_threshold(nulls, 0.99, 10, seed = 1),
+    calibrate_threshold(nulls, 0.99, 10),
     "unique scenario"
   )
   nulls$scenario <- c("first", "second")
   nulls$prev_true[2] <- NA_real_
-  expect_error(calibrate_threshold(nulls, 0.99, 10, seed = 1), "prev_true")
+  expect_error(calibrate_threshold(nulls, 0.99, 10), "prev_true")
 })

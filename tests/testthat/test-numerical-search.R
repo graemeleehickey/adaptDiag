@@ -13,7 +13,6 @@ test_that("numerical calibration respects interleaved partial nulls and threshol
     min_pos = 2,
     min_neg = 3,
     fut = .35,
-    evaluation = "numerical",
     tol = 0
   )
   z <- cal$results
@@ -72,15 +71,18 @@ test_that("sizing integrates predictive draws and uses each schedule's maximum",
       method = "mc",
       n_mc = 8,
       power = .4,
-      evaluation = "numerical",
       ...
     )
   }
   set.seed(17)
   before <- .Random.seed
   fit <- size()
+  expect_identical(fit$evaluation, "numerical")
   expect_identical(.Random.seed, before)
-  expect_identical(fit, size(seed = 67, n_trials = 40, conf.level = .99))
+  expect_identical(
+    fit,
+    size(evaluation = "numerical", seed = 67, n_trials = 40, conf.level = .99)
+  )
   expect_equal(fit$candidates$max_n, c(12, 20))
   expect_equal(fit$results$power_lower, fit$results$power)
   expect_true(all(fit$results$n_mc == 8))
@@ -186,14 +188,72 @@ test_that("numerical sizing checks tied maxima and custom joint prediction", {
   expect_equal(fit$results$truncation_bound[3], 0)
 })
 
+test_that("both searches default to numerical evaluation with exact prediction", {
+  null <- data.frame(sens_true = .8, spec_true = 1, prev_true = .2)
+  alt <- transform(null, sens_true = .9)
+  looks <- c(8, 16)
+  set.seed(18)
+  before <- .Random.seed
+  cal <- calibrate_threshold(null, .95, looks, fut = .1)
+  size <- sample_size(alt, looks, fut = .1)
+  expect_identical(.Random.seed, before)
+  expect_identical(
+    cal,
+    calibrate_threshold(
+      null,
+      .95,
+      looks,
+      fut = .1,
+      evaluation = "numerical",
+      method = "exact"
+    )
+  )
+  expect_identical(
+    size,
+    sample_size(
+      alt,
+      looks,
+      fut = .1,
+      evaluation = "numerical",
+      method = "exact"
+    )
+  )
+})
+
+test_that("simulation settings alone warn and leave the default search unchanged", {
+  null <- data.frame(sens_true = .8, spec_true = 1, prev_true = .2)
+  alt <- transform(null, sens_true = .9)
+  expect_warning(
+    cal <- calibrate_threshold(
+      null,
+      .95,
+      10,
+      seed = 23,
+      n_trials = 1000,
+      conf.level = .95,
+      ncores = 2
+    ),
+    'seed, n_trials, conf.level, ncores.*evaluation = "simulation"'
+  )
+  expect_identical(cal, calibrate_threshold(null, .95, 10))
+  expect_warning(
+    size <- sample_size(alt, 10, seed = 29),
+    'seed.*evaluation = "simulation"'
+  )
+  expect_identical(size, sample_size(alt, 10))
+})
+
 test_that("searches validate the scenarios and arguments for each evaluation", {
   null <- data.frame(sens_true = .8, spec_true = 1, prev_true = .2)
   alt <- transform(null, sens_true = .9)
   cal <- function(...) {
     calibrate_threshold(null, .95, 10, evaluation = "numerical", ...)
   }
-  expect_error(calibrate_threshold(null, .95, 10), "seed")
-  expect_error(sample_size(alt, 10), "seed")
+  expect_error(
+    calibrate_threshold(null, .95, 10, evaluation = "simulation"),
+    "seed"
+  )
+  expect_error(sample_size(alt, 10, evaluation = "simulation"), "seed")
   expect_error(
     calibrate_threshold(alt, .95, 10, evaluation = "numerical"),
     "null"
@@ -207,5 +267,8 @@ test_that("searches validate the scenarios and arguments for each evaluation", {
   expect_error(cal(details = TRUE), "named")
   expect_error(cal(joint_prediction = 1), "joint_prediction")
   expect_error(sample_size(alt, 10, evaluation = "other"), "arg")
-  expect_error(sample_size(alt, 10, seed = 1, tol = .01), "named")
+  expect_error(
+    sample_size(alt, 10, evaluation = "simulation", seed = 1, tol = .01),
+    "named"
+  )
 })

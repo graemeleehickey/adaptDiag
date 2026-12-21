@@ -7,7 +7,7 @@
 #' @param n_at_looks For calibration, one vector of strictly increasing cumulative sample sizes. For sizing, a list of such schedules. When schedules have the same maximum, the first qualifying schedule in the supplied order takes priority. A single vector represents one schedule.
 #' @param alpha Largest acceptable one-sided type I error probability.
 #' @param power Minimum acceptable power.
-#' @param evaluation Use `"simulation"` (default) for repeated trials with [multi_trial()] or `"numerical"` for [operating_characteristics()]. Numerical evaluation ignores `seed`, `n_trials`, and `conf.level`.
+#' @param evaluation Use `"numerical"` (default) to calculate operating characteristics with [operating_characteristics()] or `"simulation"` to simulate trials with [multi_trial()]. Simulation requires a `seed`.
 #' @param method Use `"exact"` (default) or `"mc"` for prediction at interim analyses. With numerical evaluation, `"mc"` averages over the distribution of the number of successful predictive draws without generating random numbers.
 #' @param seed Integer seed required for simulation. Runs use consecutive seeds starting at `seed`, with scenarios varying fastest and candidates ordered from smallest to largest.
 #' @param n_trials Number of independent trials to simulate per candidate and scenario.
@@ -18,9 +18,11 @@
 #' @inheritParams summarise_trials
 #' @details Each candidate is evaluated with its own posterior criteria and planned maximum. The first eligible success or binding futility stop determines the outcome. Set `fut = 0` to ignore futility. For co-primary endpoints, success requires both criteria at the same analysis. The null holds when either true accuracy is at or below its performance goal. Include relevant partial nulls and prevalences explicitly.
 #'
-#' With simulation, each limit is an exact one-sided binomial confidence limit for the probability of success. For \eqn{K} combinations, the tail probability is \eqn{(1-\mathrm{conf.level})/K}. This Bonferroni adjustment covers the search within a call. Few trials or many candidates can make the limits too conservative for selection, even with zero observed errors or failures.
-#'
 #' Numerical evaluation counts paths omitted by truncation as failures. Calibration uses `min(1, type1_error + truncation_bound)` for each scenario, allowing every omitted path to succeed. Sizing uses the calculated `power` directly as a lower bound. These bounds account for truncation only and exclude floating-point error. Use a smaller `tol` (default `1e-12`) near a target, or `tol = 0` to retain all paths where memory permits. Scenarios with the same true sensitivity and specificity are evaluated together across prevalences.
+#'
+#' To simulate trials, set `evaluation = "simulation"` and supply a `seed`. If you omit `evaluation` and supply `seed`, `n_trials`, `conf.level`, or `ncores`, the search warns that these arguments are ignored and proceeds numerically.
+#'
+#' With simulation, each limit is an exact one-sided binomial confidence limit for the probability of success. For \eqn{K} combinations, the tail probability is \eqn{(1-\mathrm{conf.level})/K}. This Bonferroni adjustment covers the search within a call. Few trials or many candidates can make the limits too conservative for selection, even with zero observed errors or failures.
 #'
 #' The search evaluates every supplied candidate without assuming monotonic power or type I error. Selection applies only to the supplied scenarios. Sizing alone does not check type I error. Reassess both operating characteristics for the selected schedule and threshold, using fresh seeds for independent simulations.
 #' @return A list with the following components.
@@ -40,21 +42,22 @@
 #' nulls <- data.frame(sens_true = c(0.8, 1), spec_true = c(1, 0.8), prev_true = 0.2)
 #' cal <- calibrate_threshold(
 #'   nulls, c(0.98, 0.999), c(50, 100, 200),
-#'   min_pos = 5, min_neg = 10, fut = 0.05, evaluation = "numerical"
+#'   min_pos = 5, min_neg = 10, fut = 0.05
 #' )
 #' cal$candidates
 #' alt <- data.frame(sens_true = 0.995, spec_true = 0.995, prev_true = 0.2)
 #' size <- sample_size(
 #'   alt, list(c(50, 100), c(50, 100, 200)),
 #'   succ_sens = cal$selected, succ_spec = cal$selected, fut = 0.05,
-#'   min_pos = 5, min_neg = 10, evaluation = "numerical"
+#'   min_pos = 5, min_neg = 10
 #' )
 #' size$results[c("max_n", "power", "power_lower", "n_avg")]
 #'
 #' # A small illustrative simulation. Use more trials for design decisions.
 #' sim <- calibrate_threshold(
 #'   nulls, c(0.98, 0.999), c(50, 100, 200),
-#'   min_pos = 5, min_neg = 10, fut = 0.05, n_trials = 250, seed = 51
+#'   min_pos = 5, min_neg = 10, fut = 0.05,
+#'   evaluation = "simulation", n_trials = 250, seed = 51
 #' )
 #' sim$candidates
 #' @export
@@ -74,7 +77,7 @@ calibrate_threshold <- function(
   min_neg = 0,
   fut = 0,
   method = c("exact", "mc"),
-  evaluation = c("simulation", "numerical")
+  evaluation = c("numerical", "simulation")
 ) {
   check_looks(n_at_looks)
   if (
@@ -106,7 +109,7 @@ calibrate_threshold <- function(
     fut,
     match.arg(method),
     match.arg(evaluation),
-    list(...)
+    search_arguments(match.call(), list(...))
   )
 }
 
@@ -129,7 +132,7 @@ sample_size <- function(
   min_neg = 0,
   fut = 0,
   method = c("exact", "mc"),
-  evaluation = c("simulation", "numerical")
+  evaluation = c("numerical", "simulation")
 ) {
   if (!is.list(n_at_looks)) {
     n_at_looks <- list(n_at_looks)
@@ -161,8 +164,28 @@ sample_size <- function(
     fut,
     match.arg(method),
     match.arg(evaluation),
-    list(...)
+    search_arguments(match.call(), list(...))
   )
+}
+
+# Warn when a call written for the previous default would change the analysis.
+search_arguments <- function(call, extra) {
+  if (!"evaluation" %in% names(call)) {
+    ignored <- intersect(
+      c("seed", "n_trials", "conf.level", "ncores"),
+      names(call)
+    )
+    if (length(ignored)) {
+      warning(
+        "Numerical evaluation ignores ",
+        paste(ignored, collapse = ", "),
+        '. To simulate trials, set evaluation = "simulation" and supply a seed.',
+        call. = FALSE
+      )
+      extra$ncores <- NULL
+    }
+  }
+  extra
 }
 
 check_scenarios <- function(
