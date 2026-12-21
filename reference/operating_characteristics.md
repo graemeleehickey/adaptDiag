@@ -192,6 +192,8 @@ designs consider
 
 ## See also
 
+[`oc_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/oc_grid.md),
+[`compare_rules()`](https://graemeleehickey.github.io/adaptDiag/reference/compare_rules.md),
 [`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md),
 [`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md),
 [`stopping_boundaries()`](https://graemeleehickey.github.io/adaptDiag/reference/stopping_boundaries.md),

@@ -529,35 +529,30 @@ corresponds to 499 or fewer successful draws. When there are no
 additional histology positives in a predictive draw, the Appendix
 substitutes one for the sensitivity calculation. The numerical check
 below and <code>adaptDiag</code> allow zero.</p>
-<p>With <code>method = "mc"</code>,
-<code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code> calculates the binomial
-probability of stopping for futility without generating predictive
-draws. The package uses a strict inequality, so we place the cutoff
-halfway between 500 and 501 out of 10,000 to include exactly 500
-successful draws.</p>
+<p>We use <code><a href="../reference/oc_grid.html">oc_grid()</a></code> to evaluate two prevalences and two
+futility cutoffs under each partial null. The grid uses
+<code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code> by default. With
+<code>method = "mc"</code>, it averages over the binomial distribution
+of successful predictive draws without generating random numbers. The
+package uses a strict inequality, so a cutoff of 500.5/10,000 includes
+exactly 500 successes.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">genesearch</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sensitivity</span>, <span class="va">specificity</span>, <span class="va">prevalence</span>, <span class="va">minimum</span>,</span>
-<span>                       <span class="va">fut</span>, <span class="va">method</span>, <span class="va">joint_prediction</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/operating_characteristics.html">operating_characteristics</a></span><span class="op">(</span></span>
-<span>    sens_true <span class="op">=</span> <span class="va">sensitivity</span>, spec_true <span class="op">=</span> <span class="va">specificity</span>, prev_true <span class="op">=</span> <span class="va">prevalence</span>,</span>
+<code class="sourceCode R"><span><span class="va">published_null</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sensitivity</span>, <span class="va">specificity</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/oc_grid.html">oc_grid</a></span><span class="op">(</span></span>
+<span>    sens_true <span class="op">=</span> <span class="va">sensitivity</span>, spec_true <span class="op">=</span> <span class="va">specificity</span>, prev_true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.10</span>, <span class="fl">0.20</span><span class="op">)</span>,</span>
 <span>    endpoint <span class="op">=</span> <span class="st">"both"</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
 <span>    succ_sens <span class="op">=</span> <span class="fl">0.985</span>, succ_spec <span class="op">=</span> <span class="fl">0.985</span>,</span>
-<span>    prior_sens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>, prior_spec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
-<span>    prior_prev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>, n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, <span class="fl">50</span><span class="op">)</span>,</span>
-<span>    min_pos <span class="op">=</span> <span class="va">minimum</span>, min_neg <span class="op">=</span> <span class="fl">0</span>, fut <span class="op">=</span> <span class="va">fut</span>,</span>
-<span>    method <span class="op">=</span> <span class="va">method</span>, n_mc <span class="op">=</span> <span class="fl">10000L</span>, joint_prediction <span class="op">=</span> <span class="va">joint_prediction</span></span>
+<span>    n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, <span class="fl">50</span><span class="op">)</span>, min_pos <span class="op">=</span> <span class="fl">35</span>, min_neg <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>    fut <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">500.5</span>, <span class="fl">499.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">10000</span>, method <span class="op">=</span> <span class="st">"mc"</span>, n_mc <span class="op">=</span> <span class="fl">10000L</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">published</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">500L</span>, <span class="fl">499L</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">last_futile</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.10</span>, <span class="fl">0.20</span><span class="op">)</span></span>
-<span>  <span class="va">cutoff</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">last_futile</span> <span class="op">+</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">/</span> <span class="fl">10000</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>    prevalence <span class="op">=</span> <span class="va">p</span>, last_futile <span class="op">=</span> <span class="va">last_futile</span>,</span>
-<span>    sens_null <span class="op">=</span> <span class="fu">genesearch</span><span class="op">(</span><span class="fl">0.70</span>, <span class="fl">1</span>, <span class="va">p</span>, <span class="fl">35</span>, <span class="va">cutoff</span>, <span class="st">"mc"</span><span class="op">)</span><span class="op">$</span><span class="va">power</span>,</span>
-<span>    spec_null <span class="op">=</span> <span class="fu">genesearch</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0.90</span>, <span class="va">p</span>, <span class="fl">35</span>, <span class="va">cutoff</span>, <span class="st">"mc"</span><span class="op">)</span><span class="op">$</span><span class="va">power</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">se</span> <span class="op">&lt;-</span> <span class="fu">published_null</span><span class="op">(</span><span class="fl">0.70</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">sp</span> <span class="op">&lt;-</span> <span class="fu">published_null</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0.90</span><span class="op">)</span></span>
+<span><span class="va">published</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  prevalence <span class="op">=</span> <span class="va">se</span><span class="op">$</span><span class="va">prev_true</span>, last_futile <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="va">se</span><span class="op">$</span><span class="va">fut</span> <span class="op">*</span> <span class="va">se</span><span class="op">$</span><span class="va">n_mc</span><span class="op">)</span>,</span>
+<span>  sens_null <span class="op">=</span> <span class="va">se</span><span class="op">$</span><span class="va">power</span>, spec_null <span class="op">=</span> <span class="va">sp</span><span class="op">$</span><span class="va">power</span></span>
+<span><span class="op">)</span></span></code></pre></div>
 <details><summary>
 Estimate type I error rates, confidence intervals, and disagreements
 within pairs
@@ -1010,12 +1005,13 @@ calculation to locate the crossings more precisely.</p>
 <div class="section level2">
 <h2 id="numerical-check">Numerical check of the stopping rules<a class="anchor" aria-label="anchor" href="#numerical-check"></a>
 </h2>
-<p>We use <code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code> to average over trial
-outcomes at 151 prevalences in increments of 0.1 percentage points. At
-each analysis, the calculation conditions on the number of histology
-positives. The conditional probabilities of first stopping at that
-analysis are common to all prevalences. Only the binomial weights for
-the histology counts change.</p>
+<p>We use <code><a href="../reference/compare_rules.html">compare_rules()</a></code> to compare binding futility with
+no futility stopping at 151 prevalences in increments of 0.1 percentage
+points. The first rule in <code>fut = c(0, 0.05)</code> is the reference
+at each prevalence. At each analysis, the calculation conditions on the
+number of histology positives. The conditional probabilities of first
+stopping at that analysis are common to all prevalences. Only the
+binomial weights for the histology counts change.</p>
 <p>We compare exact prediction, the Appendix rule with 10,000 predictive
 draws, and no futility stopping. For the Appendix rule we also reproduce
 the substitution of one additional histology positive for zero. The
@@ -1030,21 +1026,32 @@ respectively. The probabilities for specificity are unchanged.</p>
 <span></span>
 <span><span class="va">evaluate_rules</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sensitivity</span>, <span class="va">specificity</span>, <span class="va">scenario</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">prevalence</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fl">150</span><span class="op">:</span><span class="fl">300</span><span class="op">)</span> <span class="op">/</span> <span class="fl">1000</span></span>
-<span>  <span class="va">evaluate</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">rule</span>, <span class="va">fut</span>, <span class="va">method</span>, <span class="va">prediction</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">oc</span> <span class="op">&lt;-</span> <span class="fu">genesearch</span><span class="op">(</span></span>
-<span>      <span class="va">sensitivity</span>, <span class="va">specificity</span>, <span class="va">prevalence</span>, minimum <span class="op">=</span> <span class="fl">60</span>,</span>
-<span>      fut <span class="op">=</span> <span class="va">fut</span>, method <span class="op">=</span> <span class="va">method</span>, joint_prediction <span class="op">=</span> <span class="va">prediction</span></span>
-<span>    <span class="op">)</span></span>
+<span>  <span class="va">rules</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compare_rules.html">compare_rules</a></span><span class="op">(</span></span>
+<span>    sens_true <span class="op">=</span> <span class="va">sensitivity</span>, spec_true <span class="op">=</span> <span class="va">specificity</span>, prev_true <span class="op">=</span> <span class="va">prevalence</span>,</span>
+<span>    endpoint <span class="op">=</span> <span class="st">"both"</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
+<span>    succ_sens <span class="op">=</span> <span class="fl">0.985</span>, succ_spec <span class="op">=</span> <span class="fl">0.985</span>, n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, <span class="fl">50</span><span class="op">)</span>,</span>
+<span>    min_pos <span class="op">=</span> <span class="fl">60</span>, min_neg <span class="op">=</span> <span class="fl">0</span>, fut <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.05</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"exact"</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="va">appendix</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/oc_grid.html">oc_grid</a></span><span class="op">(</span></span>
+<span>    sens_true <span class="op">=</span> <span class="va">sensitivity</span>, spec_true <span class="op">=</span> <span class="va">specificity</span>, prev_true <span class="op">=</span> <span class="va">prevalence</span>,</span>
+<span>    endpoint <span class="op">=</span> <span class="st">"both"</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
+<span>    succ_sens <span class="op">=</span> <span class="fl">0.985</span>, succ_spec <span class="op">=</span> <span class="fl">0.985</span>, n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, <span class="fl">50</span><span class="op">)</span>,</span>
+<span>    min_pos <span class="op">=</span> <span class="fl">60</span>, min_neg <span class="op">=</span> <span class="fl">0</span>, fut <span class="op">=</span> <span class="fl">500.5</span> <span class="op">/</span> <span class="fl">10000</span>, method <span class="op">=</span> <span class="st">"mc"</span>,</span>
+<span>    n_mc <span class="op">=</span> <span class="fl">10000L</span>, joint_prediction <span class="op">=</span> <span class="va">appendix_prediction</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="va">summarise_rule</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">oc</span>, <span class="va">rule</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>      <span class="va">prevalence</span>, <span class="va">rule</span>, <span class="va">scenario</span>, mean_n <span class="op">=</span> <span class="va">oc</span><span class="op">$</span><span class="va">n_avg</span>,</span>
+<span>      prevalence <span class="op">=</span> <span class="va">oc</span><span class="op">$</span><span class="va">prev_true</span>, <span class="va">rule</span>, <span class="va">scenario</span>, mean_n <span class="op">=</span> <span class="va">oc</span><span class="op">$</span><span class="va">n_avg</span>,</span>
 <span>      success <span class="op">=</span> <span class="va">oc</span><span class="op">$</span><span class="va">power</span>, early <span class="op">=</span> <span class="va">oc</span><span class="op">$</span><span class="va">early_success</span>,</span>
-<span>      futility <span class="op">=</span> <span class="va">oc</span><span class="op">$</span><span class="va">stop_futility</span>, bound <span class="op">=</span> <span class="va">oc</span><span class="op">$</span><span class="va">truncation_bound</span></span>
+<span>      futility <span class="op">=</span> <span class="va">oc</span><span class="op">$</span><span class="va">stop_futility</span>, bound <span class="op">=</span> <span class="va">oc</span><span class="op">$</span><span class="va">truncation_bound</span>,</span>
+<span>      power_change <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">rule</span> <span class="op">==</span> <span class="st">"appendix"</span><span class="op">)</span> <span class="cn">NA_real_</span> <span class="kw">else</span> <span class="va">oc</span><span class="op">$</span><span class="va">power_change</span>,</span>
+<span>      n_saved <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">rule</span> <span class="op">==</span> <span class="st">"appendix"</span><span class="op">)</span> <span class="cn">NA_real_</span> <span class="kw">else</span> <span class="va">oc</span><span class="op">$</span><span class="va">n_saved</span></span>
 <span>    <span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
-<span>    <span class="fu">evaluate</span><span class="op">(</span><span class="st">"exact"</span>, <span class="fl">0.05</span>, <span class="st">"exact"</span><span class="op">)</span>,</span>
-<span>    <span class="fu">evaluate</span><span class="op">(</span><span class="st">"appendix"</span>, <span class="fl">500.5</span> <span class="op">/</span> <span class="fl">10000</span>, <span class="st">"mc"</span>, <span class="va">appendix_prediction</span><span class="op">)</span>,</span>
-<span>    <span class="fu">evaluate</span><span class="op">(</span><span class="st">"no_futility"</span>, <span class="fl">0</span>, <span class="st">"exact"</span><span class="op">)</span></span>
+<span>    <span class="fu">summarise_rule</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">rules</span>, <span class="va">fut</span> <span class="op">==</span> <span class="fl">0.05</span><span class="op">)</span>, <span class="st">"exact"</span><span class="op">)</span>,</span>
+<span>    <span class="fu">summarise_rule</span><span class="op">(</span><span class="va">appendix</span>, <span class="st">"appendix"</span><span class="op">)</span>,</span>
+<span>    <span class="fu">summarise_rule</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">rules</span>, <span class="va">fut</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span>, <span class="st">"no_futility"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
@@ -1119,11 +1126,12 @@ Check the simulated operating characteristics at all seven prevalences
 </tbody>
 </table>
 <p><strong>At 20% prevalence both futility rules meet the power and type
-I error targets.</strong> The table gives the probabilities of joint
-success under each rule. Across all 21 combinations of prevalence and
-scenario, the largest absolute difference between the simulated and
-numerical probabilities with exact prediction was 1.79 Monte Carlo
-standard errors.</p>
+I error targets.</strong> Under the alternative, binding futility with
+exact prediction reduces mean enrolment by 13.2 participants and power
+by 1.11 percentage points compared with ignoring futility.</p>
+<p>Across all 21 combinations of prevalence and scenario, the largest
+absolute difference between the simulated and numerical probabilities
+with exact prediction was 1.79 Monte Carlo standard errors.</p>
 <div class="section level3">
 <h3 id="what-if-futility-is-non-binding">What if futility is non-binding?<a class="anchor" aria-label="anchor" href="#what-if-futility-is-non-binding"></a>
 </h3>

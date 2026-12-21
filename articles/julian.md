@@ -468,40 +468,37 @@ draws. When there are no additional histology positives in a predictive
 draw, the Appendix substitutes one for the sensitivity calculation. The
 numerical check below and `adaptDiag` allow zero.
 
-With `method = "mc"`,
+We use
+[`oc_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/oc_grid.md)
+to evaluate two prevalences and two futility cutoffs under each partial
+null. The grid uses
 [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
-calculates the binomial probability of stopping for futility without
-generating predictive draws. The package uses a strict inequality, so we
-place the cutoff halfway between 500 and 501 out of 10,000 to include
-exactly 500 successful draws.
+by default. With `method = "mc"`, it averages over the binomial
+distribution of successful predictive draws without generating random
+numbers. The package uses a strict inequality, so a cutoff of
+500.5/10,000 includes exactly 500 successes.
 
 ``` r
 
-genesearch <- function(sensitivity, specificity, prevalence, minimum,
-                       fut, method, joint_prediction = NULL) {
-  operating_characteristics(
-    sens_true = sensitivity, spec_true = specificity, prev_true = prevalence,
+published_null <- function(sensitivity, specificity) {
+  oc_grid(
+    sens_true = sensitivity, spec_true = specificity, prev_true = c(0.10, 0.20),
     endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
     succ_sens = 0.985, succ_spec = 0.985,
-    prior_sens = c(0.1, 0.1), prior_spec = c(0.1, 0.1),
-    prior_prev = c(0.1, 0.1), n_at_looks = seq(200, 700, 50),
-    min_pos = minimum, min_neg = 0, fut = fut,
-    method = method, n_mc = 10000L, joint_prediction = joint_prediction
+    n_at_looks = seq(200, 700, 50), min_pos = 35, min_neg = 0,
+    fut = c(500.5, 499.5) / 10000, method = "mc", n_mc = 10000L
   )
 }
 ```
 
 ``` r
 
-published <- do.call(rbind, lapply(c(500L, 499L), function(last_futile) {
-  p <- c(0.10, 0.20)
-  cutoff <- (last_futile + 0.5) / 10000
-  data.frame(
-    prevalence = p, last_futile = last_futile,
-    sens_null = genesearch(0.70, 1, p, 35, cutoff, "mc")$power,
-    spec_null = genesearch(1, 0.90, p, 35, cutoff, "mc")$power
-  )
-}))
+se <- published_null(0.70, 1)
+sp <- published_null(1, 0.90)
+published <- data.frame(
+  prevalence = se$prev_true, last_futile = floor(se$fut * se$n_mc),
+  sens_null = se$power, spec_null = sp$power
+)
 ```
 
 Estimate type I error rates, confidence intervals, and disagreements
@@ -805,12 +802,14 @@ the crossings more precisely.
 ## Numerical check of the stopping rules
 
 We use
-[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
-to average over trial outcomes at 151 prevalences in increments of 0.1
-percentage points. At each analysis, the calculation conditions on the
-number of histology positives. The conditional probabilities of first
-stopping at that analysis are common to all prevalences. Only the
-binomial weights for the histology counts change.
+[`compare_rules()`](https://graemeleehickey.github.io/adaptDiag/reference/compare_rules.md)
+to compare binding futility with no futility stopping at 151 prevalences
+in increments of 0.1 percentage points. The first rule in
+`fut = c(0, 0.05)` is the reference at each prevalence. At each
+analysis, the calculation conditions on the number of histology
+positives. The conditional probabilities of first stopping at that
+analysis are common to all prevalences. Only the binomial weights for
+the histology counts change.
 
 We compare exact prediction, the Appendix rule with 10,000 predictive
 draws, and no futility stopping. For the Appendix rule we also reproduce
@@ -828,21 +827,32 @@ appendix_prediction <- function(weight, sens, spec) {
 
 evaluate_rules <- function(sensitivity, specificity, scenario) {
   prevalence <- (150:300) / 1000
-  evaluate <- function(rule, fut, method, prediction = NULL) {
-    oc <- genesearch(
-      sensitivity, specificity, prevalence, minimum = 60,
-      fut = fut, method = method, joint_prediction = prediction
-    )
+  rules <- compare_rules(
+    sens_true = sensitivity, spec_true = specificity, prev_true = prevalence,
+    endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
+    succ_sens = 0.985, succ_spec = 0.985, n_at_looks = seq(200, 700, 50),
+    min_pos = 60, min_neg = 0, fut = c(0, 0.05), method = "exact"
+  )
+  appendix <- oc_grid(
+    sens_true = sensitivity, spec_true = specificity, prev_true = prevalence,
+    endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
+    succ_sens = 0.985, succ_spec = 0.985, n_at_looks = seq(200, 700, 50),
+    min_pos = 60, min_neg = 0, fut = 500.5 / 10000, method = "mc",
+    n_mc = 10000L, joint_prediction = appendix_prediction
+  )
+  summarise_rule <- function(oc, rule) {
     data.frame(
-      prevalence, rule, scenario, mean_n = oc$n_avg,
+      prevalence = oc$prev_true, rule, scenario, mean_n = oc$n_avg,
       success = oc$power, early = oc$early_success,
-      futility = oc$stop_futility, bound = oc$truncation_bound
+      futility = oc$stop_futility, bound = oc$truncation_bound,
+      power_change = if (rule == "appendix") NA_real_ else oc$power_change,
+      n_saved = if (rule == "appendix") NA_real_ else oc$n_saved
     )
   }
   rbind(
-    evaluate("exact", 0.05, "exact"),
-    evaluate("appendix", 500.5 / 10000, "mc", appendix_prediction),
-    evaluate("no_futility", 0, "exact")
+    summarise_rule(subset(rules, fut == 0.05), "exact"),
+    summarise_rule(appendix, "appendix"),
+    summarise_rule(subset(rules, fut == 0), "no_futility")
   )
 }
 ```
@@ -907,8 +917,11 @@ stopifnot(
 | Specificity null |           4.712% |        4.710% |      4.853% |
 
 **At 20% prevalence both futility rules meet the power and type I error
-targets.** The table gives the probabilities of joint success under each
-rule. Across all 21 combinations of prevalence and scenario, the largest
+targets.** Under the alternative, binding futility with exact prediction
+reduces mean enrolment by 13.2 participants and power by 1.11 percentage
+points compared with ignoring futility.
+
+Across all 21 combinations of prevalence and scenario, the largest
 absolute difference between the simulated and numerical probabilities
 with exact prediction was 1.79 Monte Carlo standard errors.
 

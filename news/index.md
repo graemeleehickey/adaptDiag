@@ -70,12 +70,17 @@
   [`estimate_bias()`](https://graemeleehickey.github.io/adaptDiag/reference/estimate_bias.md)
   assesses posterior medians and credible interval coverage at stopping.
 
-- [`compare_rules()`](https://graemeleehickey.github.io/adaptDiag/reference/compare_rules.md)
-  calculates paired differences and Monte Carlo standard errors on the
-  same simulated trials.
+- [`oc_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/oc_grid.md)
+  evaluates combinations of test accuracy, prevalence, design settings,
+  and stopping rules.
+  [`compare_rules()`](https://graemeleehickey.github.io/adaptDiag/reference/compare_rules.md)
+  reports changes in success probability, futility, and mean enrolment
+  relative to the first rule in each scenario. Both use numerical
+  evaluation by default. Set `evaluation = "simulation"` and supply a
+  seed to simulate trials.
   [`sim_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/sim_grid.md)
-  evaluates combinations of simulation settings and records the seed for
-  each run.
+  remains available for simulation, and `compare_rules(fit, ...)` still
+  gives paired comparisons on the supplied trials.
 
 - [`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
   searches for a posterior threshold under specified null scenarios.

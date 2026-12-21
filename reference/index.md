@@ -1,12 +1,16 @@
 # Package index
 
-## Numerical operating characteristics
+## Operating characteristics
 
-Calculate power, type I error, stopping probabilities, and mean
-enrolment across prevalences.
+Evaluate one design, explore a grid of scenarios, or compare stopping
+rules.
 
 - [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
   : Numerical operating characteristics of an adaptive diagnostic trial
+- [`oc_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/oc_grid.md)
+  : Evaluate a grid of diagnostic trial scenarios
+- [`compare_rules()`](https://graemeleehickey.github.io/adaptDiag/reference/compare_rules.md)
+  : Compare stopping rules for a diagnostic trial
 
 ## Simulation
 
@@ -17,8 +21,6 @@ characteristics.
   : Simulate Bayesian adaptive diagnostic trials
 - [`summarise_trials()`](https://graemeleehickey.github.io/adaptDiag/reference/summarise_trials.md)
   : Summarise operating characteristics and stopping decisions
-- [`compare_rules()`](https://graemeleehickey.github.io/adaptDiag/reference/compare_rules.md)
-  : Compare stopping rules on the same trials
 - [`sim_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/sim_grid.md)
   : Simulate a grid of diagnostic trial scenarios
 

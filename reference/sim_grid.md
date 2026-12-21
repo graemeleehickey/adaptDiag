@@ -1,6 +1,9 @@
 # Simulate a grid of diagnostic trial scenarios
 
-Simulate a grid of diagnostic trial scenarios
+This function retains the original simulation interface and is
+equivalent to
+[`oc_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/oc_grid.md)
+with `evaluation = "simulation"`.
 
 ## Usage
 
@@ -70,9 +73,9 @@ with the recorded seed and settings to recover individual trial data.
 The grid always simulates trial data. The `method` argument controls
 prediction at interim analyses. Supplying `n_mc` without `method` gives
 one warning if any schedule includes an interim analysis. Prediction
-remains exact and each combination retains its own seed. To calculate
-operating characteristics without simulating trials, use
-[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md).
+remains exact and each combination retains its own seed. For numerical
+evaluation of a grid use
+[`oc_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/oc_grid.md).
 
 ## Examples
 

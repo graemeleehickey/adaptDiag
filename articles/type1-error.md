@@ -132,9 +132,9 @@ positives imply N-m reference negatives.
 
 ``` r
 
-crossing <- function(looks, threshold, endpoint, sensitivity = 0.70) {
+crossing <- function(looks, threshold, endpoint) {
   operating_characteristics(
-    sens_true = sensitivity, spec_true = 0.90, prev_true = 0.20,
+    sens_true = 0.70, spec_true = 0.90, prev_true = 0.20,
     endpoint = endpoint, sens_pg = 0.70, spec_pg = 0.90,
     succ_sens = threshold, succ_spec = threshold,
     n_at_looks = looks, min_pos = if (endpoint == "sens") 35 else 0,
@@ -183,21 +183,29 @@ stopifnot(identical(options_by_cap$max_n, c(850, 1000)))
 |     0.989 |            4.21% |            4.59% |
 |     0.990 |            3.86% |            4.25% |
 
-We next consider power at 15% prevalence. Averaging the corresponding
-crossing probability at a true sensitivity of 0.824 over the binomial
-distribution of the final reference-positive count gives an upper bound
-on power. This calculation ignores binding futility.
+We next consider power at 15% prevalence and a true sensitivity of
+0.824. Ignoring futility gives an upper bound on power. We use
+[`oc_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/oc_grid.md)
+to evaluate both schedules at each qualifying threshold and retain the
+threshold selected for each schedule. As above, `tol = 0` retains all
+counts.
 
 ``` r
 
-options_by_cap$power_ceiling <- mapply(
-  function(cap, threshold) {
-    p <- crossing(seq(250, cap, 150), threshold, "sens", sensitivity = 0.824)
-    sum(dbinom(p$n_pos, cap, 0.15) * p$power)
-  },
-  options_by_cap$max_n,
-  options_by_cap$threshold
+ceilings <- oc_grid(
+  sens_true = 0.824, spec_true = 0.963, prev_true = 0.15,
+  endpoint = "sens", sens_pg = 0.70,
+  succ_sens = unique(options_by_cap$threshold),
+  n_at_looks = list(seq(250, 850, 150), seq(250, 1000, 150)),
+  min_pos = 35, min_neg = 0, fut = 0, tol = 0
 )
+options_by_cap <- merge(
+  options_by_cap,
+  data.frame(max_n = ceilings$max_n, threshold = ceilings$succ_sens,
+             power_ceiling = ceilings$power),
+  by = c("max_n", "threshold")
+)
+options_by_cap <- options_by_cap[order(options_by_cap$max_n), ]
 qualify <- subset(options_by_cap, power_ceiling >= 0.90)
 stopifnot(nrow(qualify) > 0)
 selected <- qualify[1, ]
@@ -377,6 +385,36 @@ prevalence the adaptive design has higher power and lower mean enrolment
 under the alternative than the fixed design with 544 participants,
 although it allows recruitment of up to 1,000 participants.
 
+### Effect of binding futility
+
+We use
+[`compare_rules()`](https://graemeleehickey.github.io/adaptDiag/reference/compare_rules.md)
+to assess the effect of stopping for futility on type I error, power,
+and mean enrolment. The reference rule continues recruitment after every
+futility recommendation. The comparison is numerical and uses a separate
+reference for each combination of sensitivity and prevalence.
+
+``` r
+
+futility <- compare_rules(
+  sens_true = c(0.70, 0.824), spec_true = 0.963,
+  prev_true = seq(0.15, 0.30, by = 0.025),
+  endpoint = "sens", sens_pg = 0.70, succ_sens = 0.988,
+  n_at_looks = seq(250, 1000, 150), min_pos = 35, min_neg = 0,
+  fut = c(0, 0.05), method = "exact"
+)
+```
+
+| Scenario    | No futility | Binding futility | Change (pp) | Mean N saved |
+|:------------|------------:|-----------------:|------------:|-------------:|
+| Null        |       4.34% |            4.21% |       -0.13 |        528.5 |
+| Alternative |      98.02% |           97.07% |       -0.95 |          9.0 |
+
+At 20% prevalence, binding futility reduces mean enrolment by 9
+participants under the alternative, with a reduction in power of 0.95
+percentage points (pp). The first row shows the corresponding effect on
+type I error.
+
 ## Effect of prevalence on power
 
 We simulate 20,000 trials at 15% and 20% prevalence and 5,000 at each of
@@ -439,6 +477,10 @@ check_oc <- function(sim, oc) {
     all(abs(sim$stop_futility - oc$stop_futility) < 5 * sim$stop_futility_mcse)
   )
 }
+stopifnot(
+  all.equal(binding$power[binding$sens_true == 0.70], null$power),
+  all.equal(binding$power[binding$sens_true == 0.824], alternative$power)
+)
 check_oc(single, at20)
 check_oc(single_grid, alternative)
 stopifnot(all(single_grid$power_lower >= 0.90), all(null$power <= selected$sens))
