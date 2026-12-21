@@ -92,8 +92,8 @@ analyse_counts <- function(counts, n, design, cutoffs) {
 
   data.frame(
     stage = seq_along(n),
-    pp_sens = pbeta(design$sens_pg, a_sens, b_sens, lower.tail = FALSE),
-    pp_spec = pbeta(design$spec_pg, a_spec, b_spec, lower.tail = FALSE),
+    pp_sens = posterior_tail(design$sens_pg, a_sens, b_sens),
+    pp_spec = posterior_tail(design$spec_pg, a_spec, b_spec),
     ppp_succ_sens = predictions[, 1],
     ppp_succ_spec = predictions[, 2],
     ppp_succ_both = predictions[, 3],

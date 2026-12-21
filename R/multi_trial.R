@@ -50,7 +50,7 @@
 #' * `sens_hat` and `spec_hat` are the posterior medians of sensitivity and specificity.
 #' * `sens_CrI2.5` and `sens_CrI97.5` give the limits of the equal-tailed 95% credible interval for sensitivity. `spec_CrI2.5` and `spec_CrI97.5` give the corresponding limits for specificity.
 #'
-#' @seealso [summarise_trials()] for stopping decisions, [trial_methods] for summaries and broom methods, [trial_plots] for plots, and [compare_rules()] to compare stopping rules.
+#' @seealso [operating_characteristics()] for numerical evaluation without simulation, [summarise_trials()] for stopping decisions, [trial_methods] for summaries and broom methods, [trial_plots] for plots, and [compare_rules()] to compare stopping rules.
 #'
 #' @importFrom extraDistr dbbinom pbbinom rbbinom
 #' @importFrom rngtools RNGseed RNGseq

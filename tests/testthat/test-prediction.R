@@ -98,6 +98,9 @@ test_that("seeded Monte Carlo prediction retains the direct beta comparisons", {
     tn <- extraDistr::rbbinom(draws, neg, sp[1], sp[2])
     a <- pbeta(.5, se[1] + tp, se[2] + (pos - tp), lower.tail = FALSE)
     b <- pbeta(.5, sp[1] + tn, sp[2] + (neg - tn), lower.tail = FALSE)
+    # At the midpoint of a symmetric distribution the probability is exactly 1/2.
+    a[se[1] + tp == se[2] + (pos - tp)] <- 0.5
+    b[sp[1] + tn == sp[2] + (neg - tn)] <- 0.5
     x <- analyse_interim(
       1,
       1,

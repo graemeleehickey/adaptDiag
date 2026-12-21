@@ -22,6 +22,11 @@ navbar:
       aria-label: GitHub repository
 
 reference:
+  - title: Numerical operating characteristics
+    desc: Calculate power, type I error, stopping probabilities, and mean enrolment across prevalences.
+    contents:
+      - operating_characteristics
+
   - title: Simulation
     desc: Simulate diagnostic trials and summarise their operating characteristics.
     contents:

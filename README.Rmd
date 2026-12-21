@@ -39,7 +39,7 @@ The released version of `adaptDiag` is available from CRAN.
 install.packages("adaptDiag")
 ```
 
-The example below uses the development version, available from [GitHub](https://github.com/graemeleehickey/adaptDiag). It includes exact prediction, paired comparisons of stopping rules, and simulation-based searches for adaptive designs.
+The examples below use the development version, available from [GitHub](https://github.com/graemeleehickey/adaptDiag). It includes numerical operating characteristics, paired comparisons of stopping rules, and simulation-based searches for adaptive designs.
 
 ```{r eval = FALSE}
 # install.packages("remotes")
@@ -92,7 +92,26 @@ With `method = "exact"`, the predictive probability is calculated by summing ove
 
 The same `fit` can be used to vary `fut`, `min_pos`, and `min_neg`. Changes to the success thresholds, priors, performance goals, or analysis schedule require a new call to `multi_trial()`. For a fixed design, `binom_sample_size()` gives the required number of reference positives or negatives for a one-sided exact binomial test.
 
-## Inspecting the results
+## Numerical operating characteristics
+
+`operating_characteristics()` evaluates the same design without simulating trial data. We calculate power at three prevalences with binding futility and exact prediction.
+
+```{r numerical}
+oc <- operating_characteristics(
+  sens_true = 0.824, spec_true = 0.963, prev_true = c(0.15, 0.20, 0.25),
+  sens_pg = 0.70, spec_pg = 0.90, succ_sens = 0.985, succ_spec = 0.985,
+  n_at_looks = c(200, 300, 400), min_pos = 30, min_neg = 50,
+  fut = 0.05, method = "exact"
+)
+knitr::kable(
+  oc[c("prev_true", "power", "early_success", "stop_futility", "n_avg")],
+  digits = c(2, 4, 4, 4, 1)
+)
+```
+
+Under a null scenario, `power` gives the type I error rate. Set `details = TRUE` for stopping probabilities at each analysis. With `method = "mc"`, the function averages over the binomial distribution of successful predictive draws. Neither method requires a seed. The result includes a bound on the probability omitted by truncating the count distributions.
+
+## Inspecting the simulation results
 
 `summary()` applies one set of stopping rules. The broom methods return one row per operating characteristic (`tidy()`), one per design (`glance()`), or one per trial and look (`augment()`). The intervals below quantify Monte Carlo uncertainty.
 

@@ -108,5 +108,5 @@ head(fit$sims)
 summarise_trials(fit, min_pos = 15, fut = 0.05)
 }
 \seealso{
-\code{\link[=summarise_trials]{summarise_trials()}} for stopping decisions, \link{trial_methods} for summaries and broom methods, \link{trial_plots} for plots, and \code{\link[=compare_rules]{compare_rules()}} to compare stopping rules.
+\code{\link[=operating_characteristics]{operating_characteristics()}} for numerical evaluation without simulation, \code{\link[=summarise_trials]{summarise_trials()}} for stopping decisions, \link{trial_methods} for summaries and broom methods, \link{trial_plots} for plots, and \code{\link[=compare_rules]{compare_rules()}} to compare stopping rules.
 }

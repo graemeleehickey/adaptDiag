@@ -73,7 +73,7 @@ We consider analyses after 250, 400, 550, 700, 850, and 1,000 participants. Inde
 3. At an eligible interim analysis without success, the trial stops for futility if the predictive probability of success at 1,000 participants is below 0.05.
 4. Otherwise, recruitment continues to the next analysis. A trial that reaches the final analysis without meeting the success criterion is unsuccessful.
 
-Futility is binding. With `method = "exact"`, `multi_trial()` calculates the predictive probability by summing over the possible numbers of additional reference positives and true positives. We use simulation to estimate the operating characteristics of the design.
+Futility is binding. With `method = "exact"`, `multi_trial()` calculates the predictive probability by summing over the possible numbers of additional reference positives and true positives. We calculate the operating characteristics numerically and check them by simulation.
 
 ## Choice of threshold and maximum sample size
 
@@ -89,61 +89,20 @@ We calculate the crossing probability at 0.70 for each possible value of $m$. At
 
 For comparison, we also calculate a bound for a specificity endpoint with a performance goal of 0.90 and a minimum of 100 reference negatives. We use the same argument, conditioning on the number of reference negatives. Requiring a threshold to satisfy both bounds is conservative for the sensitivity-only trial. Specificity does not enter its stopping rules.
 
-The recursion keeps track of the probability of having crossed the boundary and the distribution of classification errors among the remaining trial paths. Conditional on $m$ reference positives among $n$ participants, the probability that participant $n$ is reference positive is $m/n$. For specificity, the same calculation applies to reference negatives.
-
-<details>
-<summary>Calculate the probability of crossing the success boundary</summary>
+With `fut = 0`, `operating_characteristics()` ignores futility. Setting `tol = 0` retains all final reference counts. The `conditional` component gives the crossing probability for each possible number of reference positives, including counts that would be rare at the anticipated prevalence of 20%. For specificity, $m$ reference positives imply $N-m$ reference negatives.
 
 ```{r crossing}
-# Maximum number of errors allowed by the posterior criterion at each m.
-error_limit <- function(n_max, goal, threshold) {
-  vapply(
-    0:n_max,
-    function(m) {
-      errors <- 0:m
-      pp <- pbeta(goal, 0.1 + (m - errors), 0.1 + errors, lower.tail = FALSE)
-      sum(pp >= threshold) - 1L
-    },
-    integer(1)
-  )
-}
-
-# Condition on the final reference count and ignore the other endpoint.
-# Without futility, the crossing probability bounds the chance of success.
-crossing <- function(looks, goal, threshold, minimum, truth = goal) {
-  limit <- error_limit(max(looks), goal, threshold)
-  if (max(limit) < 0) {
-    return(numeric(max(looks) + 1L))
-  }
-
-  # Rows index reference counts and columns index classification errors.
-  # Once errors exceed every limit, the path cannot contribute to a crossing.
-  e <- 0:max(limit)
-  n <- looks[1]
-  alive <- outer(0:n, e, function(m, x) dbinom(x, m, 1 - truth))
-  hit <- numeric(n + 1L)
-
-  for (look in looks) {
-    while (n < look) {
-      n <- n + 1L
-      w <- (0:n) / n
-      # Given m in the group, participant n belongs to it with probability m/n.
-      # If so, add one error with probability 1 - truth.
-      hit <- (1 - w) * c(hit, 0) + w * c(0, hit)
-      shifted <- cbind(0, alive[, seq_len(length(e) - 1L), drop = FALSE])
-      added <- truth * alive + (1 - truth) * shifted
-      alive <- (1 - w) * rbind(alive, 0) + w * rbind(0, added)
-    }
-    allowed <- ifelse(0:n >= minimum, limit[1:(n + 1L)], -1L)
-    win <- outer(allowed, e, ">=")
-    hit <- hit + rowSums(alive * win)
-    alive[win] <- 0
-  }
-  hit
+crossing <- function(looks, threshold, endpoint, sensitivity = 0.70) {
+  operating_characteristics(
+    sens_true = sensitivity, spec_true = 0.90, prev_true = 0.20,
+    endpoint = endpoint, sens_pg = 0.70, spec_pg = 0.90,
+    succ_sens = threshold, succ_spec = threshold,
+    n_at_looks = looks, min_pos = if (endpoint == "sens") 35 else 0,
+    min_neg = if (endpoint == "spec") 100 else 0,
+    fut = 0, tol = 0, details = TRUE
+  )$conditional
 }
 ```
-
-</details>
 
 ### Comparison of analysis schedules
 
@@ -151,8 +110,8 @@ We consider maximum sample sizes of 850 and 1,000, with the first analysis at 25
 
 ```{r screen, eval = isTRUE(get0("refresh_results"))}
 screen_design <- function(looks, threshold) {
-  sens <- crossing(looks, 0.70, threshold, minimum = 35)
-  spec <- crossing(looks, 0.90, threshold, minimum = 100)
+  sens <- crossing(looks, threshold, "sens")$power
+  spec <- crossing(looks, threshold, "spec")$power
   data.frame(max_n = max(looks), threshold, sens = max(sens), spec = max(spec))
 }
 
@@ -189,14 +148,8 @@ We next consider power at 15% prevalence. Averaging the corresponding crossing p
 ```{r power-ceiling, eval = isTRUE(get0("refresh_results"))}
 options_by_cap$power_ceiling <- mapply(
   function(cap, threshold) {
-    p <- crossing(
-      seq(250, cap, 150),
-      0.70,
-      threshold,
-      minimum = 35,
-      truth = 0.824
-    )
-    sum(dbinom(0:cap, cap, 0.15) * p)
+    p <- crossing(seq(250, cap, 150), threshold, "sens", sensitivity = 0.824)
+    sum(dbinom(p$n_pos, cap, 0.15) * p$power)
   },
   options_by_cap$max_n,
   options_by_cap$threshold
@@ -223,6 +176,27 @@ knitr::kable(
 With a maximum sample size of 850 and a threshold of 0.987, even the upper bound on power is below 90%. We therefore evaluate the full stopping rules for a maximum of 1,000 participants and a posterior probability threshold of 0.988. This comparison does not establish the smallest feasible maximum sample size.
 
 ## Operating characteristics at 20% prevalence
+
+We calculate power and type I error with binding futility at seven prevalences from 15% to 30%. The following comparison focuses on the anticipated prevalence of 20%.
+
+```{r binding, eval = isTRUE(get0("refresh_results"))}
+sensitivity_oc <- function(sensitivity) {
+  operating_characteristics(
+    sens_true = sensitivity, spec_true = 0.963,
+    prev_true = seq(0.15, 0.30, by = 0.025), endpoint = "sens",
+    sens_pg = 0.70, succ_sens = 0.988, n_at_looks = seq(250, 1000, 150),
+    min_pos = 35, min_neg = 0, fut = 0.05, method = "exact"
+  )
+}
+null <- sensitivity_oc(0.70)
+alternative <- sensitivity_oc(0.824)
+```
+
+```{r primary}
+at20 <- subset(rbind(null, alternative), prev_true == 0.20)
+```
+
+At 20% prevalence, the one-sided type I error rate is **`r pct(at20$power[1])`** and power is **`r pct(at20$power[2])`**. Under the alternative, the probability of early success is `r pct(at20$early_success[2])` and mean enrolment is `r round(at20$n_avg[2], 1)` participants.
 
 We simulate 20,000 trials at the null boundary and 20,000 under the alternative, using independent random number streams. The two-sided 95% exact binomial confidence intervals quantify Monte Carlo uncertainty in the estimated probabilities of success.
 
@@ -304,19 +278,20 @@ single <- rbind(
 knitr::kable(
   data.frame(
     Sensitivity = single$sensitivity,
-    Trials = single$trials,
-    Success = pct(single$power),
+    Trials = format(single$trials, big.mark = ","),
+    Numerical = pct(at20$power),
+    Simulated = pct(single$power),
     "95% interval" = interval(single),
-    Futility = pct(single$stop_futility),
-    "Mean N" = round(single$n_avg, 1),
+    Futility = pct(at20$stop_futility),
+    "Mean N" = round(at20$n_avg, 1),
     check.names = FALSE
   ),
   row.names = FALSE,
-  align = rep("r", 6)
+  align = rep("r", 7)
 )
 ```
 
-At a sensitivity of 0.70, the estimated type I error rate is `r pct(single$power[1])`, compared with the upper bound of `r pct(selected$sens)` across all prevalences. At a sensitivity of 0.824, estimated power is `r pct(single$power[2])` and `r pct(single$early[2])` of all trials succeed at an interim analysis. Mean enrolment under the alternative is `r round(single$n_avg[2], 1)` participants, compared with `r which(power_by_total >= 0.90)[1]` for the fixed design. The adaptive design allows up to 1,000 participants and has higher power at 20% prevalence.
+The numerical probabilities of success lie within the corresponding simulation intervals. The final two columns give the numerical probability of stopping for futility and mean enrolment. At 20% prevalence the adaptive design has higher power and lower mean enrolment under the alternative than the fixed design with `r which(power_by_total >= 0.90)[1]` participants, although it allows recruitment of up to 1,000 participants.
 
 ## Effect of prevalence on power
 
@@ -359,15 +334,30 @@ single_grid <- power_grid(
 )
 ```
 
-```{r check-results, include = FALSE}
-stopifnot(all(single_grid$power_lower >= 0.90), single$power[1] <= 0.05)
+<details>
+<summary>Check the numerical results against the simulations</summary>
+
+```{r check-results}
+check_oc <- function(sim, oc) {
+  stopifnot(
+    all(sim$prevalence == oc$prev_true),
+    all(abs(sim$power - oc$power) < 5 * sim$power_mcse),
+    all(abs(sim$n_avg - oc$n_avg) < 5 * sim$n_avg_mcse),
+    all(abs(sim$stop_futility - oc$stop_futility) < 5 * sim$stop_futility_mcse)
+  )
+}
+check_oc(single, at20)
+check_oc(single_grid, alternative)
+stopifnot(all(single_grid$power_lower >= 0.90), all(null$power <= selected$sens))
 ```
+
+</details>
 
 ```{r save-results, eval = isTRUE(get0("refresh_results")), include = FALSE}
 session <- capture.output(sessionInfo())
 package_version <- as.character(packageVersion("adaptDiag"))
 save(
-  screen, options_by_cap, selected, single, single_grid,
+  screen, options_by_cap, selected, null, alternative, single, single_grid,
   looks, session, package_version,
   file = "type1-error-results.rda", compress = "xz"
 )
@@ -387,6 +377,7 @@ plot(
 )
 axis(1, at = 100 * single_grid$prevalence)
 abline(h = 90, col = "#AD4128", lty = 2, lwd = 2)
+lines(100 * alternative$prev_true, 100 * alternative$power, col = "#126374")
 with(
   single_grid,
   arrows(
@@ -403,4 +394,4 @@ with(
 points(100 * single_grid$prevalence, 100 * single_grid$power, pch = 19, col = "#126374")
 ```
 
-The points give the power estimates and the bars extend to the simultaneous lower confidence limits. The smallest lower limit is `r pct(min(single_grid$power_lower))` at `r 100 * single_grid$prevalence[which.min(single_grid$power_lower)]`% prevalence. All seven lower limits exceed 90% (dashed line). The power assessment is specific to the seven prevalences considered. The type I error bound applies at any prevalence under the assumed model.
+The solid line joins the numerical power values, the points give the simulation estimates, and the bars extend to the simultaneous lower confidence limits. The smallest lower limit is `r pct(min(single_grid$power_lower))` at `r 100 * single_grid$prevalence[which.min(single_grid$power_lower)]`% prevalence. All seven lower limits exceed 90% (dashed line). The power assessment is specific to the seven prevalences considered. The type I error bound applies at any prevalence under the assumed model.

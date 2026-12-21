@@ -1,3 +1,12 @@
+# Avoid rounding a symmetric beta tail below an inclusive threshold of 0.5.
+posterior_tail <- function(goal, a, b) {
+  p <- pbeta(goal, a, b, lower.tail = FALSE)
+  if (goal == 0.5) {
+    p[a == b] <- 0.5
+  }
+  p
+}
+
 # Find the minimum count for success at each possible final denominator.
 # A cutoff of n + 1 means that success is impossible.
 required_correct <- function(n_max, goal, threshold, prior) {
@@ -7,11 +16,10 @@ required_correct <- function(n_max, goal, threshold, prior) {
   while (any(low < high)) {
     active <- which(low < high)
     mid <- floor((low[active] + high[active]) / 2)
-    pp <- pbeta(
+    pp <- posterior_tail(
       goal,
       prior[1] + mid,
-      prior[2] + (n[active] - mid),
-      lower.tail = FALSE
+      prior[2] + (n[active] - mid)
     )
     pass <- pp >= threshold
     high[active[pass]] <- mid[pass]
@@ -103,7 +111,7 @@ mc_success <- function(
   a <- posterior[1] + draws
   b <- posterior[2] + future_errors
   if (is.null(cutoff)) {
-    return(pbeta(goal, a, b, lower.tail = FALSE) >= threshold)
+    return(posterior_tail(goal, a, b) >= threshold)
   }
   total <- correct + draws
   success <- total >= cutoff[correct + errors + size + 1]
@@ -112,12 +120,7 @@ mc_success <- function(
   # from prior + (observed + future). Preserve the original test even at ties.
   changed <- a != prior[1] + total | b != prior[2] + (errors + future_errors)
   if (any(changed)) {
-    success[changed] <- pbeta(
-      goal,
-      a[changed],
-      b[changed],
-      lower.tail = FALSE
-    ) >=
+    success[changed] <- posterior_tail(goal, a[changed], b[changed]) >=
       threshold
   }
   success
