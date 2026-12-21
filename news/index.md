@@ -97,6 +97,8 @@
 
 ### Documentation
 
+- Each website vignette now has a **Print / Save as PDF** button. Expand
+  any additional code you want to include before printing.
 - The GeneSearch vignette compares `adaptDiag` with the Appendix code of
   Broglio et al. (2014) under both partial nulls at 10% and 20%
   prevalence. A second analysis assesses power and type I error at

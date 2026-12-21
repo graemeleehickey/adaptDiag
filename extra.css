@@ -1,0 +1,148 @@
+.article-print-button {
+  --bs-btn-color: var(--bs-body-color);
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  html:has(.template-article),
+  body:has(.template-article) {
+    color-scheme: light;
+    color: #111;
+    background: white !important;
+    height: auto;
+  }
+
+  body:has(.template-article) {
+    margin: 0;
+    padding: 0 !important;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+
+  body:has(.template-article) > :is(nav, footer, .visually-hidden-focusable),
+  .template-article :is(aside, footer, .page-header .dont-index, .anchor, .btn-copy-ex, .copy-button, .logo),
+  .template-article details:not([open]) {
+    display: none !important;
+  }
+
+  .template-article,
+  .template-article > .row,
+  .template-article main {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .template-article .page-header {
+    margin: 0 0 6mm;
+    padding: 0 0 3mm;
+    border-bottom: 1pt solid #bbb;
+  }
+
+  .template-article .author { margin: 0; }
+  .template-article h1 { font-size: 22pt; }
+  .template-article h2 { font-size: 16pt; }
+  .template-article h3 { font-size: 12pt; }
+  .template-article h4 { font-size: 10.5pt; }
+
+  .template-article :is(.page-header, h1, h2, h3, h4, h5, h6, summary, caption) {
+    color: #111 !important;
+    break-after: avoid;
+    break-inside: avoid;
+  }
+
+  .template-article summary {
+    display: block;
+    font-weight: bold;
+  }
+
+  .template-article :is(p, li) {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .template-article :is(a, code, pre, pre span, .text-muted) {
+    color: #111 !important;
+  }
+
+  .template-article a[href]::after {
+    content: none !important;
+  }
+
+  /* Let long examples continue across pages and wrap long lines. */
+  .template-article :is(pre, code, .sourceCode) {
+    background: transparent !important;
+    text-shadow: none !important;
+    hyphens: none;
+  }
+
+  .template-article :is(pre, pre code) {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    font-size: 8.5pt;
+    line-height: 1.35;
+  }
+
+  .template-article :is(pre, .sourceCode, .table-responsive) {
+    overflow: visible !important;
+    max-height: none !important;
+    break-inside: auto;
+  }
+
+  .template-article pre {
+    border: 0.5pt solid #ccc;
+    padding: 2.5mm;
+  }
+
+  .template-article table {
+    display: table !important;
+    width: 100% !important;
+    overflow: visible !important;
+    font-size: 9pt;
+    line-height: 1.3;
+    border-collapse: collapse;
+  }
+
+  .template-article :is(th, td) {
+    color: #111 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-color: #bbb !important;
+    padding: 1.5mm;
+    white-space: normal !important;
+    overflow-wrap: break-word;
+  }
+
+  .template-article col { width: auto !important; }
+  .template-article thead { display: table-header-group; }
+  .template-article caption { caption-side: top; }
+
+  .template-article img {
+    max-width: 100% !important;
+    max-height: 230mm;
+    height: auto;
+    object-fit: contain;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+
+  .template-article :is(table, tr, figure, .figure, p:has(> img), .katex-display) {
+    break-inside: avoid;
+  }
+
+  .template-article p:has(> img) {
+    break-after: avoid;
+  }
+
+  .template-article .katex-display {
+    overflow: visible !important;
+    font-size: 0.95em;
+  }
+}
