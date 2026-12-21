@@ -15,6 +15,11 @@ an adaptive design with interim analyses for success and futility. We
 assume independent observations, constant prevalence and test
 performance, and complete paired test results at each analysis.
 
+By default, the vignette uses saved results for the adaptive design. To
+repeat the numerical calculations and simulations, set `refresh: true`
+under `params` in the YAML header and knit the vignette. This updates
+`type1-error-results.rda`.
+
 ## Fixed sample size
 
 For a one-sided exact binomial test at the 5% significance level,
@@ -155,8 +160,8 @@ for the six analyses ending at 1,000 participants.
 ``` r
 
 screen_design <- function(looks, threshold) {
-  sens <- crossing(looks, threshold, "sens")$power
-  spec <- crossing(looks, threshold, "spec")$power
+  sens <- crossing(looks, threshold, "sens")[["power"]]
+  spec <- crossing(looks, threshold, "spec")[["power"]]
   data.frame(max_n = max(looks), threshold, sens = max(sens), spec = max(spec))
 }
 
@@ -172,6 +177,11 @@ screen$bound <- with(screen, pmax(sens, spec))
 passing <- subset(screen, bound <= 0.05)
 options_by_cap <- passing[!duplicated(passing$max_n), ]
 stopifnot(identical(options_by_cap$max_n, c(850, 1000)))
+```
+
+``` r
+
+shown <- subset(screen, max_n == 1000)
 ```
 
 | Threshold | Sensitivity null | Specificity null |
@@ -339,7 +349,6 @@ assess <- function(fit, min_pos, min_neg) {
 
 ``` r
 
-RNGkind("Mersenne-Twister", "Inversion", "Rejection")
 workers <- 4L
 looks <- seq(250, 1000, 150)
 threshold <- 0.988
@@ -367,6 +376,7 @@ sensitivity_trial <- function(sensitivity, prevalence, trials, seed) {
 
 ``` r
 
+RNGkind("Mersenne-Twister", "Inversion", "Rejection")
 single <- rbind(
   sensitivity_trial(0.70, 0.20, 20000L, seed = 61001L),
   sensitivity_trial(0.824, 0.20, 20000L, seed = 61002L)
@@ -403,6 +413,13 @@ futility <- compare_rules(
   n_at_looks = seq(250, 1000, 150), min_pos = 35, min_neg = 0,
   fut = c(0, 0.05), method = "exact"
 )
+```
+
+``` r
+
+reference <- subset(futility, fut == 0 & prev_true == 0.20)
+binding <- subset(futility, fut == 0.05)
+impact <- subset(binding, prev_true == 0.20)
 ```
 
 | Scenario    | No futility | Binding futility | Change (pp) | Mean N saved |

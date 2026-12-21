@@ -15,6 +15,12 @@ design](#revised-design) meets these targets at the anticipated
 prevalence of 20%. We also assess power and type I error at prevalences
 from 15% to 30%.
 
+By default, the vignette uses the results saved in `broglio-pairs.rds`
+and `julian-results.rda`. To repeat the simulations and numerical
+calculations, set `refresh: true` under `params` in the YAML header and
+knit the vignette. This updates both files and requires the `VGAM`
+package for the 80,000 paired trials.
+
 ## The design reported by Broglio et al.
 
 The first analysis was planned after 200 participants, with subsequent
@@ -574,9 +580,15 @@ whose probabilities depend on prevalence.
 
 The effect is particularly marked at the first analysis. At prevalence
 p, the number of histology positives among the first 200 participants
-follows a \mathrm{Binomial}(200, p) distribution. The probability of
-having at least 35 positives is therefore **0.08% at 10% prevalence**
-and **83.44% at 20% prevalence**.
+follows a \mathrm{Binomial}(200, p) distribution.
+
+``` r
+
+eligible_35 <- pbinom(34, 200, c(0.10, 0.20), lower.tail = FALSE)
+```
+
+The probability of having at least 35 positives is **0.08% at 10%
+prevalence** and **83.44% at 20% prevalence**.
 
 The minimum of 35 positives applies under **both** partial nulls. Even
 with perfect sensitivity, a trial cannot declare success on the strength
@@ -586,10 +598,21 @@ eligible analysis provides an opportunity to meet both success criteria
 by chance. An early success counts even if the criteria would no longer
 be met at 700 participants.
 
+``` r
+
+planned <- broglio$design$looks
+cumulative <- vapply(by_scenario, function(x) {
+  wins <- x$n_vgam[x$vgam == 3]
+  cumsum(tabulate(match(wins, planned), nbins = length(planned))) / nrow(x)
+}, numeric(length(planned)))
+rownames(cumulative) <- planned
+stopifnot(all(cumulative[nrow(cumulative), ] == estimates$appendix))
+```
+
 ![Cumulative probability of joint success by enrolment under each
 partial null. At 20% prevalence errors accrue earlier and exceed 5% by
 the final analysis. Both curves at 10% end below
-5%.](julian_files/figure-html/cumulative-error-1.png)
+5%.](julian_files/figure-html/cumulative-plot-1.png)
 
 The curves show the proportion of all Appendix trials in each scenario
 that had declared joint success by each analysis. The dashed line marks
@@ -630,6 +653,11 @@ test results. This removes the variability of the 10,000 predictive
 draws at each interim analysis. We also evaluate the [Appendix
 rule](#numerical-check), which stops for futility with at most 500
 successful draws.
+
+``` r
+
+eligible_60 <- pbinom(59, c(200, 300), 0.20, lower.tail = FALSE)
+```
 
 At 20% prevalence, the probability of reaching the minimum by the first
 analysis drops from 83.44% to 0.05%. By 300 participants, 52.30% of
@@ -684,7 +712,6 @@ assess <- function(fit) {
 
 ``` r
 
-RNGkind("Mersenne-Twister", "Inversion", "Rejection")
 workers <- 4L
 
 joint_trial <- function(sensitivity, specificity, prevalence, trials, seed) {
@@ -711,6 +738,7 @@ joint_trial <- function(sensitivity, specificity, prevalence, trials, seed) {
 
 ``` r
 
+RNGkind("Mersenne-Twister", "Inversion", "Rejection")
 joint <- rbind(
   joint_trial(0.824, 0.963, 0.20, 20000L, seed = 72001L),
   joint_trial(0.70, 1.00, 0.20, 20000L, seed = 72002L),
@@ -845,8 +873,8 @@ evaluate_rules <- function(sensitivity, specificity, scenario) {
       prevalence = oc$prev_true, rule, scenario, mean_n = oc$n_avg,
       success = oc$power, early = oc$early_success,
       futility = oc$stop_futility, bound = oc$truncation_bound,
-      power_change = if (rule == "appendix") NA_real_ else oc$power_change,
-      n_saved = if (rule == "appendix") NA_real_ else oc$n_saved
+      power_change = if (rule == "appendix") NA_real_ else oc[["power_change"]],
+      n_saved = if (rule == "appendix") NA_real_ else oc[["n_saved"]]
     )
   }
   rbind(
@@ -1064,6 +1092,18 @@ joint_size <- sample_size(
 # Reassess type I error for the selected schedule.
 short_null <- calibrate(0.05, 0.985, joint_size$selected_looks)
 short_bound <- calibrate(0, 0.985, joint_size$selected_looks)
+```
+
+``` r
+
+stopifnot(
+  max(abs(binding$results$type1_error[binding$results$candidate == 0.985] -
+            exact$success[2:3])) < 1e-11,
+  max(abs(nonbinding$results$type1_error[nonbinding$results$candidate == 0.985] -
+            bounds$success[2:3])) < 1e-11,
+  abs(joint_size$results$power[joint_size$results$max_n == 700] -
+        exact$success[1]) < 1e-11
+)
 ```
 
 | Maximum N | Joint power | Mean N |
