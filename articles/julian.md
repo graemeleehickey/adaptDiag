@@ -987,13 +987,16 @@ at most 5% under both partial nulls. We repeat the search ignoring
 futility to allow for trials that continue after a futility
 recommendation.
 
-`evaluation = "numerical"` uses
+By default,
+[`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
+and
+[`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
+use
 [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
-to calculate the probabilities of success. The separate argument
-`method = "exact"` specifies how we calculate the predictive probability
-at each interim analysis. The table gives the larger of the two
-partial-null probabilities, including an upper bound on any probability
-omitted from the numerical calculation.
+to calculate the probabilities of success numerically. We use exact
+prediction at each interim analysis (`method = "exact"`). The table
+gives the larger of the two partial-null probabilities, including an
+upper bound on any probability omitted from the numerical calculation.
 
 ``` r
 
@@ -1006,8 +1009,7 @@ calibrate <- function(fut, thresholds, looks) {
   calibrate_threshold(
     partial_nulls, thresholds, n_at_looks = looks, alpha = 0.05,
     endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
-    min_pos = 60, min_neg = 0, fut = fut,
-    method = "exact", evaluation = "numerical"
+    min_pos = 60, min_neg = 0, fut = fut, method = "exact"
   )
 }
 thresholds <- c(0.983, 0.984, 0.985, 0.986)
@@ -1040,7 +1042,7 @@ joint_size <- sample_size(
   n_at_looks = lapply(c(600, 650, 700), function(n) seq(200, n, 50)),
   power = 0.90, endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
   succ_sens = 0.985, succ_spec = 0.985, min_pos = 60, min_neg = 0,
-  fut = 0.05, method = "exact", evaluation = "numerical"
+  fut = 0.05, method = "exact"
 )
 
 # Reassess type I error for the selected schedule.

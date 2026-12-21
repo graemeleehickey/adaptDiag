@@ -29,10 +29,11 @@
   The three new columns (`power_mcse`, `stop_futility_mcse`, and
   `n_avg_mcse`) follow the six original columns. Use column names when
   combining summaries from different versions.
-- Monte Carlo prediction remains the default. Changing to exact
-  prediction can affect stopping decisions near the futility boundary.
-  Repeat the calibration and power calculations if the prediction method
-  changes.
+- Monte Carlo prediction remains the default for
+  [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md).
+  Changing to exact prediction can affect stopping decisions near the
+  futility boundary. Repeat the calibration and power calculations if
+  the prediction method changes.
 
 ### New features
 
@@ -74,12 +75,12 @@
 - [`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
   searches for a posterior threshold under specified null scenarios.
   [`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
-  compares adaptive schedules under specified alternatives. Both use
-  simultaneous one-sided binomial limits by default. Set
-  `evaluation = "numerical"` to use
+  compares adaptive schedules under specified alternatives. Both now use
   [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
-  and account for truncation when checking the type I error and power
-  targets.
+  by default and account for truncation when checking the type I error
+  and power targets. To retain simulation with simultaneous one-sided
+  binomial limits, set `evaluation = "simulation"` and supply a `seed`.
+  Calls that omit `evaluation` warn if they include simulation settings.
 
 - [`analyse_interim()`](https://graemeleehickey.github.io/adaptDiag/reference/analyse_interim.md)
   applies the trial rules to a cumulative diagnostic table.

@@ -324,10 +324,11 @@ smallest feasible maximum sample size.</p>
 <p>How would the choice of threshold change if we required control of
 type I error only at seven specified prevalences with binding futility?
 We use <code><a href="../reference/calibrate_threshold.html">calibrate_threshold()</a></code> at the sensitivity null
-boundary of 0.70. With <code>evaluation = "numerical"</code>, the search
-calls <code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code> for each candidate. The
-argument <code>method = "exact"</code> specifies how the predictive
-probability is calculated.</p>
+boundary of 0.70. By default, both searches evaluate each candidate
+numerically with <code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code> and use exact
+prediction at interim analyses. To evaluate candidates by simulation,
+set <code>evaluation = "simulation"</code> and supply a
+<code>seed</code>.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prevalences</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="fl">0.30</span>, by <span class="op">=</span> <span class="fl">0.025</span><span class="op">)</span></span>
 <span><span class="va">calibration</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calibrate_threshold.html">calibrate_threshold</a></span><span class="op">(</span></span>
@@ -335,7 +336,7 @@ probability is calculated.</p>
 <span>  thresholds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.985</span>, <span class="fl">0.986</span>, <span class="fl">0.987</span>, <span class="fl">0.988</span><span class="op">)</span>,</span>
 <span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">1000</span>, <span class="fl">150</span><span class="op">)</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  endpoint <span class="op">=</span> <span class="st">"sens"</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, min_pos <span class="op">=</span> <span class="fl">35</span>, min_neg <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  fut <span class="op">=</span> <span class="fl">0.05</span>, method <span class="op">=</span> <span class="st">"exact"</span>, evaluation <span class="op">=</span> <span class="st">"numerical"</span></span>
+<span>  fut <span class="op">=</span> <span class="fl">0.05</span>, method <span class="op">=</span> <span class="st">"exact"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
@@ -374,8 +375,7 @@ prevalence, excluding any probability omitted from the calculation.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>sens_true <span class="op">=</span> <span class="fl">0.824</span>, spec_true <span class="op">=</span> <span class="fl">0.963</span>, prev_true <span class="op">=</span> <span class="va">prevalences</span><span class="op">)</span>,</span>
 <span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">850</span>, <span class="fl">150</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">1000</span>, <span class="fl">150</span><span class="op">)</span><span class="op">)</span>, power <span class="op">=</span> <span class="fl">0.90</span>,</span>
 <span>  endpoint <span class="op">=</span> <span class="st">"sens"</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, succ_sens <span class="op">=</span> <span class="fl">0.988</span>,</span>
-<span>  min_pos <span class="op">=</span> <span class="fl">35</span>, min_neg <span class="op">=</span> <span class="fl">0</span>, fut <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  method <span class="op">=</span> <span class="st">"exact"</span>, evaluation <span class="op">=</span> <span class="st">"numerical"</span></span>
+<span>  min_pos <span class="op">=</span> <span class="fl">35</span>, min_neg <span class="op">=</span> <span class="fl">0</span>, fut <span class="op">=</span> <span class="fl">0.05</span>, method <span class="op">=</span> <span class="st">"exact"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>The minimum power is 87.40% with 850 participants and 92.08% with
 1,000 participants. Only the latter schedule meets the target.</p>

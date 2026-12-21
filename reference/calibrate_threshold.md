@@ -25,7 +25,7 @@ calibrate_threshold(
   min_neg = 0,
   fut = 0,
   method = c("exact", "mc"),
-  evaluation = c("simulation", "numerical")
+  evaluation = c("numerical", "simulation")
 )
 
 sample_size(
@@ -45,7 +45,7 @@ sample_size(
   min_neg = 0,
   fut = 0,
   method = c("exact", "mc"),
-  evaluation = c("simulation", "numerical")
+  evaluation = c("numerical", "simulation")
 )
 ```
 
@@ -132,11 +132,12 @@ sample_size(
 
 - evaluation:
 
-  Use `"simulation"` (default) for repeated trials with
-  [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
-  or `"numerical"` for
-  [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md).
-  Numerical evaluation ignores `seed`, `n_trials`, and `conf.level`.
+  Use `"numerical"` (default) to calculate operating characteristics
+  with
+  [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+  or `"simulation"` to simulate trials with
+  [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md).
+  Simulation requires a `seed`.
 
 - power:
 
@@ -186,13 +187,6 @@ success requires both criteria at the same analysis. The null holds when
 either true accuracy is at or below its performance goal. Include
 relevant partial nulls and prevalences explicitly.
 
-With simulation, each limit is an exact one-sided binomial confidence
-limit for the probability of success. For \\K\\ combinations, the tail
-probability is \\(1-\mathrm{conf.level})/K\\. This Bonferroni adjustment
-covers the search within a call. Few trials or many candidates can make
-the limits too conservative for selection, even with zero observed
-errors or failures.
-
 Numerical evaluation counts paths omitted by truncation as failures.
 Calibration uses `min(1, type1_error + truncation_bound)` for each
 scenario, allowing every omitted path to succeed. Sizing uses the
@@ -201,6 +195,18 @@ truncation only and exclude floating-point error. Use a smaller `tol`
 (default `1e-12`) near a target, or `tol = 0` to retain all paths where
 memory permits. Scenarios with the same true sensitivity and specificity
 are evaluated together across prevalences.
+
+To simulate trials, set `evaluation = "simulation"` and supply a `seed`.
+If you omit `evaluation` and supply `seed`, `n_trials`, `conf.level`, or
+`ncores`, the search warns that these arguments are ignored and proceeds
+numerically.
+
+With simulation, each limit is an exact one-sided binomial confidence
+limit for the probability of success. For \\K\\ combinations, the tail
+probability is \\(1-\mathrm{conf.level})/K\\. This Bonferroni adjustment
+covers the search within a call. Few trials or many candidates can make
+the limits too conservative for selection, even with zero observed
+errors or failures.
 
 The search evaluates every supplied candidate without assuming monotonic
 power or type I error. Selection applies only to the supplied scenarios.
@@ -221,7 +227,7 @@ seeds for independent simulations.
 nulls <- data.frame(sens_true = c(0.8, 1), spec_true = c(1, 0.8), prev_true = 0.2)
 cal <- calibrate_threshold(
   nulls, c(0.98, 0.999), c(50, 100, 200),
-  min_pos = 5, min_neg = 10, fut = 0.05, evaluation = "numerical"
+  min_pos = 5, min_neg = 10, fut = 0.05
 )
 cal$candidates
 #>   candidate_id threshold worst_limit  pass
@@ -231,7 +237,7 @@ alt <- data.frame(sens_true = 0.995, spec_true = 0.995, prev_true = 0.2)
 size <- sample_size(
   alt, list(c(50, 100), c(50, 100, 200)),
   succ_sens = cal$selected, succ_spec = cal$selected, fut = 0.05,
-  min_pos = 5, min_neg = 10, evaluation = "numerical"
+  min_pos = 5, min_neg = 10
 )
 size$results[c("max_n", "power", "power_lower", "n_avg")]
 #> # A tibble: 2 × 4
@@ -243,7 +249,8 @@ size$results[c("max_n", "power", "power_lower", "n_avg")]
 # A small illustrative simulation. Use more trials for design decisions.
 sim <- calibrate_threshold(
   nulls, c(0.98, 0.999), c(50, 100, 200),
-  min_pos = 5, min_neg = 10, fut = 0.05, n_trials = 250, seed = 51
+  min_pos = 5, min_neg = 10, fut = 0.05,
+  evaluation = "simulation", n_trials = 250, seed = 51
 )
 sim$candidates
 #>   candidate_id threshold worst_limit  pass

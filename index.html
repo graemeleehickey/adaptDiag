@@ -280,7 +280,8 @@
 </tr>
 </tbody>
 </table>
-<p>By default, <code><a href="reference/calibrate_threshold.html">calibrate_threshold()</a></code> and <code><a href="reference/calibrate_threshold.html">sample_size()</a></code> require a seed and use simultaneous one-sided binomial confidence limits from simulated trials. Set <code>evaluation = "numerical"</code> to use <code><a href="reference/operating_characteristics.html">operating_characteristics()</a></code> instead. Calibration allows for all omitted probability when checking type I error, and sizing counts only the calculated probability of success towards the power target. Both searches apply binding futility when <code>fut &gt; 0</code>.</p>
+<p>By default, <code><a href="reference/calibrate_threshold.html">calibrate_threshold()</a></code> and <code><a href="reference/calibrate_threshold.html">sample_size()</a></code> evaluate each design numerically with <code><a href="reference/operating_characteristics.html">operating_characteristics()</a></code> and use exact prediction at interim analyses. Neither search requires a seed. Calibration adds an upper bound on any omitted probability to the calculated type I error. Sizing uses the calculated power as a lower bound.</p>
+<p>To simulate trials, set <code>evaluation = "simulation"</code> and supply a <code>seed</code>. Both searches then use simultaneous one-sided binomial confidence limits across the candidates and scenarios. With either approach, <code>fut &gt; 0</code> specifies binding futility.</p>
 <p>The searches cover only the supplied scenarios. For co-primary endpoints, include both partial nulls. Recheck type I error after changing the schedule, as illustrated in the <a href="https://graemeleehickey.github.io/adaptDiag/articles/julian.html#exploring-other-thresholds-and-sample-sizes-at-20-prevalence">GeneSearch example</a>.</p>
 </div>
 <div class="section level2">

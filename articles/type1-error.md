@@ -218,11 +218,11 @@ How would the choice of threshold change if we required control of type
 I error only at seven specified prevalences with binding futility? We
 use
 [`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
-at the sensitivity null boundary of 0.70. With
-`evaluation = "numerical"`, the search calls
+at the sensitivity null boundary of 0.70. By default, both searches
+evaluate each candidate numerically with
 [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
-for each candidate. The argument `method = "exact"` specifies how the
-predictive probability is calculated.
+and use exact prediction at interim analyses. To evaluate candidates by
+simulation, set `evaluation = "simulation"` and supply a `seed`.
 
 ``` r
 
@@ -232,7 +232,7 @@ calibration <- calibrate_threshold(
   thresholds = c(0.985, 0.986, 0.987, 0.988),
   n_at_looks = seq(250, 1000, 150), alpha = 0.05,
   endpoint = "sens", sens_pg = 0.70, min_pos = 35, min_neg = 0,
-  fut = 0.05, method = "exact", evaluation = "numerical"
+  fut = 0.05, method = "exact"
 )
 ```
 
@@ -259,8 +259,7 @@ sizing <- sample_size(
   data.frame(sens_true = 0.824, spec_true = 0.963, prev_true = prevalences),
   n_at_looks = list(seq(250, 850, 150), seq(250, 1000, 150)), power = 0.90,
   endpoint = "sens", sens_pg = 0.70, succ_sens = 0.988,
-  min_pos = 35, min_neg = 0, fut = 0.05,
-  method = "exact", evaluation = "numerical"
+  min_pos = 35, min_neg = 0, fut = 0.05, method = "exact"
 )
 ```
 

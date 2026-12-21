@@ -1193,13 +1193,13 @@ positives, could we lower the posterior threshold? We use
 which the one-sided type I error is at most 5% under both partial nulls.
 We repeat the search ignoring futility to allow for trials that continue
 after a futility recommendation.</p>
-<p><code>evaluation = "numerical"</code> uses
-<code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code> to calculate the probabilities
-of success. The separate argument <code>method = "exact"</code>
-specifies how we calculate the predictive probability at each interim
-analysis. The table gives the larger of the two partial-null
-probabilities, including an upper bound on any probability omitted from
-the numerical calculation.</p>
+<p>By default, <code><a href="../reference/calibrate_threshold.html">calibrate_threshold()</a></code> and
+<code><a href="../reference/calibrate_threshold.html">sample_size()</a></code> use <code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code>
+to calculate the probabilities of success numerically. We use exact
+prediction at each interim analysis (<code>method = "exact"</code>). The
+table gives the larger of the two partial-null probabilities, including
+an upper bound on any probability omitted from the numerical
+calculation.</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">partial_nulls</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  scenario <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sensitivity"</span>, <span class="st">"Specificity"</span><span class="op">)</span>,</span>
@@ -1210,8 +1210,7 @@ the numerical calculation.</p>
 <span>  <span class="fu"><a href="../reference/calibrate_threshold.html">calibrate_threshold</a></span><span class="op">(</span></span>
 <span>    <span class="va">partial_nulls</span>, <span class="va">thresholds</span>, n_at_looks <span class="op">=</span> <span class="va">looks</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>    endpoint <span class="op">=</span> <span class="st">"both"</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
-<span>    min_pos <span class="op">=</span> <span class="fl">60</span>, min_neg <span class="op">=</span> <span class="fl">0</span>, fut <span class="op">=</span> <span class="va">fut</span>,</span>
-<span>    method <span class="op">=</span> <span class="st">"exact"</span>, evaluation <span class="op">=</span> <span class="st">"numerical"</span></span>
+<span>    min_pos <span class="op">=</span> <span class="fl">60</span>, min_neg <span class="op">=</span> <span class="fl">0</span>, fut <span class="op">=</span> <span class="va">fut</span>, method <span class="op">=</span> <span class="st">"exact"</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">thresholds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.983</span>, <span class="fl">0.984</span>, <span class="fl">0.985</span>, <span class="fl">0.986</span><span class="op">)</span></span>
@@ -1261,7 +1260,7 @@ probability.</p>
 <span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">600</span>, <span class="fl">650</span>, <span class="fl">700</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="va">n</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  power <span class="op">=</span> <span class="fl">0.90</span>, endpoint <span class="op">=</span> <span class="st">"both"</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
 <span>  succ_sens <span class="op">=</span> <span class="fl">0.985</span>, succ_spec <span class="op">=</span> <span class="fl">0.985</span>, min_pos <span class="op">=</span> <span class="fl">60</span>, min_neg <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  fut <span class="op">=</span> <span class="fl">0.05</span>, method <span class="op">=</span> <span class="st">"exact"</span>, evaluation <span class="op">=</span> <span class="st">"numerical"</span></span>
+<span>  fut <span class="op">=</span> <span class="fl">0.05</span>, method <span class="op">=</span> <span class="st">"exact"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Reassess type I error for the selected schedule.</span></span>

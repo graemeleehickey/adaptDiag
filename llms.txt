@@ -193,13 +193,17 @@ By default,
 [`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
 and
 [`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
-require a seed and use simultaneous one-sided binomial confidence limits
-from simulated trials. Set `evaluation = "numerical"` to use
+evaluate each design numerically with
 [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
-instead. Calibration allows for all omitted probability when checking
-type I error, and sizing counts only the calculated probability of
-success towards the power target. Both searches apply binding futility
-when `fut > 0`.
+and use exact prediction at interim analyses. Neither search requires a
+seed. Calibration adds an upper bound on any omitted probability to the
+calculated type I error. Sizing uses the calculated power as a lower
+bound.
+
+To simulate trials, set `evaluation = "simulation"` and supply a `seed`.
+Both searches then use simultaneous one-sided binomial confidence limits
+across the candidates and scenarios. With either approach, `fut > 0`
+specifies binding futility.
 
 The searches cover only the supplied scenarios. For co-primary
 endpoints, include both partial nulls. Recheck type I error after
