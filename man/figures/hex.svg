@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1400" height="1600" viewBox="0 0 525 600" role="img" aria-labelledby="title desc">
+  <title id="title">adaptDiag</title>
+  <desc id="desc">Posterior probabilities for sensitivity (navy) and specificity (teal) both cross the dashed success boundary at the fourth analysis.</desc>
+  <!-- Export with rsvg::rsvg_png("man/figures/hex.svg", "man/figures/hex.png", width = 1400, height = 1600) -->
+  <defs>
+    <path id="a" d="M3 23 Q11 15 23 15 C36 15 42 22 42 34 V59 H29 V54
+      Q25 60 15 60 C6 60 0 55 0 47 C0 37 8 33 20 33 H28
+      C28 25 18 23 9 30 Z M28 41 H21 Q13 41 13 46 Q13 50 19 50 Q28 50 28 41 Z"/>
+    <path id="d" d="M34 0 H48 V59 H34 V54 Q30 60 21 60 C9 60 0 50 0 37.5
+      C0 25 9 15 21 15 Q30 15 34 21 Z M34 37.5 A10 10 0 1 0 14 37.5 A10 10 0 1 0 34 37.5"/>
+    <use id="p" xlink:href="#d" transform="rotate(180 24 38)"/>
+    <path id="S" d="M26 6 L21 11 C16 5 8 6 8 10 C8 16 27 12 27 26
+      C27 38 9 41 0 31 L5 25 C10 32 19 31 19 27 C19 21 0 25 0 11 C0 0 16 -5 26 6 Z"/>
+  </defs>
+
+  <path fill="#001b41" d="M262.5 0 522.308 150 V450 L262.5 600 2.692 450 V150 Z"/>
+  <path fill="#fef7e9" d="M262.5 22 503.255 161 V439 L262.5 578 21.745 439 V161 Z"/>
+
+  <g id="legend" fill="#001b41" fill-rule="evenodd">
+    <circle cx="156" cy="125" r="17"/>
+    <use xlink:href="#S" x="188" y="106"/>
+    <path d="M244 128 H225 C226 134 234 135 238 131 L243 136
+      C235 145 217 141 217 127 C217 119 223 113 231 113 Q245 113 244 128 Z
+      M225 123 H236 C235 117 226 117 225 123 Z"/>
+    <circle cx="295" cy="125" r="17" fill="#00b49d"/>
+    <use xlink:href="#S" x="327" y="106"/>
+    <use xlink:href="#p" transform="translate(357 103) scale(.62)"/>
+  </g>
+
+  <path id="boundary" d="M57.5 232 H467.5" fill="none" stroke="#fd3e25" stroke-width="5.5" stroke-dasharray="20 10"/>
+  <g fill="white" stroke-width="7">
+    <g id="specificity" stroke="#00b49d">
+      <path d="M106.5 298 210.5 265 314.5 279 418.5 150" fill="none" stroke-width="8.5"/>
+      <circle cx="106.5" cy="298" r="13.5"/>
+      <circle cx="210.5" cy="265" r="13.5"/>
+      <circle cx="314.5" cy="279" r="13.5"/>
+      <circle cx="418.5" cy="150" r="13.5"/>
+    </g>
+    <g id="sensitivity" stroke="#001b41">
+      <path d="M106.5 345 210.5 352 314.5 325 418.5 199" fill="none" stroke-width="8.5"/>
+      <circle cx="106.5" cy="345" r="13.5"/>
+      <circle cx="210.5" cy="352" r="13.5"/>
+      <circle cx="314.5" cy="325" r="13.5"/>
+      <circle cx="418.5" cy="199" r="13.5"/>
+    </g>
+  </g>
+
+  <g id="adaptDiag" fill="#001b41" fill-rule="evenodd" transform="translate(67.62 388) scale(.96)">
+    <use xlink:href="#a"/>
+    <use xlink:href="#d" x="47"/>
+    <use xlink:href="#a" x="100"/>
+    <use xlink:href="#p" x="148"/>
+    <path transform="translate(3 0)" d="M202 4 H216 V16 H226 V27 H216 V42 Q216 51 226 47 L227 58
+      C214 63 202 58 202 44 V27 H196 V16 H202 Z"/>
+    <path transform="translate(3 0)" d="M232 0 H253 C294 0 294 59 253 59 H232 Z M247 13 V46 H253
+      C274 46 274 13 253 13 Z"/>
+    <circle cx="300" cy="6" r="8"/>
+    <path d="M293 17 H307 V59 H293 Z"/>
+    <use xlink:href="#a" x="313"/>
+    <path transform="translate(3 0)" d="M390 16 H403 V54 C403 78 375 83 359 69 L366 60 Q373 66 381 65
+      Q390 64 390 53 Q385 58 376 58 C365 58 356 49 356 36.5
+      C356 24 365 15 376 15 Q385 15 390 21 Z
+      M390 36.5 A10 9.5 0 1 0 370 36.5 A10 9.5 0 1 0 390 36.5"/>
+  </g>
+</svg>
