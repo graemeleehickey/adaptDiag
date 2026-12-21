@@ -28,7 +28,7 @@
 #' @return A data frame with one row per `prev_true`. `power` is the probability of success at any analysis (the type I error under a null scenario), `early_success` is the probability of success before the final analysis, `stop_futility` is the probability of stopping for futility, `failure` is the probability of reaching the final analysis without success, and `n_avg` is mean enrolment. `truncation_bound` bounds the omitted probability.
 #'
 #' With `details = TRUE`, a list containing `summary` (the data frame above), `by_look` (unconditional probabilities of first stopping for `success`, `stop_futility`, or `failure` at analysis `stage` and enrolment `n`), and `conditional`. The latter is `NULL` unless `tol = 0`, when it gives `power` conditional on each `n_pos` among the participants who would be recruited through maximum enrolment, irrespective of stopping.
-#' @seealso [calibrate_threshold()], [sample_size()], [stopping_boundaries()], [multi_trial()], [summarise_trials()]
+#' @seealso [oc_grid()], [compare_rules()], [calibrate_threshold()], [sample_size()], [stopping_boundaries()], [multi_trial()], [summarise_trials()]
 #' @examples
 #' oc <- operating_characteristics(
 #'   sens_true = 0.85, spec_true = 0.95, prev_true = c(0.15, 0.20, 0.25),

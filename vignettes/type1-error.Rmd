@@ -92,9 +92,9 @@ For comparison, we also calculate a bound for a specificity endpoint with a perf
 With `fut = 0`, `operating_characteristics()` ignores futility. Setting `tol = 0` retains all final reference counts. The `conditional` component gives the crossing probability for each possible number of reference positives, including counts that would be rare at the anticipated prevalence of 20%. For specificity, $m$ reference positives imply $N-m$ reference negatives.
 
 ```{r crossing}
-crossing <- function(looks, threshold, endpoint, sensitivity = 0.70) {
+crossing <- function(looks, threshold, endpoint) {
   operating_characteristics(
-    sens_true = sensitivity, spec_true = 0.90, prev_true = 0.20,
+    sens_true = 0.70, spec_true = 0.90, prev_true = 0.20,
     endpoint = endpoint, sens_pg = 0.70, spec_pg = 0.90,
     succ_sens = threshold, succ_spec = threshold,
     n_at_looks = looks, min_pos = if (endpoint == "sens") 35 else 0,
@@ -143,17 +143,23 @@ knitr::kable(
 )
 ```
 
-We next consider power at 15% prevalence. Averaging the corresponding crossing probability at a true sensitivity of 0.824 over the binomial distribution of the final reference-positive count gives an upper bound on power. This calculation ignores binding futility.
+We next consider power at 15% prevalence and a true sensitivity of 0.824. Ignoring futility gives an upper bound on power. We use `oc_grid()` to evaluate both schedules at each qualifying threshold and retain the threshold selected for each schedule. As above, `tol = 0` retains all counts.
 
 ```{r power-ceiling, eval = isTRUE(get0("refresh_results"))}
-options_by_cap$power_ceiling <- mapply(
-  function(cap, threshold) {
-    p <- crossing(seq(250, cap, 150), threshold, "sens", sensitivity = 0.824)
-    sum(dbinom(p$n_pos, cap, 0.15) * p$power)
-  },
-  options_by_cap$max_n,
-  options_by_cap$threshold
+ceilings <- oc_grid(
+  sens_true = 0.824, spec_true = 0.963, prev_true = 0.15,
+  endpoint = "sens", sens_pg = 0.70,
+  succ_sens = unique(options_by_cap$threshold),
+  n_at_looks = list(seq(250, 850, 150), seq(250, 1000, 150)),
+  min_pos = 35, min_neg = 0, fut = 0, tol = 0
 )
+options_by_cap <- merge(
+  options_by_cap,
+  data.frame(max_n = ceilings$max_n, threshold = ceilings$succ_sens,
+             power_ceiling = ceilings$power),
+  by = c("max_n", "threshold")
+)
+options_by_cap <- options_by_cap[order(options_by_cap$max_n), ]
 qualify <- subset(options_by_cap, power_ceiling >= 0.90)
 stopifnot(nrow(qualify) > 0)
 selected <- qualify[1, ]
@@ -324,6 +330,38 @@ knitr::kable(
 
 The numerical probabilities of success lie within the corresponding simulation intervals. The final two columns give the numerical probability of stopping for futility and mean enrolment. At 20% prevalence the adaptive design has higher power and lower mean enrolment under the alternative than the fixed design with `r which(power_by_total >= 0.90)[1]` participants, although it allows recruitment of up to 1,000 participants.
 
+### Effect of binding futility
+
+We use `compare_rules()` to assess the effect of stopping for futility on type I error, power, and mean enrolment. The reference rule continues recruitment after every futility recommendation. The comparison is numerical and uses a separate reference for each combination of sensitivity and prevalence.
+
+```{r sensitivity-futility, eval = isTRUE(get0("refresh_results"))}
+futility <- compare_rules(
+  sens_true = c(0.70, 0.824), spec_true = 0.963,
+  prev_true = seq(0.15, 0.30, by = 0.025),
+  endpoint = "sens", sens_pg = 0.70, succ_sens = 0.988,
+  n_at_looks = seq(250, 1000, 150), min_pos = 35, min_neg = 0,
+  fut = c(0, 0.05), method = "exact"
+)
+```
+
+```{r futility-table, echo = FALSE}
+binding <- subset(futility, fut == 0.05)
+impact <- subset(binding, prev_true == 0.20)
+knitr::kable(
+  data.frame(
+    Scenario = c("Null", "Alternative"),
+    "No futility" = pct(subset(futility, fut == 0 & prev_true == 0.20)$power),
+    "Binding futility" = pct(impact$power),
+    "Change (pp)" = sprintf("%.2f", 100 * impact$power_change),
+    "Mean N saved" = round(impact$n_saved, 1),
+    check.names = FALSE
+  ),
+  row.names = FALSE, align = c("l", rep("r", 4))
+)
+```
+
+At 20% prevalence, binding futility reduces mean enrolment by `r round(impact$n_saved[2], 1)` participants under the alternative, with a reduction in power of `r sprintf("%.2f", -100 * impact$power_change[2])` percentage points (pp). The first row shows the corresponding effect on type I error.
+
 ## Effect of prevalence on power
 
 We simulate 20,000 trials at 15% and 20% prevalence and 5,000 at each of the other five prevalences, reusing the primary results at 20%. For each prevalence, we calculate a one-sided exact binomial lower confidence limit for power. The Bonferroni adjustment uses a tail probability of $0.05/14$ to give at least 95% simultaneous coverage across the seven prevalences in the sensitivity-only and [GeneSearch](julian.html) simulations.
@@ -377,6 +415,10 @@ check_oc <- function(sim, oc) {
     all(abs(sim$stop_futility - oc$stop_futility) < 5 * sim$stop_futility_mcse)
   )
 }
+stopifnot(
+  all.equal(binding$power[binding$sens_true == 0.70], null$power),
+  all.equal(binding$power[binding$sens_true == 0.824], alternative$power)
+)
 check_oc(single, at20)
 check_oc(single_grid, alternative)
 stopifnot(all(single_grid$power_lower >= 0.90), all(null$power <= selected$sens))
@@ -389,7 +431,7 @@ session <- capture.output(sessionInfo())
 package_version <- as.character(packageVersion("adaptDiag"))
 save(
   screen, options_by_cap, selected, calibration, sizing, single, single_grid,
-  looks, session, package_version,
+  futility, looks, session, package_version,
   file = "type1-error-results.rda", compress = "xz"
 )
 ```

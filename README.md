@@ -34,34 +34,71 @@ Suppose that sensitivity and specificity are co-primary endpoints, with performa
 
 Decisions require at least 30 reference positives and 50 reference negatives. At an eligible interim analysis without success, the trial stops for futility if the predictive probability of meeting both criteria at 400 participants is below 5%.
 
-We use `operating_characteristics()` to calculate power at three prevalences for a true sensitivity of 0.824 and specificity of 0.963. The function sums over possible trial outcomes without simulating participants. By default, it calculates predictive probabilities exactly using the beta-binomial distributions.
+We use `oc_grid()` to calculate power for two true sensitivities and three prevalences, with specificity fixed at 0.963. By default, `oc_grid()` uses `operating_characteristics()` to sum over trial outcomes without simulating participants. Predictive probabilities are calculated exactly using the beta-binomial distributions.
 
 ``` r
 library(adaptDiag)
 
-oc <- operating_characteristics(
-  sens_true = 0.824, spec_true = 0.963, prev_true = c(0.15, 0.20, 0.25),
+oc <- oc_grid(
+  sens_true = c(0.80, 0.824), spec_true = 0.963, prev_true = c(0.15, 0.20, 0.25),
   sens_pg = 0.70, spec_pg = 0.90, succ_sens = 0.985, succ_spec = 0.985,
   n_at_looks = c(200, 300, 400), min_pos = 30, min_neg = 50, fut = 0.05
 )
+at20 <- subset(oc, prev_true == 0.20 & sens_true == 0.824)
 knitr::kable(
-  oc[c("prev_true", "power", "early_success", "stop_futility", "n_avg")],
-  col.names = c("Prevalence", "Power", "Early success", "Futility", "Mean N"),
-  digits = c(2, 4, 4, 4, 1)
+  oc[c("prev_true", "sens_true", "power", "early_success",
+       "stop_futility", "n_avg")],
+  col.names = c("Prevalence", "Sensitivity", "Power", "Early success",
+                "Futility", "Mean N"),
+  digits = c(2, 3, 4, 4, 4, 1)
 )
 ```
 
-| Prevalence |  Power | Early success | Futility | Mean N |
-|-----------:|-------:|--------------:|---------:|-------:|
-|       0.15 | 0.5866 |        0.4427 |   0.2020 |  314.2 |
-|       0.20 | 0.7102 |        0.5644 |   0.1375 |  289.5 |
-|       0.25 | 0.8004 |        0.6520 |   0.0890 |  281.4 |
+| Prevalence | Sensitivity |  Power | Early success | Futility | Mean N |
+|-----------:|------------:|-------:|--------------:|---------:|-------:|
+|       0.15 |       0.800 | 0.4091 |        0.2970 |   0.3362 |  316.6 |
+|       0.15 |       0.824 | 0.5866 |        0.4427 |   0.2020 |  314.2 |
+|       0.20 |       0.800 | 0.5149 |        0.3882 |   0.2655 |  298.8 |
+|       0.20 |       0.824 | 0.7102 |        0.5644 |   0.1375 |  289.5 |
+|       0.25 |       0.800 | 0.6045 |        0.4592 |   0.2022 |  296.9 |
+|       0.25 |       0.824 | 0.8004 |        0.6520 |   0.0890 |  281.4 |
 
-At 20% prevalence, power is 71.02% and mean enrolment is 289.5 participants. Under a null scenario, `power` gives the type I error rate. The result includes a bound on the probability omitted by truncating the count distributions. Set `details = TRUE` for stopping probabilities at each analysis.
+At 20% prevalence and a sensitivity of 0.824, power is 71.02% and mean enrolment is 289.5 participants. Under a null scenario, `power` gives the type I error rate. Each row includes a bound on the probability omitted by truncating the count distributions. For stopping probabilities at each analysis, use `operating_characteristics()` with `details = TRUE`.
 
 For a design that uses Monte Carlo prediction, set `method = "mc"` and specify the number of predictive draws per interim analysis (`n_mc`). The numerical calculation averages over the binomial distribution of successful draws. Neither prediction method requires a seed in `operating_characteristics()`.
 
-## Comparing futility rules by simulation
+## Comparing futility rules
+
+`compare_rules()` uses the first rule as the reference within each scenario. Here we compare four futility thresholds with no futility stopping. The default evaluation is numerical.
+
+``` r
+rules <- compare_rules(
+  sens_true = 0.824, spec_true = 0.963, prev_true = 0.20,
+  sens_pg = 0.70, spec_pg = 0.90, succ_sens = 0.985, succ_spec = 0.985,
+  n_at_looks = c(200, 300, 400), min_pos = 30, min_neg = 50,
+  fut = c(0, 0.05, 0.10, 0.20, 0.30)
+)
+knitr::kable(
+  rules[c("fut", "power", "power_change", "n_avg", "n_saved")],
+  col.names = c("Futility threshold", "Power", "Change in power",
+                "Mean N", "Mean N saved"),
+  digits = c(2, 4, 4, 1, 1)
+)
+```
+
+| Futility threshold |  Power | Change in power | Mean N | Mean N saved |
+|-------------------:|-------:|----------------:|-------:|-------------:|
+|               0.00 | 0.7213 |          0.0000 |  310.4 |          0.0 |
+|               0.05 | 0.7102 |         -0.0110 |  289.5 |         20.9 |
+|               0.10 | 0.6973 |         -0.0240 |  281.2 |         29.2 |
+|               0.20 | 0.6657 |         -0.0556 |  267.5 |         42.9 |
+|               0.30 | 0.6301 |         -0.0912 |  256.1 |         54.3 |
+
+At the 5% threshold, mean enrolment falls by 20.9 participants and power falls by 1.10 percentage points. The differences are calculated from the marginal operating characteristics. To count how often the rules lead to different decisions on the same trial, use paired simulation.
+
+### Paired simulation
+
+Both `oc_grid()` and `compare_rules()` accept `evaluation = "simulation"` with a `seed` and `n_trials`. Existing calls to `sim_grid()` continue to simulate trials. To inspect individual trials or compare further rules without repeating the simulation, pass the result of `multi_trial()` to `compare_rules()`.
 
 We simulate 100 trials at 20% prevalence to compare several futility rules on the same data. `multi_trial()` analyses the data at each planned look, irrespective of whether the trial would have stopped at an earlier analysis.
 
@@ -102,7 +139,7 @@ comparison[c("fut", "power", "stop_futility", "n_avg", "n_saved", "n_saved_mcse"
 #> 5 0.30  0.69          0.25   253      47     8.343025
 ```
 
-The first row, with futility stopping disabled, is the reference for all comparisons. At the 5% threshold, mean enrolment falls by 19 participants (paired Monte Carlo standard error 5.63). Both rules yield 75 successes in these 100 trials. A larger simulation is needed to assess any loss of power.
+At the 5% threshold, mean enrolment falls by 19 participants (paired Monte Carlo standard error 5.63). Both rules yield 75 successes in these 100 trials. This small simulation misses the reduction in power seen in the numerical calculation.
 
 The same `fit` can be used to vary `fut`, `min_pos`, and `min_neg`. Changes to the success thresholds, priors, performance goals, or analysis schedule require a new call to `multi_trial()`.
 
@@ -132,7 +169,9 @@ Use `plot(result)` to see when and why trials stop. `ggplot2::autoplot(result)` 
 | Task | Function |
 |:---|:---|
 | Calculate operating characteristics across prevalences | `operating_characteristics()` |
-| Simulate trials across prevalences, test accuracies, priors, or schedules | `sim_grid()` |
+| Evaluate combinations of test accuracy, prevalence, priors, and schedules | `oc_grid()` |
+| Compare stopping rules within each scenario | `compare_rules()` |
+| Simulate a grid of trials | `sim_grid()` or `oc_grid(evaluation = "simulation", ...)` |
 | Search for a common posterior threshold under specified null scenarios | `calibrate_threshold()` |
 | Compare adaptive schedules against a power target | `sample_size()` |
 | Calculate a fixed sample size for a one-sided exact binomial test | `binom_sample_size()` |

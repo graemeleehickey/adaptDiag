@@ -2,26 +2,60 @@
 % Please edit documentation in R/scenarios.R
 \name{compare_rules}
 \alias{compare_rules}
-\title{Compare stopping rules on the same trials}
+\title{Compare stopping rules for a diagnostic trial}
 \usage{
-compare_rules(fit, fut = 0, min_pos = 1, min_neg = 0)
+compare_rules(
+  fit = NULL,
+  fut = 0,
+  min_pos = 1,
+  min_neg = 0,
+  ...,
+  sens_true = NULL,
+  spec_true = NULL,
+  prev_true = NULL,
+  n_at_looks = NULL,
+  evaluation = c("numerical", "simulation"),
+  seed = NULL
+)
 }
 \arguments{
-\item{fit}{A result of \code{\link[=multi_trial]{multi_trial()}}.}
+\item{fit}{Optional result of \code{\link[=multi_trial]{multi_trial()}}. Supplying \code{fit} selects paired simulation comparisons. In this case, supply only the stopping rules.}
 
 \item{fut, min_pos, min_neg}{Vectors of stopping rules as in \code{\link[=summarise_trials]{summarise_trials()}}. The first value of each defines the reference rule.}
+
+\item{...}{Additional fully named design arguments as in \code{\link[=operating_characteristics]{operating_characteristics()}} or \code{\link[=multi_trial]{multi_trial()}}. Use vectors to vary scalar settings such as \code{endpoint}, \code{sens_pg}, \code{succ_sens}, or \code{method}. Supply a pair of shape parameters for each prior or a list of pairs to vary it. Numerical evaluation accepts \code{tol} and an optional \code{joint_prediction} function. Simulation accepts \code{n_trials} and \code{ncores}.}
+
+\item{sens_true, spec_true, prev_true}{Numeric vectors of true sensitivity, specificity, and prevalence. Every combination is evaluated.}
+
+\item{n_at_looks}{One vector of planned cumulative enrolments or a list of such schedules.}
+
+\item{evaluation}{Use \code{"numerical"} (default) for numerical evaluation or \code{"simulation"} to simulate trial data with \code{\link[=multi_trial]{multi_trial()}}.}
+
+\item{seed}{Integer seed for the first scenario, required for simulation only. Subsequent scenarios use consecutive seeds.}
 }
 \value{
-A data frame with one row per rule, the operating characteristics from \code{\link[=summarise_trials]{summarise_trials()}}, paired contrasts and their Monte Carlo standard errors, and counts of successes gained and lost relative to the reference.
+With design inputs, the rows of \code{\link[=oc_grid]{oc_grid()}} with \code{power_change}, \code{futility_change}, and \code{n_saved}. Numerical comparisons also give \code{change_bound} and \code{n_saved_bound} for the errors due to truncation.
+
+Simulation gives paired Monte Carlo standard errors and the counts of trials that gain or lose success relative to the reference (\code{gained} and \code{lost}). These counts cannot in general be obtained from the marginal probabilities. With \code{fit}, the original data frame of rules, \code{\link[=summarise_trials]{summarise_trials()}} estimates, and paired comparisons is returned.
 }
 \description{
-Apply every combination of the supplied futility thresholds and reference-count minima to one simulation. The first combination is the reference.
+Compare every combination of futility thresholds and reference-count minima with the first combination. Supply design parameters by name to calculate the differences numerically, or pass a simulation to compare decisions on the same trials.
 }
 \details{
-Differences and their Monte Carlo standard errors use paired trial outcomes. A positive \code{n_saved} denotes lower mean enrolment than the reference. A positive \code{power_change} or \code{futility_change} denotes a higher probability than the reference. Zero observed discordances do not establish equivalence.
+With design inputs, the reference is taken separately within each scenario. The order of scenarios and rules is the same as in \code{\link[=oc_grid]{oc_grid()}}. With \code{evaluation = "simulation"}, each scenario is simulated once and all its rules are applied to the same trials.
+
+A positive \code{power_change} or \code{futility_change} denotes an increase in the probability of success or futility relative to the reference. Under a null scenario, \code{power_change} is the change in type I error. A positive \code{n_saved} denotes lower mean enrolment.
+
+Numerical evaluation uses differences of marginal probabilities and means. Apart from floating-point error, the absolute error in a probability difference is at most the sum of the two truncation bounds. Multiplying this sum by maximum enrolment gives the corresponding bound for \code{n_saved}. Both bounds are zero for the reference row.
 }
 \examples{
+rules <- compare_rules(
+  sens_true = 0.9, spec_true = 0.95, prev_true = c(0.2, 0.3),
+  n_at_looks = c(50, 100), fut = c(0, 0.05, 0.10), min_pos = 5
+)
+rules[c("prev_true", "fut", "power", "power_change", "n_avg", "n_saved")]
+
 fit <- multi_trial(0.9, 0.95, 0.2, n_at_looks = c(50, 100),
-                   method = "exact", n_trials = 20, seed = 42)
+                   n_trials = 20, seed = 42)
 compare_rules(fit, fut = c(0, 0.05, 0.10), min_pos = c(5, 10))
 }

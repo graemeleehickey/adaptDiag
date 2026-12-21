@@ -426,14 +426,7 @@ numerical_candidates <- function(
   min_neg,
   fut
 ) {
-  defaults <- list(
-    prior_sens = c(0.1, 0.1),
-    prior_spec = c(0.1, 0.1),
-    prior_prev = c(0.1, 0.1),
-    n_mc = 10000,
-    tol = 1e-12,
-    joint_prediction = NULL
-  )
+  defaults <- numerical_defaults()
   if (
     length(extra) &&
       (is.null(names(extra)) ||
@@ -461,7 +454,6 @@ numerical_candidates <- function(
 
   runs <- lapply(seq_along(designs), function(i) {
     design <- designs[[i]]
-    looks <- design$n_at_looks
     by_accuracy <- lapply(groups, function(rows) {
       truth <- list(
         sens_true = se[rows[1]],
@@ -476,29 +468,50 @@ numerical_candidates <- function(
       candidate_id = i,
       candidate = values[i],
       sens_true = se,
-      spec_true = sp,
-      endpoint = args$endpoint,
-      sens_pg = if (args$endpoint != "spec") args$sens_pg else NA_real_,
-      spec_pg = if (args$endpoint != "sens") args$spec_pg else NA_real_,
-      prior_sens = list(args$prior_sens),
-      prior_spec = list(args$prior_spec),
-      prior_prev = list(args$prior_prev),
-      succ_sens = if (args$endpoint != "spec") design$succ_sens else NA_real_,
-      succ_spec = if (args$endpoint != "sens") design$succ_spec else NA_real_,
-      n_at_looks = list(looks),
-      max_n = max(looks),
-      min_pos = min_pos,
-      min_neg = min_neg,
-      fut = fut,
-      method = args$method,
-      n_mc = if (args$method == "mc" && fut > 0 && length(looks) > 1) {
-        args$n_mc
-      } else {
-        NA_integer_
-      },
-      tol = args$tol
+      spec_true = sp
     )
-    tibble::as_tibble(c(settings, as.list(oc)))
+    tibble::as_tibble(c(
+      settings,
+      numerical_settings(c(design, args)),
+      as.list(oc)
+    ))
   })
   do.call(rbind, runs)
+}
+
+numerical_defaults <- function() {
+  list(
+    prior_sens = c(0.1, 0.1),
+    prior_spec = c(0.1, 0.1),
+    prior_prev = c(0.1, 0.1),
+    n_mc = 10000,
+    tol = 1e-12,
+    joint_prediction = NULL
+  )
+}
+
+numerical_settings <- function(args) {
+  looks <- args$n_at_looks
+  list(
+    endpoint = args$endpoint,
+    sens_pg = if (args$endpoint != "spec") args$sens_pg else NA_real_,
+    spec_pg = if (args$endpoint != "sens") args$spec_pg else NA_real_,
+    prior_sens = list(args$prior_sens),
+    prior_spec = list(args$prior_spec),
+    prior_prev = list(args$prior_prev),
+    succ_sens = if (args$endpoint != "spec") args$succ_sens else NA_real_,
+    succ_spec = if (args$endpoint != "sens") args$succ_spec else NA_real_,
+    n_at_looks = list(looks),
+    max_n = max(looks),
+    min_pos = args$min_pos,
+    min_neg = args$min_neg,
+    fut = args$fut,
+    method = args$method,
+    n_mc = if (args$method == "mc" && args$fut > 0 && length(looks) > 1) {
+      args$n_mc
+    } else {
+      NA_integer_
+    },
+    tol = args$tol
+  )
 }

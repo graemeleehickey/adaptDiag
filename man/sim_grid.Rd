@@ -31,12 +31,12 @@ sim_grid(
 A tibble with one row per combination, including design settings, the simulation number, and the results from \link{trial_methods} returned by \code{glance()}.
 }
 \description{
-Simulate a grid of diagnostic trial scenarios
+This function retains the original simulation interface and is equivalent to \code{\link[=oc_grid]{oc_grid()}} with \code{evaluation = "simulation"}.
 }
 \details{
 Each combination of simulation settings is run once. All stopping rules for that combination are applied to the same trials. Use \code{\link[=compare_rules]{compare_rules()}} for paired contrasts. Use \code{\link[=multi_trial]{multi_trial()}} with the recorded seed and settings to recover individual trial data.
 
-The grid always simulates trial data. The \code{method} argument controls prediction at interim analyses. Supplying \code{n_mc} without \code{method} gives one warning if any schedule includes an interim analysis. Prediction remains exact and each combination retains its own seed. To calculate operating characteristics without simulating trials, use \code{\link[=operating_characteristics]{operating_characteristics()}}.
+The grid always simulates trial data. The \code{method} argument controls prediction at interim analyses. Supplying \code{n_mc} without \code{method} gives one warning if any schedule includes an interim analysis. Prediction remains exact and each combination retains its own seed. For numerical evaluation of a grid use \code{\link[=oc_grid]{oc_grid()}}.
 }
 \examples{
 grid <- sim_grid(c(0.8, 0.9), 0.95, c(0.1, 0.2), c(50, 100),

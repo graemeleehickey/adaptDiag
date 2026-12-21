@@ -97,5 +97,5 @@ null <- operating_characteristics(
 max(null$conditional$power)
 }
 \seealso{
-\code{\link[=calibrate_threshold]{calibrate_threshold()}}, \code{\link[=sample_size]{sample_size()}}, \code{\link[=stopping_boundaries]{stopping_boundaries()}}, \code{\link[=multi_trial]{multi_trial()}}, \code{\link[=summarise_trials]{summarise_trials()}}
+\code{\link[=oc_grid]{oc_grid()}}, \code{\link[=compare_rules]{compare_rules()}}, \code{\link[=calibrate_threshold]{calibrate_threshold()}}, \code{\link[=sample_size]{sample_size()}}, \code{\link[=stopping_boundaries]{stopping_boundaries()}}, \code{\link[=multi_trial]{multi_trial()}}, \code{\link[=summarise_trials]{summarise_trials()}}
 }
