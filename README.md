@@ -185,7 +185,7 @@ The searches cover only the supplied scenarios. For co-primary endpoints, includ
 |:---|:---|
 | [Evaluating sensitivity and specificity for the GeneSearch assay](https://graemeleehickey.github.io/adaptDiag/articles/julian.html) | `vignette("julian", package = "adaptDiag")` |
 | [Calibrating a success threshold for sensitivity](https://graemeleehickey.github.io/adaptDiag/articles/type1-error.html) | `vignette("type1-error", package = "adaptDiag")` |
-| [Technical details of prediction and evaluation](https://graemeleehickey.github.io/adaptDiag/articles/technical-details.html) | `vignette("technical-details", package = "adaptDiag")` |
+| [Adaptive sample size selection for diagnostic accuracy trials](https://graemeleehickey.github.io/adaptDiag/articles/technical-details.html) | `vignette("technical-details", package = "adaptDiag")` |
 
 The GeneSearch vignette uses 80,000 paired trials to compare `adaptDiag` with the R code in the Appendix to Broglio et al. (2014). The package includes the paired outcomes and the code to analyse them. The original simulation code is available in the paper.
 
