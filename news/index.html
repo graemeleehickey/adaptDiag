@@ -91,9 +91,9 @@
 <div class="section level3">
 <h3 id="documentation-0-2-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-2-0"></a></h3>
 <ul><li>Each website vignette now has a <strong>Print / Save as PDF</strong> button. Expand any additional code you want to include before printing.</li>
-<li>The GeneSearch vignette compares <code>adaptDiag</code> with the Appendix code of Broglio et al. (2014) under both partial nulls at 10% and 20% prevalence. A second analysis assesses power and type I error at prevalences from 15% to 30% with a minimum of 60 histology positives and the original 11 analyses from 200 to 700 participants.</li>
+<li>The GeneSearch vignette compares <code>adaptDiag</code> and the Appendix code of Broglio et al. (2014) using 80,000 paired trials under both partial nulls at 10% and 20% prevalence. The package includes the paired outcomes and the R code to analyse them. A second analysis assesses power and type I error at prevalences from 15% to 30% with a minimum of 60 histology positives and the original 11 analyses from 200 to 700 participants.</li>
 <li>The sensitivity vignette illustrates how to bound type I error across all prevalences and assess power with binding futility.</li>
-<li>Both vignettes show the analysis code alongside the results and use saved calculations by default. To repeat the calculations, set <code>refresh: true</code> under <code>params</code> in the YAML header and knit the vignette.</li>
+<li>Both vignettes show the analysis code alongside the results and use saved calculations by default. Set <code>refresh: true</code> under <code>params</code> in the YAML header to rerun the <code>adaptDiag</code> analyses when knitting. The GeneSearch vignette always uses the saved paired trial outcomes for the Appendix comparison.</li>
 <li>The help for <code><a href="../reference/multi_trial.html">multi_trial()</a></code> distinguishes the default Beta(0.1, 0.1) prior from the Jeffreys prior, Beta(0.5, 0.5).</li>
 </ul></div>
 </div>
