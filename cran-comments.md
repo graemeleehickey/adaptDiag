@@ -6,9 +6,13 @@ The GeneSearch vignette analyses 80,000 paired trials we simulated using `adaptD
 
 ## R CMD check results
 
-On macOS Tahoe 26.7.4 (aarch64) with R 4.5.3, `R CMD check --as-cran` reported 0 errors, 0 warnings, and 1 NOTE.
+I built `adaptDiag_0.2.0.tar.gz` with R 4.6.2 on macOS Tahoe 26.7.4 (arm64). On the same system, `R CMD check --as-cran` reported 0 errors, 0 warnings, and 0 notes.
 
-R could not verify the current time when checking for future file timestamps. I checked all files in the source archive against the time returned by the CRAN server. None had a future timestamp.
+Win-builder checked the same archive on Windows Server 2022 (x64) with R-devel (2026-12-21, r91136) and reported 0 errors, 0 warnings, and 1 NOTE.
+
+The NOTE flagged `Broglio`, `et`, and `al` as possible misspellings in `DESCRIPTION`. All three are correct in the citation to Broglio et al. (2014), DOI 10.1080/10543406.2014.888569.
+
+GitHub Actions checks also passed on Ubuntu (R-devel, R-release, and R-oldrel-1), Windows (R-release), and macOS (R-release).
 
 ## Reverse dependencies
 
