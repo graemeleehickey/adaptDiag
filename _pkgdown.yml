@@ -56,12 +56,16 @@ reference:
       - stopping_boundaries
 
 articles:
-  - title: Vignettes
-    navbar: ~
+  - title: Methodology
+    navbar: Methodology
+    contents:
+      - technical-details
+
+  - title: Worked examples
+    navbar: Worked examples
     contents:
       - julian
       - type1-error
-      - technical-details
 
 news:
   releases:
