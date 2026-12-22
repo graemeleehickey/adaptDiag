@@ -36,6 +36,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/julian.html">Evaluating sensitivity and specificity for the GeneSearch assay</a></li>
     <li><a class="dropdown-item" href="../articles/type1-error.html">Calibrating a success threshold for sensitivity</a></li>
+    <li><a class="dropdown-item" href="../articles/technical-details.html">Technical details of prediction and evaluation</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -150,52 +151,33 @@ compared their results with those from <code>adaptDiag</code> version
 <div class="section level3">
 <h3 id="prediction-within-a-trial">Prediction within a trial<a class="anchor" aria-label="anchor" href="#prediction-within-a-trial"></a>
 </h3>
-<p>At an eligible interim analysis without success, what is the
-probability of meeting both criteria at 700 participants, given the data
-so far? We use this predictive probability to decide whether to stop for
-futility.</p>
-<ul>
-<li>With Monte Carlo (MC) prediction, we simulate 10,000 possible
-completions of the trial and calculate the proportion that meet both
-criteria. The two implementations (Broglio et al.’s code and
-<code><a href="../reference/analyse_interim.html">analyse_interim()</a></code> in <code>adaptDiag</code> with
-<code>method = "mc"</code>) use independent predictive draws.</li>
-<li>With exact prediction (<code>method = "exact"</code>),
-<code>adaptDiag</code> sums the beta-binomial probabilities of the
-possible future outcomes that meet both criteria. There are no random
-draws in this calculation.</li>
-</ul>
+<p>At each eligible interim analysis without success, we calculate the
+predictive probability of meeting both criteria at 700 participants.
+With Monte Carlo (MC) prediction, we estimate this probability from
+10,000 possible completions of the trial. With exact prediction, we sum
+the probabilities of all possible completions that meet both criteria.
+The trial stops for futility if the predictive probability is below
+5%.<a class="footnote-ref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Section 6 of Broglio et al. (2014) specifies a
+probability below 5%, whereas their R code includes equality. In 80,000
+paired trials, including equality made no difference to which trials
+succeeded with &lt;code&gt;adaptDiag MC&lt;/code&gt;.&lt;/p&gt;"><sup>1</sup></a></p>
 </div>
 <div class="section level3">
 <h3 id="evaluation-of-type-i-error-across-trials">Evaluation of type I error across trials<a class="anchor" aria-label="anchor" href="#evaluation-of-type-i-error-across-trials"></a>
 </h3>
-<p>Under each partial null, how often would a trial declare joint
-success at any of the 11 analyses? We can answer this question in two
-ways.</p>
-<ul>
-<li>By simulation, we count how many of the 20,000 trials in each
-scenario declare joint success. Even with exact prediction within each
-trial, this estimate has Monte Carlo uncertainty because we simulated
-the participants and their test results.</li>
-<li>By numerical evaluation, we calculate the probability of first
-declaring success at each analysis and add these probabilities.
-<code><a href="../reference/oc_grid.html">oc_grid()</a></code> calls <code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code> to
-do this without simulating trials.</li>
-</ul>
-<p>In <code><a href="../reference/oc_grid.html">oc_grid()</a></code>, <code>method</code> specifies how the
-trial assesses futility and <code>evaluation</code> specifies how we
-calculate its operating characteristics. We use exact prediction and
-numerical evaluation below. As in Section 6 of Broglio et al. (2014),
-the trial stops for futility when the predictive probability is below
-5%.</p>
+<p>Under each partial null, the type I error rate is the probability of
+declaring joint success at any of the 11 analyses. We can estimate it
+from simulated trials or calculate it numerically with
+<code><a href="../reference/oc_grid.html">oc_grid()</a></code>. Here we use exact prediction for the numerical
+calculation.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">published_null</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sensitivity</span>, <span class="va">specificity</span>, <span class="va">null</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
+<code class="sourceCode R"><span><span class="va">published_null</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sensitivity</span>, <span class="va">specificity</span>, <span class="va">null</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/oc_grid.html">oc_grid</a></span><span class="op">(</span></span>
 <span>    sens_true <span class="op">=</span> <span class="va">sensitivity</span>, spec_true <span class="op">=</span> <span class="va">specificity</span>, prev_true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.10</span>, <span class="fl">0.20</span><span class="op">)</span>,</span>
 <span>    endpoint <span class="op">=</span> <span class="st">"both"</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
 <span>    succ_sens <span class="op">=</span> <span class="fl">0.985</span>, succ_spec <span class="op">=</span> <span class="fl">0.985</span>,</span>
 <span>    n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, <span class="fl">50</span><span class="op">)</span>, min_pos <span class="op">=</span> <span class="fl">35</span>, min_neg <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>    evaluation <span class="op">=</span> <span class="st">"numerical"</span>, <span class="va">...</span></span>
+<span>    method <span class="op">=</span> <span class="st">"exact"</span>, fut <span class="op">=</span> <span class="fl">0.05</span>, evaluation <span class="op">=</span> <span class="st">"numerical"</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    prevalence <span class="op">=</span> <span class="va">results</span><span class="op">$</span><span class="va">prev_true</span>, null <span class="op">=</span> <span class="va">null</span>,</span>
@@ -205,21 +187,28 @@ the trial stops for futility when the predictive probability is below
 <span><span class="op">}</span></span></code></pre></div>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">published_exact</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
-<span>  <span class="fu">published_null</span><span class="op">(</span><span class="fl">0.70</span>, <span class="fl">1.00</span>, <span class="st">"Sensitivity"</span>, method <span class="op">=</span> <span class="st">"exact"</span>, fut <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span>,</span>
-<span>  <span class="fu">published_null</span><span class="op">(</span><span class="fl">1.00</span>, <span class="fl">0.90</span>, <span class="st">"Specificity"</span>, method <span class="op">=</span> <span class="st">"exact"</span>, fut <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
+<span>  <span class="fu">published_null</span><span class="op">(</span><span class="fl">0.70</span>, <span class="fl">1.00</span>, <span class="st">"Sensitivity"</span><span class="op">)</span>,</span>
+<span>  <span class="fu">published_null</span><span class="op">(</span><span class="fl">1.00</span>, <span class="fl">0.90</span>, <span class="st">"Specificity"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="type-i-error-under-the-two-partial-nulls">Type I error under the two partial nulls<a class="anchor" aria-label="anchor" href="#type-i-error-under-the-two-partial-nulls"></a>
 </h3>
 <p>The first three estimates in each row use the same 20,000 simulated
-trials. The 95% exact binomial confidence intervals refer to the
-simulations using Broglio et al.’s code.</p>
-<p>The last two columns both use exact prediction and the same 5%
-futility threshold. For “adaptDiag exact”, we used
-<code><a href="../reference/multi_trial.html">multi_trial()</a></code> and <code><a href="../reference/summarise_trials.html">summarise_trials()</a></code> to
-estimate type I error by simulation. For “adaptDiag numerical”, we used
-<code><a href="../reference/oc_grid.html">oc_grid()</a></code> to calculate it without simulation.</p>
+trials.</p>
+<ul>
+<li>
+<code>Broglio MC</code> and <code>adaptDiag MC</code> use
+independent sets of predictive draws. The 95% exact binomial confidence
+intervals refer to <code>Broglio MC</code>.</li>
+<li>
+<code>adaptDiag exact</code> uses exact prediction in each simulated
+trial. The proportion of trials declaring success estimates the type I
+error rate.</li>
+<li>
+<code>adaptDiag numerical</code> uses the same exact prediction rule
+and calculates the type I error rate without simulating trials.</li>
+</ul>
 <details><summary>
 Calculate the estimates and compare decisions for the same trial
 </summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -239,14 +228,15 @@ Calculate the estimates and compare decisions for the same trial
 <span>    null <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">settings</span><span class="op">$</span><span class="va">sensitivity</span> <span class="op">==</span> <span class="fl">0.70</span>, <span class="st">"Sensitivity"</span>, <span class="st">"Specificity"</span><span class="op">)</span>,</span>
 <span>    broglio <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">broglio_success</span><span class="op">)</span>, lower <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, upper <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>,</span>
 <span>    mc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">mc_success</span><span class="op">)</span>, exact <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">exact_success</span><span class="op">)</span>,</span>
-<span>    successes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">exact_success</span><span class="op">)</span>, trials <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">results</span><span class="op">)</span></span>
+<span>    mc_successes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">mc_success</span><span class="op">)</span>, exact_successes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">exact_success</span><span class="op">)</span>,</span>
+<span>    trials <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">results</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="va">estimates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">estimates</span>, <span class="va">row</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">estimates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">estimates</span>, <span class="va">published_exact</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"prevalence"</span>, <span class="st">"null"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">sens20</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">estimates</span>, <span class="va">prevalence</span> <span class="op">==</span> <span class="fl">0.20</span> <span class="op">&amp;</span> <span class="va">null</span> <span class="op">==</span> <span class="st">"Sensitivity"</span><span class="op">)</span></span>
-<span><span class="va">mcse</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">sens20</span>, <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">exact</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">exact</span><span class="op">)</span> <span class="op">/</span> <span class="va">trials</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">spec20</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">estimates</span>, <span class="va">prevalence</span> <span class="op">==</span> <span class="fl">0.20</span> <span class="op">&amp;</span> <span class="va">null</span> <span class="op">==</span> <span class="st">"Specificity"</span><span class="op">)</span></span>
+<span><span class="va">mcse</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">spec20</span>, <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">exact</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">exact</span><span class="op">)</span> <span class="op">/</span> <span class="va">trials</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Compare joint success using the two sets of Monte Carlo predictions.</span></span>
 <span><span class="va">discordant</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">trials</span><span class="op">$</span><span class="va">vgam</span> <span class="op">==</span> <span class="fl">3</span><span class="op">)</span> <span class="op">!=</span> <span class="op">(</span><span class="va">trials</span><span class="op">$</span><span class="va">mc</span> <span class="op">==</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
@@ -302,68 +292,20 @@ Calculate the estimates and compare decisions for the same trial
 </tr>
 </tbody>
 </table>
-<p>Under the sensitivity null at 20% prevalence, 1,196 of the 20,000
-simulated trials declared success with exact prediction. This gives an
-estimated type I error rate of 5.980% (Monte Carlo standard error 0.17
-percentage points). The numerical calculation for the same stopping rule
-gives 5.788%.</p>
-<p>Under both partial nulls, the 95% confidence intervals for the
-Broglio estimates lie entirely below 5% at 10% prevalence and entirely
-above 5% at 20% prevalence.</p>
-<p>The largest absolute difference between the Broglio and
-<code>adaptDiag</code> MC estimates was 0.010 percentage points. The two
-implementations disagreed on joint success in only 9 of 80,000 pairs. In
-each case, one stopped for futility and the other continued to a later
-success.</p>
-</div>
-<div class="section level3">
-<h3 id="how-does-broglio-et-al-s-mc-rule-handle-ties">How does Broglio et al.’s MC rule handle ties?<a class="anchor" aria-label="anchor" href="#how-does-broglio-et-al-s-mc-rule-handle-ties"></a>
-</h3>
-<p>Section 6 of Broglio et al. (2014) describes stopping for futility
-below 5%. Their R code includes equality. With 10,000 predictive draws,
-the two conventions differ only when exactly 500 draws predict success.
-The paper does not specify how ties were handled in the simulations
-underlying the reported error rate.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Compare &lt; 0.05 with &lt;= 0.05 on the same adaptDiag MC predictions.</span></span>
-<span><span class="va">changed_n</span> <span class="op">&lt;-</span> <span class="va">trials</span><span class="op">$</span><span class="va">n_mc</span> <span class="op">!=</span> <span class="va">trials</span><span class="op">$</span><span class="va">n_inclusive</span></span>
-<span><span class="va">changed_success</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">trials</span><span class="op">$</span><span class="va">mc</span> <span class="op">==</span> <span class="fl">3</span><span class="op">)</span> <span class="op">!=</span> <span class="op">(</span><span class="va">trials</span><span class="op">$</span><span class="va">inclusive</span> <span class="op">==</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
-<p>Including equality stopped 68 trials earlier. All 80,000 trials
-retained the same success or failure decision.</p>
-<p>We can also evaluate both MC rules numerically. If the predictive
-probability of joint success is <span class="math inline">q</span>, the
-number of successful draws follows a <span class="math inline">\mathrm{Binomial}(10000, q)</span> distribution.
-With <code>method = "mc"</code> and
-<code>evaluation = "numerical"</code>, <code><a href="../reference/oc_grid.html">oc_grid()</a></code> averages
-over this distribution without generating predictive draws. Since
-<code>adaptDiag</code> stops strictly below <code>fut</code>, we specify
-the first count that allows recruitment to continue. This is 500 for the
-rule in the text and 501 for the rule in the code.</p>
-<details><summary>
-Calculate the effect of including equality in the MC futility rule
-</summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cutoffs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">501</span><span class="op">)</span> <span class="op">/</span> <span class="fl">10000</span></span>
-<span><span class="va">published_mc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
-<span>  <span class="fu">published_null</span><span class="op">(</span><span class="fl">0.70</span>, <span class="fl">1.00</span>, <span class="st">"Sensitivity"</span>, method <span class="op">=</span> <span class="st">"mc"</span>,</span>
-<span>                 fut <span class="op">=</span> <span class="va">cutoffs</span>, n_mc <span class="op">=</span> <span class="fl">10000L</span><span class="op">)</span>,</span>
-<span>  <span class="fu">published_null</span><span class="op">(</span><span class="fl">1.00</span>, <span class="fl">0.90</span>, <span class="st">"Specificity"</span>, method <span class="op">=</span> <span class="st">"mc"</span>,</span>
-<span>                 fut <span class="op">=</span> <span class="va">cutoffs</span>, n_mc <span class="op">=</span> <span class="fl">10000L</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">strict</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">published_mc</span>, <span class="va">fut</span> <span class="op">==</span> <span class="fl">500</span> <span class="op">/</span> <span class="fl">10000</span><span class="op">)</span></span>
-<span><span class="va">inclusive</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">published_mc</span>, <span class="va">fut</span> <span class="op">==</span> <span class="fl">501</span> <span class="op">/</span> <span class="fl">10000</span><span class="op">)</span></span>
-<span><span class="va">reduction</span> <span class="op">&lt;-</span> <span class="fl">100</span> <span class="op">*</span> <span class="op">(</span><span class="va">strict</span><span class="op">$</span><span class="va">type1_error</span> <span class="op">-</span> <span class="va">inclusive</span><span class="op">$</span><span class="va">type1_error</span><span class="op">)</span></span></code></pre></div>
-</details><p>The largest reduction in type I error from including equality was
-0.00047 percentage points. Both calculations use the usual
-<code>adaptDiag</code> treatment of zero additional histology positives
-to isolate the effect of ties.</p>
-<p>Broglio et al. explain in their code that drawing zero additional
-histology positives caused an error. They substitute one positive before
-simulating the number of true positives. Although the comments indicate
-that they intended to restore the zero, the code checks for zeros after
-replacing them. In <code>adaptDiag</code>, zero additional histology
-positives imply zero additional true positives, so the sensitivity
-posterior stays unchanged.</p>
+<p>Under the specificity null at 20% prevalence,
+<code>adaptDiag MC</code> declared success in 1,159 trials and
+<code>adaptDiag exact</code> in 1,161. With exact prediction, the
+simulation estimate of 5.805% (Monte Carlo standard error 0.17
+percentage points) compares with a numerical value of 5.927%. The <a href="technical-details.html">technical vignette</a> follows one of
+these trials and explains both differences.</p>
+<p>Under both partial nulls, the 95% confidence intervals for
+<code>Broglio MC</code> lie entirely below 5% at 10% prevalence and
+entirely above 5% at 20% prevalence.</p>
+<p>The largest absolute difference between the <code>Broglio MC</code>
+and <code>adaptDiag MC</code> estimates was 0.010 percentage points. The
+two implementations disagreed on joint success in only 9 of 80,000
+pairs. In each case, one stopped for futility and the other continued to
+a later success.</p>
 </div>
 <div class="section level3">
 <h3 id="why-does-the-type-i-error-depend-on-prevalence">Why does the type I error depend on prevalence?<a class="anchor" aria-label="anchor" href="#why-does-the-type-i-error-depend-on-prevalence"></a>
@@ -375,7 +317,7 @@ can first declare success or stop for futility.</p>
 <p>The effect is particularly marked at the first analysis. At
 prevalence <span class="math inline">p</span>, the number of histology
 positives among the first 200 participants follows a <span class="math inline">\mathrm{Binomial}(200, p)</span> distribution.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">eligible_35</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">pbinom</a></span><span class="op">(</span><span class="fl">34</span>, <span class="fl">200</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.10</span>, <span class="fl">0.20</span><span class="op">)</span>, lower.tail <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <p>The probability of having at least 35 positives is <strong>0.08% at
 10% prevalence</strong> and <strong>83.44% at 20%
@@ -387,7 +329,7 @@ is met. At 20% prevalence, more trials are eligible for early stopping.
 Each additional eligible analysis provides an opportunity to meet both
 success criteria by chance. An early success counts even if the criteria
 would no longer be met at 700 participants.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">planned</span> <span class="op">&lt;-</span> <span class="va">broglio</span><span class="op">$</span><span class="va">design</span><span class="op">$</span><span class="va">looks</span></span>
 <span><span class="va">cumulative</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span></span>
 <span>  nrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">planned</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">scenarios</span><span class="op">)</span>,</span>
@@ -444,7 +386,7 @@ declare failure if either criterion is unmet.</li>
 prediction. We then <a href="#numerical-check">evaluate the design
 numerically</a> with exact prediction, with Broglio et al.’s MC rule,
 and without futility stopping.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">eligible_60</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">pbinom</a></span><span class="op">(</span><span class="fl">59</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">300</span><span class="op">)</span>, <span class="fl">0.20</span>, lower.tail <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <p>At 20% prevalence, the probability of reaching the minimum by the
 first analysis drops from 83.44% to 0.05%. By 300 participants, 52.30%
@@ -467,7 +409,7 @@ i.e., recruitment stops whenever the futility criterion is met.</p>
 <details><summary>
 Summarise each scenario and calculate a 95% confidence interval for
 joint success
-</summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">assess</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/summarise_trials.html">summarise_trials</a></span><span class="op">(</span></span>
 <span>    <span class="va">fit</span>, min_pos <span class="op">=</span> <span class="fl">60</span>, min_neg <span class="op">=</span> <span class="fl">0</span>, fut <span class="op">=</span> <span class="fl">0.05</span>,</span>
@@ -499,7 +441,7 @@ joint success
 <span>    no_futility_mcse <span class="op">=</span> <span class="va">no_fut</span><span class="op">$</span><span class="va">power_mcse</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-</details><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+</details><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">workers</span> <span class="op">&lt;-</span> <span class="fl">4L</span></span>
 <span></span>
 <span><span class="va">joint_trial</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sensitivity</span>, <span class="va">specificity</span>, <span class="va">prevalence</span>, <span class="va">trials</span>, <span class="va">seed</span><span class="op">)</span> <span class="op">{</span></span>
@@ -522,7 +464,7 @@ joint success
 <span>  <span class="op">)</span></span>
 <span>  <span class="fu">assess</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">joint</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  <span class="fu">joint_trial</span><span class="op">(</span><span class="fl">0.824</span>, <span class="fl">0.963</span>, <span class="fl">0.20</span>, <span class="fl">20000L</span>, seed <span class="op">=</span> <span class="fl">72001L</span><span class="op">)</span>,</span>
 <span>  <span class="fu">joint_trial</span><span class="op">(</span><span class="fl">0.70</span>,  <span class="fl">1.00</span>,  <span class="fl">0.20</span>, <span class="fl">20000L</span>, seed <span class="op">=</span> <span class="fl">72002L</span><span class="op">)</span>,</span>
@@ -623,7 +565,7 @@ For power, we use 20,000 trials at the lowest and anticipated
 prevalences (15% and 20%) and 5,000 at the other five. This gives more
 precise estimates at 15% and 20% while limiting the simulation time. We
 reuse the results at 20%.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prevalences</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="fl">0.30</span>, by <span class="op">=</span> <span class="fl">0.025</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">simulate_grid</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">at20</span>, <span class="va">trials</span>, <span class="va">first_seed</span><span class="op">)</span> <span class="op">{</span></span>
@@ -647,7 +589,7 @@ reuse the results at 20%.</p>
 <span><span class="va">joint_grid</span> <span class="op">&lt;-</span> <span class="fu">simulate_grid</span><span class="op">(</span><span class="va">joint</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span>, <span class="va">power_trials</span>, first_seed <span class="op">=</span> <span class="fl">74000L</span><span class="op">)</span></span>
 <span><span class="va">sens_grid</span>  <span class="op">&lt;-</span> <span class="fu">simulate_grid</span><span class="op">(</span><span class="va">joint</span><span class="op">[</span><span class="fl">2</span>, <span class="op">]</span>, <span class="va">null_trials</span>,  first_seed <span class="op">=</span> <span class="fl">75000L</span><span class="op">)</span></span>
 <span><span class="va">spec_grid</span>  <span class="op">&lt;-</span> <span class="fu">simulate_grid</span><span class="op">(</span><span class="va">joint</span><span class="op">[</span><span class="fl">3</span>, <span class="op">]</span>, <span class="va">null_trials</span>,  first_seed <span class="op">=</span> <span class="fl">76000L</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Pointwise one-sided 95% exact binomial lower limits for power</span></span>
 <span><span class="va">joint_grid</span><span class="op">$</span><span class="va">power_lower</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span></span>
 <span>  <span class="va">joint_grid</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Beta.html" class="external-link">qbeta</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="va">successes</span>, <span class="va">trials</span> <span class="op">-</span> <span class="va">successes</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -746,13 +688,15 @@ using exact prediction (<code>fut = 0.05</code>) compared with
 continuing recruitment (<code>fut = 0</code>). Both rules allow early
 success.</p>
 <p>We also evaluate Broglio et al.’s MC rule with the revised minimum of
-60 positives. Here we include both features of their code. We stop for
-futility with at most 500 successful draws and substitute one additional
-histology positive for zero in the sensitivity calculation. Rows 1 and 2
-of <code>sens</code> give the probabilities of meeting the sensitivity
+60 positives. Their code stops for futility with at most 500 successful
+draws out of 10,000. To avoid a sampling error when there are no
+additional histology positives, their code substitutes one positive in
+the sensitivity calculation. We reproduce this step here. The usual
+<code>adaptDiag</code> calculation allows zero. Rows 1 and 2 of
+<code>sens</code> give the probabilities of meeting the sensitivity
 criterion with zero and one additional positive, respectively. Replacing
 row 1 with row 2 leaves the specificity calculation unchanged.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">broglio_prediction</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">weight</span>, <span class="va">sens</span>, <span class="va">spec</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">sens</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="va">sens</span><span class="op">[</span><span class="fl">2</span>, <span class="op">]</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">crossprod</a></span><span class="op">(</span><span class="va">weight</span> <span class="op">*</span> <span class="va">sens</span>, <span class="va">spec</span><span class="op">)</span></span>
@@ -785,7 +729,7 @@ row 1 with row 2 leaves the specificity calculation unchanged.</p>
 <span>  <span class="va">results</span><span class="op">$</span><span class="va">scenario</span> <span class="op">&lt;-</span> <span class="va">scenario</span></span>
 <span>  <span class="va">results</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">joint_curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  <span class="fu">evaluate_rules</span><span class="op">(</span><span class="fl">0.824</span>, <span class="fl">0.963</span>, <span class="st">"alternative"</span><span class="op">)</span>,</span>
 <span>  <span class="fu">evaluate_rules</span><span class="op">(</span><span class="fl">0.70</span>,  <span class="fl">1.00</span>,  <span class="st">"sensitivity_null"</span><span class="op">)</span>,</span>
@@ -795,7 +739,7 @@ row 1 with row 2 leaves the specificity calculation unchanged.</p>
 can skip extremely unlikely outcomes, such as very high numbers of false
 positives or false negatives. The maximum effect on each calculated
 probability (<code>truncation_bound</code>) is below <span class="math inline">10^{-12}</span> in every scenario.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">at20</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">joint_curves</span>, <span class="va">prev_true</span> <span class="op">==</span> <span class="fl">0.20</span><span class="op">)</span></span>
 <span><span class="va">exact</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">at20</span>, <span class="va">rule</span> <span class="op">==</span> <span class="st">"exact"</span><span class="op">)</span></span>
 <span><span class="va">broglio_mc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">at20</span>, <span class="va">rule</span> <span class="op">==</span> <span class="st">"broglio"</span><span class="op">)</span></span>
@@ -857,7 +801,7 @@ recommendations.</p>
 </h3>
 <details><summary>
 Compare the unrounded probabilities with the targets
-</summary><div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">by_rule</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">joint_curves</span>, <span class="va">rule</span> <span class="op">==</span> <span class="va">name</span><span class="op">)</span></span>
 <span>  <span class="va">alt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">scenario</span> <span class="op">==</span> <span class="st">"alternative"</span><span class="op">)</span></span>
@@ -909,7 +853,7 @@ prediction at each interim analysis (<code>method = "exact"</code>). The
 table gives the larger of the two partial-null probabilities, including
 an upper bound on any probability omitted from the numerical
 calculation.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">partial_nulls</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  scenario <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sensitivity"</span>, <span class="st">"Specificity"</span><span class="op">)</span>,</span>
 <span>  sens_true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.70</span>, <span class="fl">1</span><span class="op">)</span>, spec_true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0.90</span><span class="op">)</span>, prev_true <span class="op">=</span> <span class="fl">0.20</span></span>
@@ -964,7 +908,7 @@ subsequent analyses every 50. For each candidate,
 <code><a href="../reference/calibrate_threshold.html">sample_size()</a></code> uses the corresponding maximum when
 predicting success. Power assumes binding futility and excludes any
 omitted probability.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">joint_size</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calibrate_threshold.html">sample_size</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>sens_true <span class="op">=</span> <span class="fl">0.824</span>, spec_true <span class="op">=</span> <span class="fl">0.963</span>, prev_true <span class="op">=</span> <span class="fl">0.20</span><span class="op">)</span>,</span>
 <span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">600</span>, <span class="fl">650</span>, <span class="fl">700</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="va">n</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -1022,6 +966,7 @@ based on the prevalence in a single-arm confirmatory diagnostic accuracy
 study. <em>Statistical Methods in Medical Research</em>,
 <strong>29</strong>(10), 2958–2971. <a href="https://doi.org/10.1177/0962280220913588" class="external-link">doi:10.1177/0962280220913588</a>.</p>
 </div>
+
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
 </div>

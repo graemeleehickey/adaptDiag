@@ -112,11 +112,13 @@
   participants.
 - The sensitivity vignette illustrates how to bound type I error across
   all prevalences and assess power with binding futility.
-- Both vignettes show the analysis code alongside the results and use
+- The technical vignette uses a GeneSearch trial to explain exact and
+  Monte Carlo prediction at interim analyses, and shows how to calculate
+  type I error numerically or by simulation.
+- The vignettes show the analysis code alongside the results and use
   saved calculations by default. Set `refresh: true` under `params` in
-  the YAML header to rerun the `adaptDiag` analyses when knitting. The
-  GeneSearch vignette always uses the saved paired trial outcomes for
-  the Appendix comparison.
+  the YAML header to rerun the `adaptDiag` calculations when knitting.
+  The paired comparisons use the saved trial outcomes.
 - The help for
   [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
   distinguishes the default Beta(0.1, 0.1) prior from the Jeffreys

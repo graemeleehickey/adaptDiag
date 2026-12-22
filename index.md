@@ -274,6 +274,7 @@ example](https://graemeleehickey.github.io/adaptDiag/articles/julian.html#explor
 |:---|:---|
 | [Evaluating sensitivity and specificity for the GeneSearch assay](https://graemeleehickey.github.io/adaptDiag/articles/julian.html) | [`vignette("julian", package = "adaptDiag")`](https://graemeleehickey.github.io/adaptDiag/articles/julian.md) |
 | [Calibrating a success threshold for sensitivity](https://graemeleehickey.github.io/adaptDiag/articles/type1-error.html) | [`vignette("type1-error", package = "adaptDiag")`](https://graemeleehickey.github.io/adaptDiag/articles/type1-error.md) |
+| [Technical details of prediction and evaluation](https://graemeleehickey.github.io/adaptDiag/articles/technical-details.html) | [`vignette("technical-details", package = "adaptDiag")`](https://graemeleehickey.github.io/adaptDiag/articles/technical-details.md) |
 
 The GeneSearch vignette uses 80,000 paired trials to compare `adaptDiag`
 with the R code in the Appendix to Broglio et al. (2014). The package
