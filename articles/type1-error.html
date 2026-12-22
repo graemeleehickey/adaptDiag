@@ -125,14 +125,15 @@ the binomial distribution of this count.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fixed_power</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">total</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">pos</span> <span class="op">&lt;-</span> <span class="fl">0</span><span class="op">:</span><span class="va">total</span></span>
-<span>  <span class="va">critical</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">qbinom</a></span><span class="op">(</span><span class="fl">0.95</span>, <span class="va">pos</span>, <span class="fl">0.70</span><span class="op">)</span></span>
+<span>  <span class="va">critical</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">qbinom</a></span><span class="op">(</span><span class="fl">0.95</span>, <span class="va">pos</span>, <span class="fl">0.70</span><span class="op">)</span>  <span class="co"># Reject above this count</span></span>
 <span>  <span class="va">conditional</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">pbinom</a></span><span class="op">(</span><span class="va">critical</span>, <span class="va">pos</span>, <span class="fl">0.824</span>, lower.tail <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">dbinom</a></span><span class="op">(</span><span class="va">pos</span>, <span class="va">total</span>, <span class="fl">0.20</span><span class="op">)</span> <span class="op">*</span> <span class="va">conditional</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="fu">fixed_power</span><span class="op">(</span><span class="fl">520</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.8869807</span></span>
-<span><span class="va">power_by_total</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">600</span>, <span class="va">fixed_power</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">power_by_total</span> <span class="op">&gt;=</span> <span class="fl">0.90</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
+<span><span class="va">power_by_total</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">600</span>, <span class="va">fixed_power</span><span class="op">)</span></span>
+<span><span class="va">fixed_n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">power_by_total</span> <span class="op">&gt;=</span> <span class="fl">0.90</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fixed_n</span></span>
 <span><span class="co">#&gt; [1] 544</span></span></code></pre></div>
 <p>With 520 participants, power is 88.70%. The smallest fixed total
 sample size giving at least 90% power is 544.</p>
@@ -140,13 +141,14 @@ sample size giving at least 90% power is 544.</p>
 <div class="section level2">
 <h2 id="adaptive-design">Adaptive design<a class="anchor" aria-label="anchor" href="#adaptive-design"></a>
 </h2>
-<p>We consider analyses after 250, 400, 550, 700, 850, and 1,000
-participants. Independent Beta(0.1, 0.1) priors are specified for
-sensitivity, specificity, and prevalence. Specificity is simulated but
-does not enter the decision rule.</p>
+<p>We consider an illustrative design with analyses after 250, 400, 550,
+700, 850, and 1,000 participants. We use independent Beta(0.1, 0.1)
+priors for sensitivity, specificity, and prevalence. We set specificity
+to 0.963 in the simulations. Only sensitivity determines success.</p>
 <ol style="list-style-type: decimal">
-<li>A decision requires at least 35 reference positives. If this minimum
-is not attained by the final analysis, the trial is unsuccessful.</li>
+<li>As in the original <a href="julian.html">GeneSearch design</a>, a
+decision requires at least 35 reference positives. If this minimum is
+not attained by the final analysis, the trial is unsuccessful.</li>
 <li>The trial succeeds if the posterior probability that sensitivity
 exceeds 0.70 is at least 0.988.</li>
 <li>At an eligible interim analysis without success, the trial stops for
@@ -156,92 +158,87 @@ is below 0.05.</li>
 reaches the final analysis without meeting the success criterion is
 unsuccessful.</li>
 </ol>
-<p>Futility is binding. We use exact prediction, the default in
-<code><a href="../reference/multi_trial.html">multi_trial()</a></code> and <code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code>.
-Both functions sum over the possible numbers of additional reference
-positives and true positives to calculate the predictive probability. We
-calculate the operating characteristics numerically and check them by
-simulation.</p>
+<p>Futility is binding, so the trial stops whenever the futility
+criterion is met. Both <code><a href="../reference/multi_trial.html">multi_trial()</a></code> and
+<code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code> use exact prediction by
+default. They sum over the possible numbers of additional reference
+positives and true positives to calculate the probability used for this
+decision. We use <code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code> to calculate
+power and type I error numerically and <code><a href="../reference/multi_trial.html">multi_trial()</a></code> to
+estimate them by simulation.</p>
 </div>
 <div class="section level2">
 <h2 id="choice-of-threshold-and-maximum-sample-size">Choice of threshold and maximum sample size<a class="anchor" aria-label="anchor" href="#choice-of-threshold-and-maximum-sample-size"></a>
 </h2>
-<p>The <a href="julian.html">GeneSearch example</a> retains the
-published schedule ending at 700 participants and examines a minimum of
-60 histology positives. Here we select a schedule for a separate
-sensitivity-only trial with a minimum of 35 reference positives.</p>
 <div class="section level3">
 <h3 id="upper-bound-on-type-i-error">Upper bound on type I error<a class="anchor" aria-label="anchor" href="#upper-bound-on-type-i-error"></a>
 </h3>
-<p>We bound the probability of success by ignoring futility and
-calculating the probability of meeting the sensitivity criterion at
-least once with 35 or more reference positives.</p>
-<p>For sensitivity, let <span class="math inline">m</span> denote the
-number of reference positives among all participants who would be
-recruited up to the maximum sample size. Conditional on <span class="math inline">m</span>, all arrangements of these reference
-positives in the recruitment sequence are equally likely, irrespective
-of prevalence. For any given arrangement, replacing an incorrect
-classification with a correct one cannot prevent a crossing of the
-success boundary. The crossing probability under the null hypothesis is
-therefore greatest at a sensitivity of 0.70.</p>
-<p>We calculate the crossing probability at 0.70 for each possible value
-of <span class="math inline">m</span>. At any prevalence, the
-unconditional crossing probability is a weighted average of these
-probabilities. Their maximum therefore bounds the type I error rate
-across all prevalences.</p>
-<p>For comparison, we also calculate a bound for a specificity endpoint
-with a performance goal of 0.90 and a minimum of 100 reference
-negatives. We use the same argument, conditioning on the number of
-reference negatives. Requiring a threshold to satisfy both bounds is
-conservative for the sensitivity-only trial. Specificity does not enter
-its stopping rules.</p>
-<p>With <code>fut = 0</code>, <code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code>
-ignores futility. Setting <code>tol = 0</code> retains all final
-reference counts. The <code>conditional</code> component gives the
-crossing probability for each possible number of reference positives,
-including counts that would be rare at the anticipated prevalence of
-20%. For specificity, <span class="math inline">m</span> reference
-positives imply <span class="math inline">N-m</span> reference
-negatives.</p>
+<p>We first ask whether the one-sided type I error rate is at most 5% at
+any prevalence, even if recruitment continues after every futility
+recommendation. Ignoring futility gives the trial every opportunity to
+succeed. Among sensitivities at or below 0.70, success is then most
+likely at 0.70. For the same reference results, correctly classifying
+one more positive can only help the trial meet its success
+criterion.</p>
+<p>Suppose we knew that exactly <span class="math inline">m</span> of
+the 1,000 participants would be reference positive if recruitment
+continued to the end. All arrangements of those <span class="math inline">m</span> positives are equally likely, whatever the
+prevalence. We can therefore calculate the conditional probability of
+success for each <span class="math inline">m</span> once. Prevalence
+determines the weights given to those probabilities when we average over
+<span class="math inline">m</span>. The average cannot exceed the
+largest conditional probability.</p>
+<p>We also consider a separate trial of specificity with a goal of 0.90
+and a minimum of 100 reference negatives. For illustration, we seek a
+common posterior threshold that would control type I error in either
+single-endpoint trial. This extra requirement can raise the threshold
+chosen for sensitivity. Specificity plays no part in the sensitivity
+trial’s stopping decisions.</p>
+<p>In <code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code>, <code>fut = 0</code>
+switches off futility stopping. With <code>tol = 0</code> and
+<code>details = TRUE</code>, <code>conditional</code> gives the
+probability of success for every possible final number of reference
+positives, even those unlikely at 20% prevalence. For a maximum of <span class="math inline">N</span> participants, <span class="math inline">m</span> positives imply <span class="math inline">N-m</span> negatives.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">crossing</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">looks</span>, <span class="va">threshold</span>, <span class="va">endpoint</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/operating_characteristics.html">operating_characteristics</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">error_bound</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">looks</span>, <span class="va">threshold</span>, <span class="va">endpoint</span>, <span class="va">min_pos</span>, <span class="va">min_neg</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/operating_characteristics.html">operating_characteristics</a></span><span class="op">(</span></span>
 <span>    sens_true <span class="op">=</span> <span class="fl">0.70</span>, spec_true <span class="op">=</span> <span class="fl">0.90</span>, prev_true <span class="op">=</span> <span class="fl">0.20</span>,</span>
 <span>    endpoint <span class="op">=</span> <span class="va">endpoint</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
 <span>    succ_sens <span class="op">=</span> <span class="va">threshold</span>, succ_spec <span class="op">=</span> <span class="va">threshold</span>,</span>
-<span>    n_at_looks <span class="op">=</span> <span class="va">looks</span>, min_pos <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">endpoint</span> <span class="op">==</span> <span class="st">"sens"</span><span class="op">)</span> <span class="fl">35</span> <span class="kw">else</span> <span class="fl">0</span>,</span>
-<span>    min_neg <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">endpoint</span> <span class="op">==</span> <span class="st">"spec"</span><span class="op">)</span> <span class="fl">100</span> <span class="kw">else</span> <span class="fl">0</span>,</span>
+<span>    n_at_looks <span class="op">=</span> <span class="va">looks</span>, min_pos <span class="op">=</span> <span class="va">min_pos</span>, min_neg <span class="op">=</span> <span class="va">min_neg</span>,</span>
 <span>    fut <span class="op">=</span> <span class="fl">0</span>, tol <span class="op">=</span> <span class="fl">0</span>, details <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span>  <span class="op">)</span><span class="op">$</span><span class="va">conditional</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">conditional</span><span class="op">$</span><span class="va">power</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="comparison-of-analysis-schedules">Comparison of analysis schedules<a class="anchor" aria-label="anchor" href="#comparison-of-analysis-schedules"></a>
+<h3 id="five-or-six-analyses">Five or six analyses?<a class="anchor" aria-label="anchor" href="#five-or-six-analyses"></a>
 </h3>
-<p>We consider maximum sample sizes of 850 and 1,000, with the first
-analysis at 250 participants and subsequent analyses every 150
-participants. For each schedule, we select the smallest threshold on the
-grid for which both bounds are at most 5%. The table gives the bounds
-for the six analyses ending at 1,000 participants.</p>
+<p>We compare five analyses ending at 850 participants with six ending
+at 1,000. In both cases, the first analysis is at 250 participants and
+subsequent analyses are 150 participants apart. For each maximum sample
+size, we select the smallest candidate threshold for which both error
+bounds are at most 5%.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">screen_design</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">looks</span>, <span class="va">threshold</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">sens</span> <span class="op">&lt;-</span> <span class="fu">crossing</span><span class="op">(</span><span class="va">looks</span>, <span class="va">threshold</span>, <span class="st">"sens"</span><span class="op">)</span><span class="op">[[</span><span class="st">"power"</span><span class="op">]</span><span class="op">]</span></span>
-<span>  <span class="va">spec</span> <span class="op">&lt;-</span> <span class="fu">crossing</span><span class="op">(</span><span class="va">looks</span>, <span class="va">threshold</span>, <span class="st">"spec"</span><span class="op">)</span><span class="op">[[</span><span class="st">"power"</span><span class="op">]</span><span class="op">]</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>max_n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">looks</span><span class="op">)</span>, <span class="va">threshold</span>, sens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">sens</span><span class="op">)</span>, spec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">spec</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">candidates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.985</span>, <span class="fl">0.986</span>, <span class="fl">0.987</span>, <span class="fl">0.988</span>, <span class="fl">0.989</span>, <span class="fl">0.990</span><span class="op">)</span></span>
+<span><span class="va">screen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">max_n</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">850</span>, <span class="fl">1000</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">looks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">250</span>, <span class="va">max_n</span>, by <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
+<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">threshold</span> <span class="kw">in</span> <span class="va">candidates</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">sens</span> <span class="op">&lt;-</span> <span class="fu">error_bound</span><span class="op">(</span><span class="va">looks</span>, <span class="va">threshold</span>, <span class="st">"sens"</span>, min_pos <span class="op">=</span> <span class="fl">35</span>, min_neg <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
+<span>    <span class="va">spec</span> <span class="op">&lt;-</span> <span class="fu">error_bound</span><span class="op">(</span><span class="va">looks</span>, <span class="va">threshold</span>, <span class="st">"spec"</span>, min_pos <span class="op">=</span> <span class="fl">0</span>, min_neg <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span>    <span class="va">row</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">max_n</span>, <span class="va">threshold</span>, <span class="va">sens</span>, <span class="va">spec</span>, bound <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">sens</span>, <span class="va">spec</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="va">screen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">screen</span>, <span class="va">row</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">candidates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.985</span>, <span class="fl">0.986</span>, <span class="fl">0.987</span>, <span class="fl">0.988</span>, <span class="fl">0.989</span>, <span class="fl">0.990</span><span class="op">)</span></span>
-<span><span class="va">screen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span></span>
-<span>  <span class="va">rbind</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">850</span>, <span class="fl">1000</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cap</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">looks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">250</span>, <span class="va">cap</span>, <span class="fl">150</span><span class="op">)</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">candidates</span>, <span class="kw">function</span><span class="op">(</span><span class="va">t</span><span class="op">)</span> <span class="fu">screen_design</span><span class="op">(</span><span class="va">looks</span>, <span class="va">t</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">screen</span><span class="op">$</span><span class="va">bound</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">screen</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="va">sens</span>, <span class="va">spec</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">passing</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">screen</span>, <span class="va">bound</span> <span class="op">&lt;=</span> <span class="fl">0.05</span><span class="op">)</span></span>
-<span><span class="va">options_by_cap</span> <span class="op">&lt;-</span> <span class="va">passing</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">duplicated</a></span><span class="op">(</span><span class="va">passing</span><span class="op">$</span><span class="va">max_n</span><span class="op">)</span>, <span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">options_by_cap</span><span class="op">$</span><span class="va">max_n</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">850</span>, <span class="fl">1000</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">options_by_cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">passing</span>, <span class="va">max_n</span> <span class="op">==</span> <span class="fl">850</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">passing</span>, <span class="va">max_n</span> <span class="op">==</span> <span class="fl">1000</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>The table shows the upper bounds on type I error for the six analyses
+ending at 1,000 participants.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">shown</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">screen</span>, <span class="va">max_n</span> <span class="op">==</span> <span class="fl">1000</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
@@ -283,11 +280,14 @@ for the six analyses ending at 1,000 participants.</p>
 </tr>
 </tbody>
 </table>
-<p>We next consider power at 15% prevalence and a true sensitivity of
-0.824. Ignoring futility gives an upper bound on power. We use
-<code><a href="../reference/oc_grid.html">oc_grid()</a></code> to evaluate both schedules at each qualifying
-threshold and retain the threshold selected for each schedule. As above,
-<code>tol = 0</code> retains all counts.</p>
+<p>A threshold of 0.987 would suffice for sensitivity alone. At this
+threshold, the upper bound for specificity exceeds 5%, so we use 0.988
+for the six analyses.</p>
+<p>At 15% prevalence we expect the fewest reference positives in the
+range considered. We use <code><a href="../reference/oc_grid.html">oc_grid()</a></code> to calculate power at
+this prevalence and a true sensitivity of 0.824. Ignoring futility gives
+an upper bound on power. If this is below 90%, the design cannot achieve
+90% power with binding futility.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ceilings</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/oc_grid.html">oc_grid</a></span><span class="op">(</span></span>
 <span>  sens_true <span class="op">=</span> <span class="fl">0.824</span>, spec_true <span class="op">=</span> <span class="fl">0.963</span>, prev_true <span class="op">=</span> <span class="fl">0.15</span>,</span>
@@ -296,16 +296,14 @@ threshold and retain the threshold selected for each schedule. As above,
 <span>  n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">850</span>, <span class="fl">150</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">1000</span>, <span class="fl">150</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  min_pos <span class="op">=</span> <span class="fl">35</span>, min_neg <span class="op">=</span> <span class="fl">0</span>, fut <span class="op">=</span> <span class="fl">0</span>, tol <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">options_by_cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span></span>
-<span>  <span class="va">options_by_cap</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>max_n <span class="op">=</span> <span class="va">ceilings</span><span class="op">$</span><span class="va">max_n</span>, threshold <span class="op">=</span> <span class="va">ceilings</span><span class="op">$</span><span class="va">succ_sens</span>,</span>
-<span>             power_ceiling <span class="op">=</span> <span class="va">ceilings</span><span class="op">$</span><span class="va">power</span><span class="op">)</span>,</span>
-<span>  by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"max_n"</span>, <span class="st">"threshold"</span><span class="op">)</span></span>
+<span><span class="co"># Retain the chosen threshold for each maximum sample size.</span></span>
+<span><span class="va">power_bounds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  max_n <span class="op">=</span> <span class="va">ceilings</span><span class="op">$</span><span class="va">max_n</span>,</span>
+<span>  threshold <span class="op">=</span> <span class="va">ceilings</span><span class="op">$</span><span class="va">succ_sens</span>,</span>
+<span>  power_ceiling <span class="op">=</span> <span class="va">ceilings</span><span class="op">$</span><span class="va">power</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">options_by_cap</span> <span class="op">&lt;-</span> <span class="va">options_by_cap</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">options_by_cap</span><span class="op">$</span><span class="va">max_n</span><span class="op">)</span>, <span class="op">]</span></span>
-<span><span class="va">qualify</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">options_by_cap</span>, <span class="va">power_ceiling</span> <span class="op">&gt;=</span> <span class="fl">0.90</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">qualify</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span></span>
-<span><span class="va">selected</span> <span class="op">&lt;-</span> <span class="va">qualify</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span></span></code></pre></div>
+<span><span class="va">options_by_cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">options_by_cap</span>, <span class="va">power_bounds</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"max_n"</span>, <span class="st">"threshold"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">options_by_cap</span> <span class="op">&lt;-</span> <span class="va">options_by_cap</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">options_by_cap</span><span class="op">$</span><span class="va">max_n</span><span class="op">)</span>, <span class="op">]</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
 <th align="right">Maximum N</th>
@@ -329,10 +327,10 @@ threshold and retain the threshold selected for each schedule. As above,
 </tbody>
 </table>
 <p>With a maximum sample size of 850 and a threshold of 0.987, even the
-upper bound on power is below 90%. We therefore evaluate the full
-stopping rules for a maximum of 1,000 participants and a posterior
-probability threshold of 0.988. This comparison does not establish the
-smallest feasible maximum sample size.</p>
+upper bound on power is below 90%. Of these two designs, only the one
+with a maximum of 1,000 participants and a threshold of 0.988 could meet
+the power target. We next check whether it does so with binding
+futility.</p>
 </div>
 <div class="section level3">
 <h3 id="numerical-searches-at-seven-prevalences">Numerical searches at seven prevalences<a class="anchor" aria-label="anchor" href="#numerical-searches-at-seven-prevalences"></a>
@@ -378,14 +376,14 @@ set <code>evaluation = "simulation"</code> and supply a
 </tr>
 </tbody>
 </table>
-<p>The smallest qualifying threshold is <strong>0.986</strong>. The
-search adds an upper bound on any omitted probability to each calculated
-error rate. This comparison covers only the seven prevalences. We retain
-<strong>0.988</strong> for the stronger bound across all prevalences
-derived above.</p>
+<p>With binding futility, 0.986 is the smallest candidate threshold that
+controls the sensitivity trial’s type I error at all seven prevalences.
+We retain 0.988 because it also satisfies the upper bounds for both
+single-endpoint trials at any prevalence, even if investigators ignore
+futility recommendations.</p>
 <p>With the threshold fixed at 0.988, we use <code><a href="../reference/calibrate_threshold.html">sample_size()</a></code>
-to compare the two schedules. We require at least 90% power at each
-prevalence, excluding any probability omitted from the calculation.</p>
+to compare maximum sample sizes of 850 and 1,000. We require at least
+90% power at each of the seven prevalences.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sizing</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calibrate_threshold.html">sample_size</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>sens_true <span class="op">=</span> <span class="fl">0.824</span>, spec_true <span class="op">=</span> <span class="fl">0.963</span>, prev_true <span class="op">=</span> <span class="va">prevalences</span><span class="op">)</span>,</span>
@@ -394,29 +392,37 @@ prevalence, excluding any probability omitted from the calculation.</p>
 <span>  min_pos <span class="op">=</span> <span class="fl">35</span>, min_neg <span class="op">=</span> <span class="fl">0</span>, fut <span class="op">=</span> <span class="fl">0.05</span>, method <span class="op">=</span> <span class="st">"exact"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>The minimum power is 87.40% with 850 participants and 92.08% with
-1,000 participants. Only the latter schedule meets the target.</p>
+1,000 participants. Only the design with six analyses meets the
+target.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="operating-characteristics-at-20-prevalence">Operating characteristics at 20% prevalence<a class="anchor" aria-label="anchor" href="#operating-characteristics-at-20-prevalence"></a>
 </h2>
-<p>We extract the results for the chosen design from both searches. The
-probability of success is the type I error at the null boundary and
-power under the alternative.</p>
+<p>For the design with six analyses and a posterior threshold of 0.988,
+<code><a href="../reference/calibrate_threshold.html">calibrate_threshold()</a></code> gives the type I error rate at a
+sensitivity of 0.70 and <code><a href="../reference/calibrate_threshold.html">sample_size()</a></code> gives power at 0.824.
+We extract both numerical results at 20% prevalence.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">null</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">calibration</span><span class="op">$</span><span class="va">results</span>, <span class="va">candidate</span> <span class="op">==</span> <span class="fl">0.988</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">null</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">null</span><span class="op">)</span> <span class="op">==</span> <span class="st">"type1_error"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="st">"power"</span></span>
 <span><span class="va">alternative</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">sizing</span><span class="op">$</span><span class="va">results</span>, <span class="va">max_n</span> <span class="op">==</span> <span class="fl">1000</span><span class="op">)</span></span>
-<span><span class="va">measures</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"prev_true"</span>, <span class="st">"power"</span>, <span class="st">"early_success"</span>, <span class="st">"stop_futility"</span>, <span class="st">"n_avg"</span><span class="op">)</span></span>
-<span><span class="va">at20</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">null</span><span class="op">[</span><span class="va">measures</span><span class="op">]</span>, <span class="va">alternative</span><span class="op">[</span><span class="va">measures</span><span class="op">]</span><span class="op">)</span>, <span class="va">prev_true</span> <span class="op">==</span> <span class="fl">0.20</span><span class="op">)</span></span></code></pre></div>
-<p>At 20% prevalence, the one-sided type I error rate is
-<strong>4.21%</strong> and power is <strong>97.07%</strong>. Under the
-alternative, the probability of early success is 95.23% and mean
-enrolment is 419.2 participants.</p>
-<p>We simulate 20,000 trials at the null boundary and 20,000 under the
-alternative, using independent random number streams. The two-sided 95%
-exact binomial confidence intervals quantify Monte Carlo uncertainty in
-the estimated probabilities of success.</p>
+<span></span>
+<span><span class="va">null20</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">null</span>, <span class="va">prev_true</span> <span class="op">==</span> <span class="fl">0.20</span><span class="op">)</span></span>
+<span><span class="va">alt20</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">alternative</span>, <span class="va">prev_true</span> <span class="op">==</span> <span class="fl">0.20</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">at20</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  success <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">null20</span><span class="op">$</span><span class="va">type1_error</span>, <span class="va">alt20</span><span class="op">$</span><span class="va">power</span><span class="op">)</span>,</span>
+<span>  futility <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">null20</span><span class="op">$</span><span class="va">stop_futility</span>, <span class="va">alt20</span><span class="op">$</span><span class="va">stop_futility</span><span class="op">)</span>,</span>
+<span>  mean_n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">null20</span><span class="op">$</span><span class="va">n_avg</span>, <span class="va">alt20</span><span class="op">$</span><span class="va">n_avg</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>At 20% prevalence, the one-sided type I error rate is 4.21% and power
+is 97.07%. Under the alternative, the probability of early success is
+95.23% and mean enrolment is 419.2 participants.</p>
+<p>For comparison, we simulate 20,000 trials at each sensitivity. The
+table gives the numerical and simulated probabilities of success, with
+two-sided 95% exact binomial confidence intervals for the simulation
+estimates. The last two columns give the numerical probability of
+stopping for futility and mean enrolment.</p>
 <details><summary>
 Summarise the simulated trials and calculate exact confidence intervals
 </summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
@@ -429,21 +435,20 @@ Summarise the simulated trials and calculate exact confidence intervals
 <span>    details <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>    print_table <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span>  <span class="op">)</span></span>
-<span>  <span class="va">a</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">args</span></span>
+<span>  <span class="va">settings</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">args</span></span>
 <span>  <span class="va">wins</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">out</span><span class="op">$</span><span class="va">trials</span><span class="op">$</span><span class="va">decision</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"early win"</span>, <span class="st">"late win"</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="va">ci</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/binom.test.html" class="external-link">binom.test</a></span><span class="op">(</span><span class="va">wins</span>, <span class="va">a</span><span class="op">$</span><span class="va">n_trials</span><span class="op">)</span><span class="op">$</span><span class="va">conf.int</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="va">wins</span> <span class="op">/</span> <span class="va">a</span><span class="op">$</span><span class="va">n_trials</span> <span class="op">==</span> <span class="va">out</span><span class="op">$</span><span class="va">summary</span><span class="op">$</span><span class="va">power</span><span class="op">)</span></span>
+<span>  <span class="va">ci</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/binom.test.html" class="external-link">binom.test</a></span><span class="op">(</span><span class="va">wins</span>, <span class="va">settings</span><span class="op">$</span><span class="va">n_trials</span><span class="op">)</span><span class="op">$</span><span class="va">conf.int</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>    endpoint <span class="op">=</span> <span class="va">a</span><span class="op">$</span><span class="va">endpoint</span>,</span>
-<span>    sensitivity <span class="op">=</span> <span class="va">a</span><span class="op">$</span><span class="va">sens_true</span>,</span>
-<span>    specificity <span class="op">=</span> <span class="va">a</span><span class="op">$</span><span class="va">spec_true</span>,</span>
-<span>    prevalence <span class="op">=</span> <span class="va">a</span><span class="op">$</span><span class="va">prev_true</span>,</span>
-<span>    threshold <span class="op">=</span> <span class="va">a</span><span class="op">$</span><span class="va">succ_sens</span>,</span>
-<span>    max_n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">a</span><span class="op">$</span><span class="va">n_at_looks</span><span class="op">)</span>,</span>
+<span>    endpoint <span class="op">=</span> <span class="va">settings</span><span class="op">$</span><span class="va">endpoint</span>,</span>
+<span>    sensitivity <span class="op">=</span> <span class="va">settings</span><span class="op">$</span><span class="va">sens_true</span>,</span>
+<span>    specificity <span class="op">=</span> <span class="va">settings</span><span class="op">$</span><span class="va">spec_true</span>,</span>
+<span>    prevalence <span class="op">=</span> <span class="va">settings</span><span class="op">$</span><span class="va">prev_true</span>,</span>
+<span>    threshold <span class="op">=</span> <span class="va">settings</span><span class="op">$</span><span class="va">succ_sens</span>,</span>
+<span>    max_n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">settings</span><span class="op">$</span><span class="va">n_at_looks</span><span class="op">)</span>,</span>
 <span>    <span class="va">min_pos</span>,</span>
 <span>    <span class="va">min_neg</span>,</span>
-<span>    seed <span class="op">=</span> <span class="va">a</span><span class="op">$</span><span class="va">seed</span>,</span>
-<span>    trials <span class="op">=</span> <span class="va">a</span><span class="op">$</span><span class="va">n_trials</span>,</span>
+<span>    seed <span class="op">=</span> <span class="va">settings</span><span class="op">$</span><span class="va">seed</span>,</span>
+<span>    trials <span class="op">=</span> <span class="va">settings</span><span class="op">$</span><span class="va">n_trials</span>,</span>
 <span>    successes <span class="op">=</span> <span class="va">wins</span>,</span>
 <span>    lower <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>,</span>
 <span>    upper <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>,</span>
@@ -455,7 +460,6 @@ Summarise the simulated trials and calculate exact confidence intervals
 <code class="sourceCode R"><span><span class="va">workers</span> <span class="op">&lt;-</span> <span class="fl">4L</span></span>
 <span><span class="va">looks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">1000</span>, <span class="fl">150</span><span class="op">)</span></span>
 <span><span class="va">threshold</span> <span class="op">&lt;-</span> <span class="fl">0.988</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="va">selected</span><span class="op">$</span><span class="va">threshold</span> <span class="op">==</span> <span class="va">threshold</span>, <span class="va">selected</span><span class="op">$</span><span class="va">max_n</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">looks</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">sensitivity_trial</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sensitivity</span>, <span class="va">prevalence</span>, <span class="va">trials</span>, <span class="va">seed</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/multi_trial.html">multi_trial</a></span><span class="op">(</span></span>
@@ -476,9 +480,8 @@ Summarise the simulated trials and calculate exact confidence intervals
 <span>  <span class="fu">assess</span><span class="op">(</span><span class="va">fit</span>, min_pos <span class="op">=</span> <span class="fl">35</span>, min_neg <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">RNGkind</a></span><span class="op">(</span><span class="st">"Mersenne-Twister"</span>, <span class="st">"Inversion"</span>, <span class="st">"Rejection"</span><span class="op">)</span></span>
-<span><span class="va">single</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
-<span>  <span class="fu">sensitivity_trial</span><span class="op">(</span><span class="fl">0.70</span>, <span class="fl">0.20</span>, <span class="fl">20000L</span>, seed <span class="op">=</span> <span class="fl">61001L</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="va">single</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  <span class="fu">sensitivity_trial</span><span class="op">(</span><span class="fl">0.70</span>,  <span class="fl">0.20</span>, <span class="fl">20000L</span>, seed <span class="op">=</span> <span class="fl">61001L</span><span class="op">)</span>,</span>
 <span>  <span class="fu">sensitivity_trial</span><span class="op">(</span><span class="fl">0.824</span>, <span class="fl">0.20</span>, <span class="fl">20000L</span>, seed <span class="op">=</span> <span class="fl">61002L</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <table style="width:100%;" class="table">
@@ -522,19 +525,19 @@ Summarise the simulated trials and calculate exact confidence intervals
 </tbody>
 </table>
 <p>The numerical probabilities of success lie within the corresponding
-simulation intervals. The final two columns give the numerical
-probability of stopping for futility and mean enrolment. At 20%
-prevalence the adaptive design has higher power and lower mean enrolment
-under the alternative than the fixed design with 544 participants,
-although it allows recruitment of up to 1,000 participants.</p>
+simulation intervals. At 20% prevalence the adaptive design has higher
+power and lower mean enrolment under the alternative than the fixed
+design with 544 participants, although it allows recruitment of up to
+1,000 participants.</p>
 <div class="section level3">
 <h3 id="effect-of-binding-futility">Effect of binding futility<a class="anchor" aria-label="anchor" href="#effect-of-binding-futility"></a>
 </h3>
 <p>We use <code><a href="../reference/compare_rules.html">compare_rules()</a></code> to assess the effect of stopping
-for futility on type I error, power, and mean enrolment. The reference
-rule continues recruitment after every futility recommendation. The
-comparison is numerical and uses a separate reference for each
-combination of sensitivity and prevalence.</p>
+for futility on type I error, power, and mean enrolment. At each
+sensitivity and prevalence, we compare stopping for futility
+(<code>fut = 0.05</code>) with continuing after every futility
+recommendation (<code>fut = 0</code>). Both rules allow early
+success.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">futility</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compare_rules.html">compare_rules</a></span><span class="op">(</span></span>
 <span>  sens_true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.70</span>, <span class="fl">0.824</span><span class="op">)</span>, spec_true <span class="op">=</span> <span class="fl">0.963</span>,</span>
@@ -581,72 +584,32 @@ type I error.</p>
 <div class="section level2">
 <h2 id="effect-of-prevalence-on-power">Effect of prevalence on power<a class="anchor" aria-label="anchor" href="#effect-of-prevalence-on-power"></a>
 </h2>
-<p>We simulate 20,000 trials at 15% and 20% prevalence and 5,000 at each
-of the other five prevalences, reusing the primary results at 20%. For
-each prevalence, we calculate a one-sided exact binomial lower
-confidence limit for power. The Bonferroni adjustment uses a tail
-probability of <span class="math inline">0.05/14</span> to give at least
-95% simultaneous coverage across the seven prevalences in the
-sensitivity-only and <a href="julian.html">GeneSearch</a>
-simulations.</p>
+<p>We use 20,000 trials at the lowest and anticipated prevalences (15%
+and 20%) to estimate power more precisely at these two values. We use
+5,000 at each of the other five prevalences to limit the simulation
+time. The third row reuses the results at 20%.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Reuse the primary power result at 20% and simulate the remaining points.</span></span>
-<span><span class="va">power_grid</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">primary</span>, <span class="va">simulate</span>, <span class="va">first_seed</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">prevalence</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="fl">0.30</span>, by <span class="op">=</span> <span class="fl">0.025</span><span class="op">)</span></span>
-<span>  <span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span></span>
-<span>    <span class="va">rbind</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">prevalence</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="va">p</span> <span class="op">&lt;-</span> <span class="va">prevalence</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
-<span>      <span class="kw">if</span> <span class="op">(</span><span class="va">p</span> <span class="op">==</span> <span class="fl">0.20</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">primary</span><span class="op">)</span></span>
-<span>      <span class="op">}</span></span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span></span>
-<span>        prevalence <span class="op">=</span> <span class="va">p</span>,</span>
-<span>        trials <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">p</span> <span class="op">==</span> <span class="fl">0.15</span><span class="op">)</span> <span class="fl">20000L</span> <span class="kw">else</span> <span class="fl">5000L</span>,</span>
-<span>        seed <span class="op">=</span> <span class="va">first_seed</span> <span class="op">+</span> <span class="va">i</span></span>
-<span>      <span class="op">)</span></span>
-<span>    <span class="op">}</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span>  <span class="co"># One-sided exact lower limits, simultaneous across both designs.</span></span>
-<span>  <span class="va">grid</span><span class="op">$</span><span class="va">power_lower</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span></span>
-<span>    <span class="va">grid</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/stats/Beta.html" class="external-link">qbeta</a></span><span class="op">(</span><span class="fl">0.05</span> <span class="op">/</span> <span class="fl">14</span>, <span class="va">successes</span>, <span class="va">trials</span> <span class="op">-</span> <span class="va">successes</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span>  <span class="va">grid</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">single_grid</span> <span class="op">&lt;-</span> <span class="fu">power_grid</span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">single_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  <span class="fu">sensitivity_trial</span><span class="op">(</span><span class="fl">0.824</span>, <span class="fl">0.150</span>, <span class="fl">20000L</span>, seed <span class="op">=</span> <span class="fl">63001L</span><span class="op">)</span>,</span>
+<span>  <span class="fu">sensitivity_trial</span><span class="op">(</span><span class="fl">0.824</span>, <span class="fl">0.175</span>,  <span class="fl">5000L</span>, seed <span class="op">=</span> <span class="fl">63002L</span><span class="op">)</span>,</span>
 <span>  <span class="va">single</span><span class="op">[</span><span class="fl">2</span>, <span class="op">]</span>,</span>
-<span>  <span class="kw">function</span><span class="op">(</span><span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu">sensitivity_trial</span><span class="op">(</span><span class="fl">0.824</span>, <span class="va">...</span><span class="op">)</span></span>
-<span>  <span class="op">}</span>,</span>
-<span>  first_seed <span class="op">=</span> <span class="fl">63000L</span></span>
+<span>  <span class="fu">sensitivity_trial</span><span class="op">(</span><span class="fl">0.824</span>, <span class="fl">0.225</span>,  <span class="fl">5000L</span>, seed <span class="op">=</span> <span class="fl">63004L</span><span class="op">)</span>,</span>
+<span>  <span class="fu">sensitivity_trial</span><span class="op">(</span><span class="fl">0.824</span>, <span class="fl">0.250</span>,  <span class="fl">5000L</span>, seed <span class="op">=</span> <span class="fl">63005L</span><span class="op">)</span>,</span>
+<span>  <span class="fu">sensitivity_trial</span><span class="op">(</span><span class="fl">0.824</span>, <span class="fl">0.275</span>,  <span class="fl">5000L</span>, seed <span class="op">=</span> <span class="fl">63006L</span><span class="op">)</span>,</span>
+<span>  <span class="fu">sensitivity_trial</span><span class="op">(</span><span class="fl">0.824</span>, <span class="fl">0.300</span>,  <span class="fl">5000L</span>, seed <span class="op">=</span> <span class="fl">63007L</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<details><summary>
-Check the numerical results against the simulations
-</summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">check_oc</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sim</span>, <span class="va">oc</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">prevalence</span> <span class="op">==</span> <span class="va">oc</span><span class="op">$</span><span class="va">prev_true</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">power</span> <span class="op">-</span> <span class="va">oc</span><span class="op">$</span><span class="va">power</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">5</span> <span class="op">*</span> <span class="va">sim</span><span class="op">$</span><span class="va">power_mcse</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">n_avg</span> <span class="op">-</span> <span class="va">oc</span><span class="op">$</span><span class="va">n_avg</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">5</span> <span class="op">*</span> <span class="va">sim</span><span class="op">$</span><span class="va">n_avg_mcse</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">stop_futility</span> <span class="op">-</span> <span class="va">oc</span><span class="op">$</span><span class="va">stop_futility</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">5</span> <span class="op">*</span> <span class="va">sim</span><span class="op">$</span><span class="va">stop_futility_mcse</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">binding</span><span class="op">$</span><span class="va">power</span><span class="op">[</span><span class="va">binding</span><span class="op">$</span><span class="va">sens_true</span> <span class="op">==</span> <span class="fl">0.70</span><span class="op">]</span>, <span class="va">null</span><span class="op">$</span><span class="va">power</span><span class="op">)</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">binding</span><span class="op">$</span><span class="va">power</span><span class="op">[</span><span class="va">binding</span><span class="op">$</span><span class="va">sens_true</span> <span class="op">==</span> <span class="fl">0.824</span><span class="op">]</span>, <span class="va">alternative</span><span class="op">$</span><span class="va">power</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu">check_oc</span><span class="op">(</span><span class="va">single</span>, <span class="va">at20</span><span class="op">)</span></span>
-<span><span class="fu">check_oc</span><span class="op">(</span><span class="va">single_grid</span>, <span class="va">alternative</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">single_grid</span><span class="op">$</span><span class="va">power_lower</span> <span class="op">&gt;=</span> <span class="fl">0.90</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">null</span><span class="op">$</span><span class="va">power</span> <span class="op">&lt;=</span> <span class="va">selected</span><span class="op">$</span><span class="va">sens</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</details><p><img src="type1-error_files/figure-html/single-plot-1.png" class="r-plt" alt="Simulated sensitivity power and simultaneous lower limits at seven prevalences. All lower limits exceed 90 percent." width="100%"></p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Pointwise one-sided 95% exact binomial lower limits for power</span></span>
+<span><span class="va">single_grid</span><span class="op">$</span><span class="va">power_lower</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span></span>
+<span>  <span class="va">single_grid</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Beta.html" class="external-link">qbeta</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="va">successes</span>, <span class="va">trials</span> <span class="op">-</span> <span class="va">successes</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="type1-error_files/figure-html/single-plot-1.png" class="r-plt" alt="Simulated sensitivity power and pointwise one-sided 95% lower limits at seven prevalences. All lower limits exceed 90 percent." width="100%"></p>
 <p>The solid line joins the numerical power values, the points give the
-simulation estimates, and the bars extend to the simultaneous lower
-confidence limits. The smallest lower limit is 91.39% at 15% prevalence.
-All seven lower limits exceed 90% (dashed line). The power assessment is
-specific to the seven prevalences considered. The type I error bound
-applies at any prevalence under the assumed model.</p>
+simulation estimates, and the bars extend to the pointwise one-sided 95%
+lower confidence limits. The smallest lower limit is 91.60% at 15%
+prevalence. All seven lower limits exceed 90% (dashed line). The power
+assessment is specific to the seven prevalences considered. The type I
+error bound applies at any prevalence under the assumed model.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

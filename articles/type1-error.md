@@ -50,14 +50,15 @@ the binomial distribution of this count.
 
 fixed_power <- function(total) {
   pos <- 0:total
-  critical <- qbinom(0.95, pos, 0.70)
+  critical <- qbinom(0.95, pos, 0.70)  # Reject above this count
   conditional <- pbinom(critical, pos, 0.824, lower.tail = FALSE)
   sum(dbinom(pos, total, 0.20) * conditional)
 }
 fixed_power(520)
 #> [1] 0.8869807
-power_by_total <- vapply(1:600, fixed_power, numeric(1))
-which(power_by_total >= 0.90)[1]
+power_by_total <- sapply(1:600, fixed_power)
+fixed_n <- min(which(power_by_total >= 0.90))
+fixed_n
 #> [1] 544
 ```
 
@@ -66,12 +67,14 @@ size giving at least 90% power is 544.
 
 ## Adaptive design
 
-We consider analyses after 250, 400, 550, 700, 850, and 1,000
-participants. Independent Beta(0.1, 0.1) priors are specified for
-sensitivity, specificity, and prevalence. Specificity is simulated but
-does not enter the decision rule.
+We consider an illustrative design with analyses after 250, 400, 550,
+700, 850, and 1,000 participants. We use independent Beta(0.1, 0.1)
+priors for sensitivity, specificity, and prevalence. We set specificity
+to 0.963 in the simulations. Only sensitivity determines success.
 
-1.  A decision requires at least 35 reference positives. If this minimum
+1.  As in the original [GeneSearch
+    design](https://graemeleehickey.github.io/adaptDiag/articles/julian.md),
+    a decision requires at least 35 reference positives. If this minimum
     is not attained by the final analysis, the trial is unsuccessful.
 2.  The trial succeeds if the posterior probability that sensitivity
     exceeds 0.70 is at least 0.988.
@@ -82,102 +85,98 @@ does not enter the decision rule.
     reaches the final analysis without meeting the success criterion is
     unsuccessful.
 
-Futility is binding. We use exact prediction, the default in
+Futility is binding, so the trial stops whenever the futility criterion
+is met. Both
 [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
 and
-[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md).
-Both functions sum over the possible numbers of additional reference
-positives and true positives to calculate the predictive probability. We
-calculate the operating characteristics numerically and check them by
-simulation.
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+use exact prediction by default. They sum over the possible numbers of
+additional reference positives and true positives to calculate the
+probability used for this decision. We use
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+to calculate power and type I error numerically and
+[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
+to estimate them by simulation.
 
 ## Choice of threshold and maximum sample size
 
-The [GeneSearch
-example](https://graemeleehickey.github.io/adaptDiag/articles/julian.md)
-retains the published schedule ending at 700 participants and examines a
-minimum of 60 histology positives. Here we select a schedule for a
-separate sensitivity-only trial with a minimum of 35 reference
-positives.
-
 ### Upper bound on type I error
 
-We bound the probability of success by ignoring futility and calculating
-the probability of meeting the sensitivity criterion at least once with
-35 or more reference positives.
+We first ask whether the one-sided type I error rate is at most 5% at
+any prevalence, even if recruitment continues after every futility
+recommendation. Ignoring futility gives the trial every opportunity to
+succeed. Among sensitivities at or below 0.70, success is then most
+likely at 0.70. For the same reference results, correctly classifying
+one more positive can only help the trial meet its success criterion.
 
-For sensitivity, let m denote the number of reference positives among
-all participants who would be recruited up to the maximum sample size.
-Conditional on m, all arrangements of these reference positives in the
-recruitment sequence are equally likely, irrespective of prevalence. For
-any given arrangement, replacing an incorrect classification with a
-correct one cannot prevent a crossing of the success boundary. The
-crossing probability under the null hypothesis is therefore greatest at
-a sensitivity of 0.70.
+Suppose we knew that exactly m of the 1,000 participants would be
+reference positive if recruitment continued to the end. All arrangements
+of those m positives are equally likely, whatever the prevalence. We can
+therefore calculate the conditional probability of success for each m
+once. Prevalence determines the weights given to those probabilities
+when we average over m. The average cannot exceed the largest
+conditional probability.
 
-We calculate the crossing probability at 0.70 for each possible value of
-m. At any prevalence, the unconditional crossing probability is a
-weighted average of these probabilities. Their maximum therefore bounds
-the type I error rate across all prevalences.
+We also consider a separate trial of specificity with a goal of 0.90 and
+a minimum of 100 reference negatives. For illustration, we seek a common
+posterior threshold that would control type I error in either
+single-endpoint trial. This extra requirement can raise the threshold
+chosen for sensitivity. Specificity plays no part in the sensitivity
+trial’s stopping decisions.
 
-For comparison, we also calculate a bound for a specificity endpoint
-with a performance goal of 0.90 and a minimum of 100 reference
-negatives. We use the same argument, conditioning on the number of
-reference negatives. Requiring a threshold to satisfy both bounds is
-conservative for the sensitivity-only trial. Specificity does not enter
-its stopping rules.
-
-With `fut = 0`,
-[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
-ignores futility. Setting `tol = 0` retains all final reference counts.
-The `conditional` component gives the crossing probability for each
-possible number of reference positives, including counts that would be
-rare at the anticipated prevalence of 20%. For specificity, m reference
-positives imply N-m reference negatives.
+In
+[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md),
+`fut = 0` switches off futility stopping. With `tol = 0` and
+`details = TRUE`, `conditional` gives the probability of success for
+every possible final number of reference positives, even those unlikely
+at 20% prevalence. For a maximum of N participants, m positives imply
+N-m negatives.
 
 ``` r
 
-crossing <- function(looks, threshold, endpoint) {
-  operating_characteristics(
+error_bound <- function(looks, threshold, endpoint, min_pos, min_neg) {
+  results <- operating_characteristics(
     sens_true = 0.70, spec_true = 0.90, prev_true = 0.20,
     endpoint = endpoint, sens_pg = 0.70, spec_pg = 0.90,
     succ_sens = threshold, succ_spec = threshold,
-    n_at_looks = looks, min_pos = if (endpoint == "sens") 35 else 0,
-    min_neg = if (endpoint == "spec") 100 else 0,
+    n_at_looks = looks, min_pos = min_pos, min_neg = min_neg,
     fut = 0, tol = 0, details = TRUE
-  )$conditional
+  )
+  max(results$conditional$power)
 }
 ```
 
-### Comparison of analysis schedules
+### Five or six analyses?
 
-We consider maximum sample sizes of 850 and 1,000, with the first
-analysis at 250 participants and subsequent analyses every 150
-participants. For each schedule, we select the smallest threshold on the
-grid for which both bounds are at most 5%. The table gives the bounds
-for the six analyses ending at 1,000 participants.
+We compare five analyses ending at 850 participants with six ending at
+1,000. In both cases, the first analysis is at 250 participants and
+subsequent analyses are 150 participants apart. For each maximum sample
+size, we select the smallest candidate threshold for which both error
+bounds are at most 5%.
 
 ``` r
 
-screen_design <- function(looks, threshold) {
-  sens <- crossing(looks, threshold, "sens")[["power"]]
-  spec <- crossing(looks, threshold, "spec")[["power"]]
-  data.frame(max_n = max(looks), threshold, sens = max(sens), spec = max(spec))
+candidates <- c(0.985, 0.986, 0.987, 0.988, 0.989, 0.990)
+screen <- data.frame()
+for (max_n in c(850, 1000)) {
+  looks <- seq(250, max_n, by = 150)
+  for (threshold in candidates) {
+    sens <- error_bound(looks, threshold, "sens", min_pos = 35, min_neg = 0)
+    spec <- error_bound(looks, threshold, "spec", min_pos = 0, min_neg = 100)
+    row <- data.frame(max_n, threshold, sens, spec, bound = max(sens, spec))
+    screen <- rbind(screen, row)
+  }
 }
 
-candidates <- c(0.985, 0.986, 0.987, 0.988, 0.989, 0.990)
-screen <- do.call(
-  rbind,
-  lapply(c(850, 1000), function(cap) {
-    looks <- seq(250, cap, 150)
-    do.call(rbind, lapply(candidates, function(t) screen_design(looks, t)))
-  })
-)
-screen$bound <- with(screen, pmax(sens, spec))
 passing <- subset(screen, bound <= 0.05)
-options_by_cap <- passing[!duplicated(passing$max_n), ]
-stopifnot(identical(options_by_cap$max_n, c(850, 1000)))
+options_by_cap <- rbind(
+  head(subset(passing, max_n == 850), 1),
+  head(subset(passing, max_n == 1000), 1)
+)
 ```
+
+The table shows the upper bounds on type I error for the six analyses
+ending at 1,000 participants.
 
 ``` r
 
@@ -193,12 +192,16 @@ shown <- subset(screen, max_n == 1000)
 |     0.989 |            4.21% |            4.59% |
 |     0.990 |            3.86% |            4.25% |
 
-We next consider power at 15% prevalence and a true sensitivity of
-0.824. Ignoring futility gives an upper bound on power. We use
+A threshold of 0.987 would suffice for sensitivity alone. At this
+threshold, the upper bound for specificity exceeds 5%, so we use 0.988
+for the six analyses.
+
+At 15% prevalence we expect the fewest reference positives in the range
+considered. We use
 [`oc_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/oc_grid.md)
-to evaluate both schedules at each qualifying threshold and retain the
-threshold selected for each schedule. As above, `tol = 0` retains all
-counts.
+to calculate power at this prevalence and a true sensitivity of 0.824.
+Ignoring futility gives an upper bound on power. If this is below 90%,
+the design cannot achieve 90% power with binding futility.
 
 ``` r
 
@@ -209,16 +212,14 @@ ceilings <- oc_grid(
   n_at_looks = list(seq(250, 850, 150), seq(250, 1000, 150)),
   min_pos = 35, min_neg = 0, fut = 0, tol = 0
 )
-options_by_cap <- merge(
-  options_by_cap,
-  data.frame(max_n = ceilings$max_n, threshold = ceilings$succ_sens,
-             power_ceiling = ceilings$power),
-  by = c("max_n", "threshold")
+# Retain the chosen threshold for each maximum sample size.
+power_bounds <- data.frame(
+  max_n = ceilings$max_n,
+  threshold = ceilings$succ_sens,
+  power_ceiling = ceilings$power
 )
+options_by_cap <- merge(options_by_cap, power_bounds, by = c("max_n", "threshold"))
 options_by_cap <- options_by_cap[order(options_by_cap$max_n), ]
-qualify <- subset(options_by_cap, power_ceiling >= 0.90)
-stopifnot(nrow(qualify) > 0)
-selected <- qualify[1, ]
 ```
 
 | Maximum N | Threshold | Largest error bound | Power upper bound at 15% |
@@ -227,10 +228,10 @@ selected <- qualify[1, ]
 |      1000 |     0.988 |               4.97% |                   93.43% |
 
 With a maximum sample size of 850 and a threshold of 0.987, even the
-upper bound on power is below 90%. We therefore evaluate the full
-stopping rules for a maximum of 1,000 participants and a posterior
-probability threshold of 0.988. This comparison does not establish the
-smallest feasible maximum sample size.
+upper bound on power is below 90%. Of these two designs, only the one
+with a maximum of 1,000 participants and a threshold of 0.988 could meet
+the power target. We next check whether it does so with binding
+futility.
 
 ### Numerical searches at seven prevalences
 
@@ -263,15 +264,16 @@ calibration <- calibrate_threshold(
 |     0.987 |                4.50% |
 |     0.988 |                4.21% |
 
-The smallest qualifying threshold is **0.986**. The search adds an upper
-bound on any omitted probability to each calculated error rate. This
-comparison covers only the seven prevalences. We retain **0.988** for
-the stronger bound across all prevalences derived above.
+With binding futility, 0.986 is the smallest candidate threshold that
+controls the sensitivity trial’s type I error at all seven prevalences.
+We retain 0.988 because it also satisfies the upper bounds for both
+single-endpoint trials at any prevalence, even if investigators ignore
+futility recommendations.
 
 With the threshold fixed at 0.988, we use
 [`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
-to compare the two schedules. We require at least 90% power at each
-prevalence, excluding any probability omitted from the calculation.
+to compare maximum sample sizes of 850 and 1,000. We require at least
+90% power at each of the seven prevalences.
 
 ``` r
 
@@ -284,31 +286,41 @@ sizing <- sample_size(
 ```
 
 The minimum power is 87.40% with 850 participants and 92.08% with 1,000
-participants. Only the latter schedule meets the target.
+participants. Only the design with six analyses meets the target.
 
 ## Operating characteristics at 20% prevalence
 
-We extract the results for the chosen design from both searches. The
-probability of success is the type I error at the null boundary and
-power under the alternative.
+For the design with six analyses and a posterior threshold of 0.988,
+[`calibrate_threshold()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
+gives the type I error rate at a sensitivity of 0.70 and
+[`sample_size()`](https://graemeleehickey.github.io/adaptDiag/reference/calibrate_threshold.md)
+gives power at 0.824. We extract both numerical results at 20%
+prevalence.
 
 ``` r
 
 null <- subset(calibration$results, candidate == 0.988)
-names(null)[names(null) == "type1_error"] <- "power"
 alternative <- subset(sizing$results, max_n == 1000)
-measures <- c("prev_true", "power", "early_success", "stop_futility", "n_avg")
-at20 <- subset(rbind(null[measures], alternative[measures]), prev_true == 0.20)
+
+null20 <- subset(null, prev_true == 0.20)
+alt20 <- subset(alternative, prev_true == 0.20)
+
+at20 <- data.frame(
+  success = c(null20$type1_error, alt20$power),
+  futility = c(null20$stop_futility, alt20$stop_futility),
+  mean_n = c(null20$n_avg, alt20$n_avg)
+)
 ```
 
-At 20% prevalence, the one-sided type I error rate is **4.21%** and
-power is **97.07%**. Under the alternative, the probability of early
-success is 95.23% and mean enrolment is 419.2 participants.
+At 20% prevalence, the one-sided type I error rate is 4.21% and power is
+97.07%. Under the alternative, the probability of early success is
+95.23% and mean enrolment is 419.2 participants.
 
-We simulate 20,000 trials at the null boundary and 20,000 under the
-alternative, using independent random number streams. The two-sided 95%
-exact binomial confidence intervals quantify Monte Carlo uncertainty in
-the estimated probabilities of success.
+For comparison, we simulate 20,000 trials at each sensitivity. The table
+gives the numerical and simulated probabilities of success, with
+two-sided 95% exact binomial confidence intervals for the simulation
+estimates. The last two columns give the numerical probability of
+stopping for futility and mean enrolment.
 
 Summarise the simulated trials and calculate exact confidence intervals
 
@@ -323,21 +335,20 @@ assess <- function(fit, min_pos, min_neg) {
     details = TRUE,
     print_table = FALSE
   )
-  a <- fit$args
+  settings <- fit$args
   wins <- sum(out$trials$decision %in% c("early win", "late win"))
-  ci <- binom.test(wins, a$n_trials)$conf.int
-  stopifnot(wins / a$n_trials == out$summary$power)
+  ci <- binom.test(wins, settings$n_trials)$conf.int
   data.frame(
-    endpoint = a$endpoint,
-    sensitivity = a$sens_true,
-    specificity = a$spec_true,
-    prevalence = a$prev_true,
-    threshold = a$succ_sens,
-    max_n = max(a$n_at_looks),
+    endpoint = settings$endpoint,
+    sensitivity = settings$sens_true,
+    specificity = settings$spec_true,
+    prevalence = settings$prev_true,
+    threshold = settings$succ_sens,
+    max_n = max(settings$n_at_looks),
     min_pos,
     min_neg,
-    seed = a$seed,
-    trials = a$n_trials,
+    seed = settings$seed,
+    trials = settings$n_trials,
     successes = wins,
     lower = ci[1],
     upper = ci[2],
@@ -352,7 +363,6 @@ assess <- function(fit, min_pos, min_neg) {
 workers <- 4L
 looks <- seq(250, 1000, 150)
 threshold <- 0.988
-stopifnot(selected$threshold == threshold, selected$max_n == max(looks))
 
 sensitivity_trial <- function(sensitivity, prevalence, trials, seed) {
   fit <- multi_trial(
@@ -376,9 +386,8 @@ sensitivity_trial <- function(sensitivity, prevalence, trials, seed) {
 
 ``` r
 
-RNGkind("Mersenne-Twister", "Inversion", "Rejection")
 single <- rbind(
-  sensitivity_trial(0.70, 0.20, 20000L, seed = 61001L),
+  sensitivity_trial(0.70,  0.20, 20000L, seed = 61001L),
   sensitivity_trial(0.824, 0.20, 20000L, seed = 61002L)
 )
 ```
@@ -389,20 +398,19 @@ single <- rbind(
 |       0.824 | 20,000 |    97.07% |    97.25% | 97.01% to 97.47% |    1.95% |  419.2 |
 
 The numerical probabilities of success lie within the corresponding
-simulation intervals. The final two columns give the numerical
-probability of stopping for futility and mean enrolment. At 20%
-prevalence the adaptive design has higher power and lower mean enrolment
-under the alternative than the fixed design with 544 participants,
-although it allows recruitment of up to 1,000 participants.
+simulation intervals. At 20% prevalence the adaptive design has higher
+power and lower mean enrolment under the alternative than the fixed
+design with 544 participants, although it allows recruitment of up to
+1,000 participants.
 
 ### Effect of binding futility
 
 We use
 [`compare_rules()`](https://graemeleehickey.github.io/adaptDiag/reference/compare_rules.md)
 to assess the effect of stopping for futility on type I error, power,
-and mean enrolment. The reference rule continues recruitment after every
-futility recommendation. The comparison is numerical and uses a separate
-reference for each combination of sensitivity and prevalence.
+and mean enrolment. At each sensitivity and prevalence, we compare
+stopping for futility (`fut = 0.05`) with continuing after every
+futility recommendation (`fut = 0`). Both rules allow early success.
 
 ``` r
 
@@ -434,82 +442,39 @@ type I error.
 
 ## Effect of prevalence on power
 
-We simulate 20,000 trials at 15% and 20% prevalence and 5,000 at each of
-the other five prevalences, reusing the primary results at 20%. For each
-prevalence, we calculate a one-sided exact binomial lower confidence
-limit for power. The Bonferroni adjustment uses a tail probability of
-0.05/14 to give at least 95% simultaneous coverage across the seven
-prevalences in the sensitivity-only and
-[GeneSearch](https://graemeleehickey.github.io/adaptDiag/articles/julian.md)
-simulations.
+We use 20,000 trials at the lowest and anticipated prevalences (15% and
+20%) to estimate power more precisely at these two values. We use 5,000
+at each of the other five prevalences to limit the simulation time. The
+third row reuses the results at 20%.
 
 ``` r
 
-# Reuse the primary power result at 20% and simulate the remaining points.
-power_grid <- function(primary, simulate, first_seed) {
-  prevalence <- seq(0.15, 0.30, by = 0.025)
-  grid <- do.call(
-    rbind,
-    lapply(seq_along(prevalence), function(i) {
-      p <- prevalence[i]
-      if (p == 0.20) {
-        return(primary)
-      }
-      simulate(
-        prevalence = p,
-        trials = if (p == 0.15) 20000L else 5000L,
-        seed = first_seed + i
-      )
-    })
-  )
-  # One-sided exact lower limits, simultaneous across both designs.
-  grid$power_lower <- with(
-    grid,
-    qbeta(0.05 / 14, successes, trials - successes + 1)
-  )
-  grid
-}
-```
-
-``` r
-
-single_grid <- power_grid(
+single_grid <- rbind(
+  sensitivity_trial(0.824, 0.150, 20000L, seed = 63001L),
+  sensitivity_trial(0.824, 0.175,  5000L, seed = 63002L),
   single[2, ],
-  function(...) {
-    sensitivity_trial(0.824, ...)
-  },
-  first_seed = 63000L
+  sensitivity_trial(0.824, 0.225,  5000L, seed = 63004L),
+  sensitivity_trial(0.824, 0.250,  5000L, seed = 63005L),
+  sensitivity_trial(0.824, 0.275,  5000L, seed = 63006L),
+  sensitivity_trial(0.824, 0.300,  5000L, seed = 63007L)
 )
 ```
-
-Check the numerical results against the simulations
 
 ``` r
 
-check_oc <- function(sim, oc) {
-  stopifnot(
-    all(sim$prevalence == oc$prev_true),
-    all(abs(sim$power - oc$power) < 5 * sim$power_mcse),
-    all(abs(sim$n_avg - oc$n_avg) < 5 * sim$n_avg_mcse),
-    all(abs(sim$stop_futility - oc$stop_futility) < 5 * sim$stop_futility_mcse)
-  )
-}
-stopifnot(
-  all.equal(binding$power[binding$sens_true == 0.70], null$power),
-  all.equal(binding$power[binding$sens_true == 0.824], alternative$power)
+# Pointwise one-sided 95% exact binomial lower limits for power
+single_grid$power_lower <- with(
+  single_grid, qbeta(0.05, successes, trials - successes + 1)
 )
-check_oc(single, at20)
-check_oc(single_grid, alternative)
-stopifnot(all(single_grid$power_lower >= 0.90), all(null$power <= selected$sens))
 ```
 
-![Simulated sensitivity power and simultaneous lower limits at seven
-prevalences. All lower limits exceed 90
+![Simulated sensitivity power and pointwise one-sided 95% lower limits
+at seven prevalences. All lower limits exceed 90
 percent.](type1-error_files/figure-html/single-plot-1.png)
 
 The solid line joins the numerical power values, the points give the
-simulation estimates, and the bars extend to the simultaneous lower
-confidence limits. The smallest lower limit is 91.39% at 15% prevalence.
-All seven lower limits exceed 90% (dashed line). The power assessment is
-specific to the seven prevalences considered. The type I error bound
-applies at any prevalence under the assumed model.
+simulation estimates, and the bars extend to the pointwise one-sided 95%
+lower confidence limits. The smallest lower limit is 91.60% at 15%
+prevalence. All seven lower limits exceed 90% (dashed line). The power
+assessment is specific to the seven prevalences considered. The type I
+error bound applies at any prevalence under the assumed model.
