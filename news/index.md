@@ -112,9 +112,10 @@
   participants.
 - The sensitivity vignette illustrates how to bound type I error across
   all prevalences and assess power with binding futility.
-- The technical vignette uses a GeneSearch trial to explain exact and
-  Monte Carlo prediction at interim analyses, and shows how to calculate
-  type I error numerically or by simulation.
+- The technical vignette explains adaptive sample size selection for
+  sensitivity, specificity, or both. It uses a simulated GeneSearch
+  trial to illustrate the Goldilocks stopping rules and compares three
+  ways to evaluate the design.
 - The vignettes show the analysis code alongside the results and use
   saved calculations by default. Set `refresh: true` under `params` in
   the YAML header to rerun the `adaptDiag` calculations when knitting.
