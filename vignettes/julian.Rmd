@@ -26,14 +26,9 @@ knitr::opts_chunk$set(
   dpi = 144
 )
 results_file <- "julian-results.rda"
-pairs_file <- "broglio-pairs.rds"
 refresh_results <- params$refresh || !file.exists(results_file)
-refresh_pairs <- params$refresh || !file.exists(pairs_file)
 if (!refresh_results) {
   load(results_file)
-}
-if (!refresh_pairs) {
-  broglio <- readRDS(pairs_file)
 }
 pct <- function(x) sprintf("%.2f%%", 100 * x)
 rate <- function(x) sprintf("%.3f%%", 100 * x)
@@ -43,7 +38,7 @@ Julian et al. (2008) evaluated the GeneSearch Breast Lymph Node assay for intrao
 
 The objective is to demonstrate that sensitivity exceeds 0.70 and specificity exceeds 0.90. We require at least 90% power to meet both criteria at a true sensitivity of 0.824 and specificity of 0.963, with a one-sided type I error rate of at most 5%. The [revised design](#revised-design) meets these targets at the anticipated prevalence of 20%. We also assess power and type I error at prevalences from 15% to 30%.
 
-By default, the vignette uses the results saved in `broglio-pairs.rds` and `julian-results.rda`. To repeat the simulations and numerical calculations, set `refresh: true` under `params` in the YAML header and knit the vignette. This updates both files and requires the `VGAM` package for the 80,000 paired trials.
+By default, the vignette uses the results saved in `julian-results.rda`. To rerun the numerical calculations and the simulations for the revised design, set `refresh: true` under `params` in the YAML header and knit the vignette. This updates `julian-results.rda`. The comparison with Broglio et al. always uses the paired trial outcomes in `broglio-pairs.rds`.
 
 ## The design reported by Broglio et al.
 
@@ -53,419 +48,35 @@ Broglio et al. (2014, Section 6) report an overall type I error rate below 5%. T
 
 ### Comparison with the Appendix R code
 
-We ran `sim.trial()` from the Appendix using VGAM and compared it with `adaptDiag` on 20,000 simulated trials per scenario. Each pair used the same participants and test results. For comparison with the Appendix, we specified `method = "mc"` in `analyse_interim()`. The two Monte Carlo (MC) implementations used separate sets of 10,000 predictive draws at each eligible interim analysis. We also applied the default exact prediction in `adaptDiag` to the same trials. Here, “exact” refers to the predictive probability of success at 700 participants. We still estimate the type I error rate by simulation.
+We ran the R code in the Appendix to Broglio et al. (2014) for 20,000 trials under each partial null at each of two prevalences, 10% and 20%. We applied both the Appendix code and `adaptDiag` to the same simulated participants and test results in each trial.
 
-```{r paired-scenarios}
+```{r paired-results}
 library(adaptDiag)
 
-scenarios <- data.frame(
-  scenario = c("10_Se", "10_Sp", "20_Se", "20_Sp"),
-  prevalence = c(0.10, 0.10, 0.20, 0.20),
-  sensitivity = c(0.70, 1, 0.70, 1),
-  specificity = c(1, 0.90, 1, 0.90),
-  stringsAsFactors = FALSE
+# Read the file beside the vignette or from an installed copy of adaptDiag.
+pairs_file <- "broglio-pairs.rds"
+if (!file.exists(pairs_file)) {
+  pairs_file <- system.file("doc", pairs_file, package = "adaptDiag", mustWork = TRUE)
+}
+broglio <- readRDS(pairs_file)
+sc <- broglio$scenarios
+trials <- broglio$trials
+```
+
+We used VGAM `r broglio$VGAM_version` with the Appendix code, calling the beta-binomial generator by its current name, `rbetabinom.ab()`. In `adaptDiag` `r broglio$adaptDiag_version`, we specified `method = "mc"` in `analyse_interim()`. The two Monte Carlo (MC) implementations used separate sets of 10,000 predictive draws at each eligible interim analysis. We also applied the default exact prediction in `adaptDiag` to the same trials. Here, “exact” refers to the predictive probability of success at 700 participants. We still estimate the type I error rate by simulation.
+
+The file includes the paired outcomes, the design settings (`broglio$design`), and the random seeds for each batch of 250 trials (`broglio$blocks`). The code below recalculates the estimates and confidence intervals from these outcomes. Regenerating the paired trials requires the original R code from the [published Appendix](https://doi.org/10.1080/10543406.2014.888569), which is not distributed with the package.
+
+```{r check-pairs, include = FALSE}
+stopifnot(
+  identical(sc$scenario, c("10_Se", "10_Sp", "20_Se", "20_Sp")),
+  identical(sc$prevalence, c(0.10, 0.10, 0.20, 0.20)),
+  identical(sc$sensitivity, c(0.70, 1, 0.70, 1)),
+  identical(sc$specificity, c(1, 0.90, 1, 0.90)),
+  identical(broglio$design$looks, seq(200, 700, 50)),
+  identical(trials$seed, rep(broglio$blocks$seed, broglio$blocks$trials)),
+  !anyNA(trials)
 )
-```
-
-<details>
-<summary>Trial simulation from Broglio et al. (2014, Appendix) using VGAM</summary>
-
-```{r appendix, eval = isTRUE(get0("refresh_pairs"))}
-# Broglio, Connor, and Berry (2014, Appendix).
-# The Appendix uses rbetabin.ab(), now called rbetabinom.ab() in VGAM.
-rbetabin.ab <- if ("rbetabin.ab" %in% getNamespaceExports("VGAM")) {
-  getExportedValue("VGAM", "rbetabin.ab")
-} else {
-  VGAM::rbetabinom.ab
-}
-
-design.parameters <- list(
-  sens.goal = 0.7,
-  spec.goal = 0.9,
-  looks = seq(200, 700, by = 50),
-  sens.alpha = 0.1,
-  sens.beta = 0.1,
-  spec.alpha = 0.1,
-  spec.beta = 0.1,
-  ref.alpha = 0.1,
-  ref.beta = 0.1,
-  sens.critv = 0.985,
-  spec.critv = 0.985,
-  min.hist.pos = 35,
-  fut.bound = 0.05
-)
-
-needed.to.win.sens <- rep(NA, 700)
-needed.to.win.spec <- rep(NA, 700)
-
-min.right.sens <- function(N, design.parameters) {
-  x <- 0
-  post <- 0
-  while (post < design.parameters$sens.critv) {
-    x <- x + 1
-    post <- 1 - pbeta(design.parameters$sens.goal, 0.1 + x, 0.1 + N - x)
-  }
-  return(x)
-}
-
-min.right.spec <- function(N, design.parameters) {
-  x <- 0
-  post <- 0
-  while (post < design.parameters$spec.critv) {
-    x <- x + 1
-    post <- 1 - pbeta(design.parameters$spec.goal, 0.1 + x, 0.1 + N - x)
-  }
-  return(x)
-}
-
-for (n in 35:700) {
-  needed.to.win.sens[n] <- min.right.sens(n, design.parameters)
-  needed.to.win.spec[n] <- min.right.spec(n, design.parameters)
-}
-
-make.data <- function(N, true.hist.pos, true.sens, true.spec) {
-  hist.pos <- rbinom(N, 1, true.hist.pos)
-  test.pos <- rbinom(N, 1, ifelse(hist.pos == 1, true.sens, 1 - true.spec))
-  data <- cbind(hist.pos, test.pos)
-  return(data)
-}
-
-primary.analysis <- function(N, data, design.parameters, pr) {
-  pm <- design.parameters
-  tab2x2 <- table(data[1:N, 1], data[1:N, 2])
-  PostProbSens <- 1 -
-    pbeta(
-      pm$sens.goal,
-      pm$sens.alpha + tab2x2[2, 2],
-      pm$sens.beta + tab2x2[2, 1]
-    )
-  PostProbSpec <- 1 -
-    pbeta(
-      pm$spec.goal,
-      pm$spec.alpha + tab2x2[1, 1],
-      pm$spec.beta + tab2x2[1, 2]
-    )
-  N.left <- max(pm$looks) - N
-  if (N.left > 0) {
-    x.left.hist.pos <- rbetabin.ab(
-      10000,
-      N.left,
-      pm$ref.alpha + tab2x2[2, 1] + tab2x2[2, 2],
-      pm$ref.beta + tab2x2[1, 1] + tab2x2[1, 2]
-    )
-    x.left.hist.neg <- N.left - x.left.hist.pos
-    x.left.hist.pos[x.left.hist.pos == 0] <- 1
-    x.left.hist.pos.test.pos <- rbetabin.ab(
-      10000,
-      x.left.hist.pos,
-      pm$sens.alpha + tab2x2[2, 2],
-      pm$sens.beta + tab2x2[2, 1]
-    )
-    x.left.hist.pos.test.pos[x.left.hist.pos == 0] <- 0
-    x.left.hist.neg.test.neg <- rbetabin.ab(
-      10000,
-      x.left.hist.neg,
-      pm$spec.alpha + tab2x2[1, 1],
-      pm$spec.beta + tab2x2[1, 2]
-    )
-    hist.pos.at.max <- tab2x2[2, 1] + tab2x2[2, 2] + x.left.hist.pos
-    hist.pos.test.pos.at.max <- tab2x2[2, 2] + x.left.hist.pos.test.pos
-    win.sens.at.max <- (hist.pos.test.pos.at.max >=
-      needed.to.win.sens[hist.pos.at.max])
-    hist.neg.at.max <- tab2x2[1, 1] + tab2x2[1, 2] + x.left.hist.neg
-    hist.neg.test.neg.at.max <- tab2x2[1, 1] + x.left.hist.neg.test.neg
-    win.spec.at.max <- (hist.neg.test.neg.at.max >=
-      needed.to.win.spec[hist.neg.at.max])
-    pred.prob.both.goals.at.max <- mean(win.sens.at.max * win.spec.at.max)
-  } else {
-    pred.prob.both.goals.at.max <- NA
-  }
-  if (pr) {
-    print(c(
-      N,
-      c(tab2x2),
-      PostProbSens,
-      PostProbSpec,
-      pred.prob.both.goals.at.max
-    ))
-  }
-  return(c(
-    N,
-    tab2x2[2, 1] + tab2x2[2, 2],
-    PostProbSens,
-    PostProbSpec,
-    pred.prob.both.goals.at.max
-  ))
-}
-
-stop.check <- function(interim.analysis, design.parameters, pr) {
-  go <- 1
-  if (
-    interim.analysis[2] >= design.parameters$min.hist.pos &
-      interim.analysis[3] >= design.parameters$sens.critv &
-      interim.analysis[4] >= design.parameters$spec.critv
-  ) {
-    go <- 0
-    win <- 1
-    stop <- 3
-    n.trial <- interim.analysis[1]
-  } else if (interim.analysis[1] >= max(design.parameters$looks)) {
-    go <- 0
-    win <- 0
-    stop <- 2
-    n.trial <- interim.analysis[1]
-  } else if (
-    interim.analysis[2] >= design.parameters$min.hist.pos &
-      interim.analysis[5] <= design.parameters$fut.bound
-  ) {
-    go <- 0
-    win <- 0
-    stop <- 1
-    n.trial <- interim.analysis[1]
-  } else {
-    go <- 1
-    win <- NA
-    stop <- NA
-    n.trial <- NA
-  }
-  if (pr) {
-    print(c(go, win, stop, n.trial))
-  }
-  return(c(go, win, stop, n.trial))
-}
-
-sim.trial <- function(
-  design.parameters,
-  true.hist.pos,
-  true.sens,
-  true.spec,
-  pr = FALSE
-) {
-  data <- make.data(
-    max(design.parameters$look),
-    true.hist.pos,
-    true.sens,
-    true.spec
-  )
-  go <- 1
-  look <- 1
-  while (go == 1) {
-    n.at.look <- design.parameters$look[look]
-    test.statistics <- primary.analysis(
-      n.at.look,
-      data,
-      design.parameters,
-      pr
-    )
-    trial.result <- stop.check(test.statistics, design.parameters, pr)
-    go <- trial.result[1]
-    if (go == 1) {
-      look <- look + 1
-    }
-  }
-
-  N <- trial.result[4]
-  return(c(
-    trial.result[2:4],
-    mean(data[1:N, 2][data[1:N, 1] == 1]),
-    1 - mean(data[1:N, 2][data[1:N, 1] == 0]),
-    test.statistics[3:4]
-  ))
-}
-```
-
-</details>
-
-<details>
-<summary>Simulate the same participants and compare the three stopping decisions</summary>
-
-```{r paired-trials}
-blocks <- expand.grid(
-  scenario = scenarios$scenario,
-  batch = seq_len(80),
-  stringsAsFactors = FALSE
-)
-blocks$seed <- 413000L + seq_len(nrow(blocks))
-blocks$trials <- 250L
-
-# The eight original workers each started in Mersenne-Twister and then
-# used L'Ecuyer-CMRG. Reproduce those streams regardless of worker count.
-blocks$initial <- ifelse(blocks$batch <= 2, "Mersenne-Twister", "L'Ecuyer-CMRG")
-
-# Appendix codes for futility, failure at 700, and success at any analysis.
-outcome <- function(decision) {
-  ifelse(
-    decision %in% c("early win", "late win"),
-    3L,
-    ifelse(decision == "stop for futility", 1L, 2L)
-  )
-}
-```
-
-```{r simulate-block}
-simulate_block <- function(i) {
-  b <- blocks[i, ]
-  sc <- scenarios[scenarios$scenario == b$scenario, ]
-  looks <- design.parameters$looks
-  RNGkind(b$initial, "Inversion", "Rejection")
-  rules <- list(
-    endpoint = "both",
-    sens_pg = 0.70,
-    spec_pg = 0.90,
-    prior_sens = c(0.1, 0.1),
-    prior_spec = c(0.1, 0.1),
-    prior_prev = c(0.1, 0.1),
-    succ_sens = 0.985,
-    succ_spec = 0.985
-  )
-  fit <- do.call(
-    multi_trial,
-    c(
-      rules,
-      list(
-        sens_true = sc$sensitivity,
-        spec_true = sc$specificity,
-        prev_true = sc$prevalence,
-        n_at_looks = looks,
-        n_trials = b$trials,
-        seed = b$seed,
-        method = "exact"
-      )
-    )
-  )
-  exact <- summarise_trials(
-    fit,
-    min_pos = 35,
-    min_neg = 0,
-    fut = 0.05,
-    details = TRUE,
-    print_table = FALSE
-  )$trials
-  streams <- attr(fit$sims, "rng")
-  trials <- lapply(seq_len(b$trials), function(j) {
-    x <- fit$sims[(j - 1L) * length(looks) + seq_along(looks), ]
-    # Check all cumulative tables, then run the Appendix on the same data.
-    rngtools::RNGseed(streams[[j]])
-    d <- make.data(700, sc$prevalence, sc$sensitivity, sc$specificity)
-    stopifnot(
-      all(cumsum(d[, 1])[looks] == x$tp + x$fn),
-      all(cumsum(d[, 2])[looks] == x$tp + x$fp),
-      all(cumsum(d[, 1] * d[, 2])[looks] == x$tp)
-    )
-    rngtools::RNGseed(streams[[j]])
-    a <- sim.trial(
-      design.parameters,
-      sc$prevalence,
-      sc$sensitivity,
-      sc$specificity
-    )
-    r <- match(a[3], looks)
-    stopifnot(
-      a[1] == (a[2] == 3),
-      abs(a[6] - x$pp_sens[r]) < 1e-12,
-      abs(a[7] - x$pp_spec[r]) < 1e-12
-    )
-
-    # Use a separate substream for adaptDiag's Monte Carlo predictions.
-    # Record the first continuation at exactly 500 successes in 10,000 draws.
-    rngtools::RNGseed(parallel::nextRNGSubStream(streams[[j]]))
-    tied <- NA_real_
-    for (k in which(x$tp + x$fn >= 35 | x$n == 700)) {
-      z <- do.call(
-        analyse_interim,
-        c(
-          rules,
-          list(
-            tp = x$tp[k],
-            tn = x$tn[k],
-            fp = x$fp[k],
-            fn = x$fn[k],
-            n_max = 700,
-            min_pos = 35,
-            min_neg = 0,
-            fut = 0.05,
-            method = "mc",
-            n_mc = 10000L
-          )
-        )
-      )
-      if (z$decision != "continue") {
-        break
-      }
-      if (is.na(tied) && z$ppp_succ_both == 0.05) tied <- z$n
-    }
-    c(
-      vgam = a[2],
-      n_vgam = a[3],
-      mc = outcome(z$decision),
-      n_mc = z$n,
-      exact = outcome(exact$decision[j]),
-      n_exact = exact$n[j],
-      inclusive = if (is.na(tied)) outcome(z$decision) else 1,
-      n_inclusive = if (is.na(tied)) z$n else tied,
-      equal_at_stop = as.integer(!is.na(tied))
-    )
-  })
-  data.frame(
-    scenario = b$scenario,
-    batch = b$batch,
-    seed = b$seed,
-    trial = seq_len(b$trials),
-    do.call(rbind, trials)
-  )
-}
-```
-
-```{r run-blocks}
-simulate_pairs <- function(workers) {
-  stopifnot(identical(design.parameters$looks, seq(200, 700, 50)))
-  jobs <- seq_len(nrow(blocks))
-  if (workers == 1L) {
-    runs <- lapply(jobs, simulate_block)
-  } else {
-    cl <- parallel::makePSOCKcluster(workers)
-    on.exit(parallel::stopCluster(cl))
-    parallel::clusterCall(cl, ".libPaths", .libPaths())
-    parallel::clusterEvalQ(cl, {
-      library(adaptDiag)
-      NULL
-    })
-    parallel::clusterExport(
-      cl,
-      c(
-        "scenarios", "blocks", "outcome", "design.parameters", "rbetabin.ab",
-        "make.data", "primary.analysis", "stop.check", "sim.trial",
-        "needed.to.win.sens", "needed.to.win.spec"
-      ),
-      envir = environment()
-    )
-    runs <- parallel::parLapply(cl, jobs, simulate_block)
-  }
-  trials <- do.call(rbind, runs)
-  stopifnot(
-    !anyNA(trials),
-    identical(trials$seed, rep(blocks$seed, blocks$trials))
-  )
-  list(
-    trials = trials,
-    scenarios = scenarios,
-    design = design.parameters,
-    blocks = blocks,
-    adaptDiag_version = packageDescription("adaptDiag")$Version,
-    VGAM_version = packageDescription("VGAM")$Version,
-    session = capture.output(sessionInfo())
-  )
-}
-```
-
-</details>
-
-```{r run-pairs, eval = isTRUE(get0("refresh_pairs"))}
-broglio <- simulate_pairs(workers = 4L)
-```
-
-```{r paired-results, include = FALSE}
-stopifnot(identical(scenarios, broglio$scenarios), identical(blocks, broglio$blocks))
 ```
 
 For an eligible interim analysis without success, let $q$ be the probability that a predictive draw meets both criteria at 700 participants. The Appendix stops for futility if at most 500 of 10,000 draws meet both criteria. We can therefore average over the predictive draws using $P(X \leq 500)$ for $X \sim \mathrm{Binomial}(10000, q)$. The strict inequality in Section 6 corresponds to 499 or fewer successful draws. When there are no additional histology positives in a predictive draw, the Appendix substitutes one for the sensitivity calculation. The numerical check below and `adaptDiag` allow zero.
@@ -497,9 +108,8 @@ published <- data.frame(
 <summary>Estimate type I error rates, confidence intervals, and disagreements within pairs</summary>
 
 ```{r paired-decisions}
-sc <- broglio$scenarios
-trials <- broglio$trials
-# Code 3 denotes joint success at any analysis.
+# vgam, mc, and exact record the three decisions for each trial.
+# 1 = futility, 2 = failure at 700, 3 = joint success at any analysis.
 by_scenario <- split(trials, factor(trials$scenario, levels = sc$scenario))
 stopifnot(all(vapply(by_scenario, nrow, integer(1)) == 20000L))
 estimates <- do.call(rbind, lapply(by_scenario, function(x) {
@@ -547,7 +157,7 @@ knitr::kable(
 
 **Under both partial nulls, the one-sided type I error rate was below 5% at 10% prevalence and above 5% at 20% prevalence.** The pointwise 95% exact binomial confidence intervals for the Appendix estimates exclude 5% in all four scenarios. The last column gives a separate numerical calculation that averages over the possible trial outcomes and the Monte Carlo sampling used to assess futility. All four values lie within the corresponding intervals.
 
-The largest absolute difference between the Appendix (VGAM `r broglio$VGAM_version`) and `adaptDiag` `r broglio$adaptDiag_version` with MC prediction was `r sprintf("%.3f", 100 * max(abs(estimates$appendix - estimates$mc)))` percentage points. The two implementations disagreed on joint success in `r sum(discordant)` of `r format(nrow(trials), big.mark = ",")` pairs. In each case, one stopped for futility and the other continued to a later success.
+The largest absolute difference between the Appendix and `adaptDiag` with MC prediction was `r sprintf("%.3f", 100 * max(abs(estimates$appendix - estimates$mc)))` percentage points. The two implementations disagreed on joint success in `r sum(discordant)` of `r format(nrow(trials), big.mark = ",")` pairs. In each case, one stopped for futility and the other continued to a later success.
 
 Like Section 6, `adaptDiag` uses a strict inequality for futility. Applying the inclusive Appendix rule to the same `adaptDiag` predictions changed the stopping sample size in `r sum(trials$n_inclusive != trials$n_mc)` trials without changing any success decisions. In the numerical calculation, changing the futility cutoff from 500 to 499 successful draws changed the type I error rate by less than 0.001 percentage points in each scenario.
 
@@ -1036,10 +646,6 @@ save(
   looks, session, package_version,
   file = results_file, compress = "xz"
 )
-```
-
-```{r save-pairs, eval = isTRUE(get0("refresh_pairs")), include = FALSE}
-saveRDS(broglio, pairs_file, compress = "xz")
 ```
 
 ## References

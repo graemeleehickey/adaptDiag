@@ -27,9 +27,9 @@
 ## Documentation
 
 * Each website vignette now has a **Print / Save as PDF** button. Expand any additional code you want to include before printing.
-* The GeneSearch vignette compares `adaptDiag` with the Appendix code of Broglio et al. (2014) under both partial nulls at 10% and 20% prevalence. A second analysis assesses power and type I error at prevalences from 15% to 30% with a minimum of 60 histology positives and the original 11 analyses from 200 to 700 participants.
+* The GeneSearch vignette compares `adaptDiag` and the Appendix code of Broglio et al. (2014) using 80,000 paired trials under both partial nulls at 10% and 20% prevalence. The package includes the paired outcomes and the R code to analyse them. A second analysis assesses power and type I error at prevalences from 15% to 30% with a minimum of 60 histology positives and the original 11 analyses from 200 to 700 participants.
 * The sensitivity vignette illustrates how to bound type I error across all prevalences and assess power with binding futility.
-* Both vignettes show the analysis code alongside the results and use saved calculations by default. To repeat the calculations, set `refresh: true` under `params` in the YAML header and knit the vignette.
+* Both vignettes show the analysis code alongside the results and use saved calculations by default. Set `refresh: true` under `params` in the YAML header to rerun the `adaptDiag` analyses when knitting. The GeneSearch vignette always uses the saved paired trial outcomes for the Appendix comparison.
 * The help for `multi_trial()` distinguishes the default Beta(0.1, 0.1) prior from the Jeffreys prior, Beta(0.5, 0.5).
 
 # adaptDiag 0.1.1

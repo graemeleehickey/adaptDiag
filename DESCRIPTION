@@ -37,8 +37,7 @@ Suggests:
     rmarkdown,
     knitr,
     testthat (>= 3.0.0),
-    covr,
-    VGAM
+    covr
 Language: en-GB
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3

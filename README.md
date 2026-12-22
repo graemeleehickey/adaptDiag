@@ -186,6 +186,8 @@ The searches cover only the supplied scenarios. For co-primary endpoints, includ
 | [Evaluating sensitivity and specificity for the GeneSearch assay](https://graemeleehickey.github.io/adaptDiag/articles/julian.html) | `vignette("julian", package = "adaptDiag")` |
 | [Calibrating a success threshold for sensitivity](https://graemeleehickey.github.io/adaptDiag/articles/type1-error.html) | `vignette("type1-error", package = "adaptDiag")` |
 
+The GeneSearch vignette uses 80,000 paired trials to compare `adaptDiag` with the R code in the Appendix to Broglio et al. (2014). The package includes the paired outcomes and the code to analyse them. The original simulation code is available in the paper.
+
 ## Reference
 
 Broglio KR, Connor JT, Berry SM (2014). Not too big, not too small: a Goldilocks approach to sample size selection. *Journal of Biopharmaceutical Statistics*, **24**(3), 685–705. [doi:10.1080/10543406.2014.888569](https://doi.org/10.1080/10543406.2014.888569).
