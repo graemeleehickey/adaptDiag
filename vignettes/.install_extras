@@ -1,2 +1,2 @@
-^vignettes/(julian|type1-error)-results\.rda$
+^vignettes/(julian|type1-error|technical-details)-results\.rda$
 ^vignettes/broglio-pairs\.rds$

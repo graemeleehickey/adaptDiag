@@ -61,6 +61,7 @@ articles:
     contents:
       - julian
       - type1-error
+      - technical-details
 
 news:
   releases:
