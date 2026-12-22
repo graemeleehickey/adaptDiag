@@ -162,12 +162,13 @@ sensitivity and 160 to the estimate of specificity.</p>
 <div class="section level2">
 <h2 id="assessing-the-performance-goals">Assessing the performance goals<a class="anchor" aria-label="anchor" href="#assessing-the-performance-goals"></a>
 </h2>
-<p>We assume independent participants, constant prevalence and test
-performance, and complete paired results at each analysis. The number of
-reference positives has a binomial distribution with parameters <span class="math inline">n</span> and <span class="math inline">p</span>.
-Given the reference results, the numbers of true positives and true
-negatives are independent binomial counts with success probabilities
-<span class="math inline">s</span> and <span class="math inline">c</span>, respectively.</p>
+<p>We assume independent participants and constant prevalence and test
+performance. The number of reference positives has a binomial
+distribution with parameters <span class="math inline">n</span> and
+<span class="math inline">p</span>. Given the reference results, the
+numbers of true positives and true negatives are independent binomial
+counts with success probabilities <span class="math inline">s</span> and
+<span class="math inline">c</span>, respectively.</p>
 <p>For a binomial count of <span class="math inline">x</span> successes
 in <span class="math inline">m</span> observations, a <span class="math inline">\mathrm{Beta}(a,b)</span> prior on the success
 probability gives a <span class="math inline">\mathrm{Beta}(a+x,b+m-x)</span> posterior. We use
@@ -200,12 +201,17 @@ only 44.50%.</p>
 <h2 id="the-goldilocks-approach">The Goldilocks approach<a class="anchor" aria-label="anchor" href="#the-goldilocks-approach"></a>
 </h2>
 <p>In the Goldilocks approach of Broglio et al. (2014), we reassess the
-sample size during recruitment. In the diagnostic example in Section 6
-of their paper, both test results are available for each participant at
-each analysis. We use posterior probabilities to decide whether the
-evidence is already sufficient for success. If it is insufficient, we
-use a predictive probability to decide whether further recruitment is
-worthwhile.</p>
+sample size during recruitment. We use posterior probabilities to decide
+whether the evidence is already sufficient for success. If it is
+insufficient, we use a predictive probability to decide whether further
+recruitment is worthwhile.</p>
+<p>As in the GeneSearch example in Section 6 of Broglio et al. (2014),
+we treat the results of both tests as effectively immediate. In
+practice, the reference result may take longer. The calculations still
+apply if all paired results are available at each analysis and no
+further participants are enrolled before the decision. If recruitment
+continues while results are pending, the number enrolled may exceed the
+sample size at which we would have stopped.</p>
 <p>We use the original GeneSearch analysis times, starting at 200
 participants and continuing every 50 participants up to a maximum of
 700. At each interim analysis we apply the following rules in order.</p>
@@ -234,11 +240,19 @@ futility.</p>
 <div class="section level3">
 <h3 id="predicting-success-at-the-maximum-sample-size">Predicting success at the maximum sample size<a class="anchor" aria-label="anchor" href="#predicting-success-at-the-maximum-sample-size"></a>
 </h3>
-<p>We take sensitivity and specificity as co-primary endpoints. Let
-<span class="math inline">q(D)</span> be the probability of meeting both
-posterior criteria at 700 participants, given the data so far. For this
-prediction we suppose that all 500 remaining participants are enrolled,
-irrespective of any intervening analyses.</p>
+<p>We take sensitivity and specificity as co-primary endpoints. At each
+eligible interim analysis, we assess success using the data available at
+that analysis. Only the futility calculation looks ahead to 700
+participants.</p>
+<p>For example, if we continue after 200 participants, we can declare
+success at 250 based on the results for those 250 participants alone. If
+either posterior criterion is unmet, we update the prediction using the
+data from all 250 participants and the possible outcomes for the
+remaining 450. At 650, only 50 outcomes remain to be predicted.</p>
+<p>Returning to the first analysis, let <span class="math inline">q(D)</span> be the probability of meeting both
+posterior criteria at 700 given the observed table <span class="math inline">D</span>. We suppose that all 500 remaining
+participants are enrolled, irrespective of any intervening stopping
+decisions.</p>
 <p>Let <span class="math inline">K</span> denote the number of histology
 positives among these 500 participants. Given <span class="math inline">K=k</span>, let <span class="math inline">U</span>
 and <span class="math inline">V</span> be the additional true positives
@@ -274,28 +288,39 @@ exactly at its performance goal, so declaring joint success is a type I
 error. These values determine how we generate data across trials. Within
 a trial, we use only the observed results and the prespecified priors to
 predict success.</p>
-<p>We consider three approaches. The first two simulate trials and
-differ in how they predict success at each interim analysis. The third
-uses exact prediction and calculates the operating characteristics
-numerically. In <code><a href="../reference/oc_grid.html">oc_grid()</a></code>, <code>method</code> controls
-prediction within a trial and <code>evaluation</code> controls how we
-evaluate the design across trials.</p>
-<p>The simulations use the 20,000 paired trials in
+<p>In <code><a href="../reference/oc_grid.html">oc_grid()</a></code> we make two choices.</p>
+<ol style="list-style-type: decimal">
+<li>How do we evaluate the design across trials
+(<code>evaluation</code>)? We can simulate participants and their test
+results, or calculate the probabilities of the possible trial outcomes
+numerically.</li>
+<li>How do we predict success within a trial (<code>method</code>)?
+Given the interim data, we can simulate possible completions of that
+trial or sum their probabilities exactly.</li>
+</ol>
+<p>We consider the three combinations used in the <a href="julian.html#type-i-error-under-the-two-partial-nulls">GeneSearch
+comparison</a>.</p>
+<p>The comparison uses the 20,000 paired trials in
 <code>broglio-pairs.rds</code> for this scenario. By default, the
-vignette reads the numerical calculations and the results for one
-illustrative trial from <code>technical-details-results.rda</code>. Set
+vignette reads the numerical results, the illustrative trial, and the
+timings from <code>technical-details-results.rda</code>. Set
 <code>refresh: true</code> under <code>params</code> in the YAML header
 to repeat these calculations when knitting.</p>
 <div class="section level3">
-<h3 id="simulation-with-monte-carlo-prediction">Simulation with Monte Carlo prediction<a class="anchor" aria-label="anchor" href="#simulation-with-monte-carlo-prediction"></a>
+<h3 id="simulating-trials-with-monte-carlo-prediction">Simulating trials with Monte Carlo prediction<a class="anchor" aria-label="anchor" href="#simulating-trials-with-monte-carlo-prediction"></a>
 </h3>
+<p>Broglio et al. (2014) used this approach for GeneSearch. The R code
+in their Appendix simulates trials and uses 10,000 predictive draws to
+assess futility. The <a href="julian.html#prediction-within-a-trial">GeneSearch vignette</a>
+compares their implementation with <code>adaptDiag</code>.</p>
 <p>With <code>evaluation = "simulation"</code> and
 <code>method = "mc"</code>, we simulate each participant’s reference
-result and test result. At each eligible interim analysis without
-success, we draw <span class="math inline">K</span>, <span class="math inline">U</span>, and <span class="math inline">V</span>
-from their predictive distributions and check whether the completed
-trial would succeed. We repeat this step <span class="math inline">B</span> times. If <span class="math inline">X</span> of these completions succeed, the Monte
-Carlo (MC) estimate of <span class="math inline">q(D)</span> is</p>
+result and test result. Within that trial, we draw <span class="math inline">K</span>, <span class="math inline">U</span>, and
+<span class="math inline">V</span> from their predictive distributions
+and check whether the completed trial would succeed. We repeat this step
+<span class="math inline">B</span> times at each interim assessment of
+futility. If <span class="math inline">X</span> of these completions
+succeed, the Monte Carlo (MC) estimate of <span class="math inline">q(D)</span> is</p>
 <p><span class="math display">
 \widehat q = X/B,\qquad X \mid D \sim \mathrm{Binomial}(B,q(D)).
 </span></p>
@@ -359,18 +384,35 @@ this first analysis, 469 of the 10,000 predictive draws met both
 criteria (4.69%). The trial stopped for futility.</p>
 </div>
 <div class="section level3">
-<h3 id="simulation-with-exact-prediction">Simulation with exact prediction<a class="anchor" aria-label="anchor" href="#simulation-with-exact-prediction"></a>
+<h3 id="simulating-trials-with-exact-prediction">Simulating trials with exact prediction<a class="anchor" aria-label="anchor" href="#simulating-trials-with-exact-prediction"></a>
 </h3>
 <p>We retain <code>evaluation = "simulation"</code> and change to
-<code>method = "exact"</code>. We use the same simulated participants
-and test results, and calculate <span class="math inline">q(D)</span> by
-summing over the possible completions of the trial.</p>
-<p>For each <span class="math inline">k</span>, let <span class="math inline">S_k</span> and <span class="math inline">C_k</span>
-be the conditional probabilities of meeting the sensitivity and
-specificity criteria at 700. Since <span class="math inline">U</span>
-and <span class="math inline">V</span> are conditionally independent
-given <span class="math inline">K</span> and <span class="math inline">D</span>, the joint predictive probability at the
-first analysis is</p>
+<code>method = "exact"</code>. The participants and test results are
+still simulated, so the observed table <span class="math inline">D</span> varies from trial to trial. For a given
+<span class="math inline">D</span>, we calculate <span class="math inline">q(D)</span> by summation. Repeating this calculation
+for the same table always gives the same prediction.</p>
+<p>Let <span class="math inline">b_s(m)</span> and <span class="math inline">b_c(m)</span> denote the minimum numbers of correct
+classifications needed to meet the sensitivity and specificity criteria,
+respectively, in a reference group of size <span class="math inline">m</span>. For example, <span class="math inline">b_s(m)</span> is the smallest number of true
+positives for which the posterior probability that sensitivity exceeds
+0.70 is at least 0.985. We can obtain both counts from
+<code><a href="../reference/stopping_boundaries.html">stopping_boundaries()</a></code>.</p>
+<p>Given <span class="math inline">K=k</span>, the final numbers of
+histology positives and negatives are <span class="math inline">47+k</span> and <span class="math inline">653-k</span>, respectively. We have already observed
+47 true positives and 137 true negatives. The conditional probabilities
+of meeting the two criteria at 700 are therefore</p>
+<p><span class="math display">
+\begin{aligned}
+S_k &amp;= P\bigl(U \ge b_s(47+k)-47 \mid K=k,D\bigr),\\
+C_k &amp;= P\bigl(V \ge b_c(653-k)-137 \mid K=k,D\bigr).
+\end{aligned}
+</span></p>
+<p>For example, if 100 of the remaining 500 participants are histology
+positive, we need at least 115 true positives out of 147 and 513 true
+negatives out of 553. This requires at least 68 additional true
+positives and 376 additional true negatives.</p>
+<p>Since <span class="math inline">U</span> and <span class="math inline">V</span> are conditionally independent given <span class="math inline">K</span> and <span class="math inline">D</span>, the
+joint predictive probability at the first analysis is</p>
 <p><span class="math display">
 q(D) = \sum_{k=0}^{500} P(K=k\mid D)\,S_k C_k.
 </span></p>
@@ -380,8 +422,8 @@ before averaging over <span class="math inline">K</span>. For a trial
 with sensitivity or specificity as the sole primary endpoint, we use
 <span class="math inline">S_k</span> or <span class="math inline">C_k</span>, respectively, in place of the
 product.</p>
-<p>We can apply the stopping rules to the observed counts using
-<code><a href="../reference/analyse_interim.html">analyse_interim()</a></code>.</p>
+<p>For an observed trial, <code><a href="../reference/analyse_interim.html">analyse_interim()</a></code> calculates the
+predictive probability and applies the stopping rules in one call.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">interim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/analyse_interim.html">analyse_interim</a></span><span class="op">(</span></span>
 <span>  tp <span class="op">=</span> <span class="fl">47</span>, fn <span class="op">=</span> <span class="fl">0</span>, tn <span class="op">=</span> <span class="fl">137</span>, fp <span class="op">=</span> <span class="fl">16</span>, n_max <span class="op">=</span> <span class="fl">700</span>,</span>
@@ -393,9 +435,12 @@ product.</p>
 <span><span class="co">#&gt;   pp_sens   pp_spec ppp_succ_both decision</span></span>
 <span><span class="co">#&gt; 1       1 0.4449512    0.05112563 continue</span></span></code></pre></div>
 <details><summary>
-Calculate the sum from the numbers of correct classifications required
-for success
-</summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+Optional calculation of the beta-binomial sum
+</summary><p>The following code shows how the terms in the formula combine. There
+is no need to call <code><a href="../reference/stopping_boundaries.html">stopping_boundaries()</a></code> or the
+<code>extraDistr</code> functions separately when using
+<code><a href="../reference/analyse_interim.html">analyse_interim()</a></code>.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">limits</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stopping_boundaries.html">stopping_boundaries</a></span><span class="op">(</span></span>
 <span>  n_max <span class="op">=</span> <span class="fl">700</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
 <span>  succ_sens <span class="op">=</span> <span class="fl">0.985</span>, succ_spec <span class="op">=</span> <span class="fl">0.985</span></span>
@@ -410,6 +455,11 @@ for success
 <span><span class="va">need_tp</span> <span class="op">&lt;-</span> <span class="va">sens</span><span class="op">$</span><span class="va">min_correct</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fl">47</span> <span class="op">+</span> <span class="va">k</span>, <span class="va">sens</span><span class="op">$</span><span class="va">n_ref</span><span class="op">)</span><span class="op">]</span> <span class="op">-</span> <span class="fl">47</span></span>
 <span><span class="va">need_tn</span> <span class="op">&lt;-</span> <span class="va">spec</span><span class="op">$</span><span class="va">min_correct</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fl">153</span> <span class="op">+</span> <span class="fl">500</span> <span class="op">-</span> <span class="va">k</span>, <span class="va">spec</span><span class="op">$</span><span class="va">n_ref</span><span class="op">)</span><span class="op">]</span> <span class="op">-</span> <span class="fl">137</span></span>
 <span></span>
+<span><span class="co"># Additional correct classifications needed when k = 100</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>true_positives <span class="op">=</span> <span class="va">need_tp</span><span class="op">[</span><span class="va">k</span> <span class="op">==</span> <span class="fl">100</span><span class="op">]</span>, true_negatives <span class="op">=</span> <span class="va">need_tn</span><span class="op">[</span><span class="va">k</span> <span class="op">==</span> <span class="fl">100</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt; true_positives true_negatives </span></span>
+<span><span class="co">#&gt;             68            376</span></span>
+<span></span>
 <span><span class="co"># P(U &gt;= need_tp) and P(V &gt;= need_tn) for each k</span></span>
 <span><span class="va">S</span> <span class="op">&lt;-</span> <span class="fu">extraDistr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/extraDistr/man/BetaBinom.html" class="external-link">pbbinom</a></span><span class="op">(</span><span class="va">need_tp</span> <span class="op">-</span> <span class="fl">1</span>, <span class="va">k</span>, <span class="fl">47.1</span>, <span class="fl">0.1</span>, lower.tail <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">C</span> <span class="op">&lt;-</span> <span class="fu">extraDistr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/extraDistr/man/BetaBinom.html" class="external-link">pbbinom</a></span><span class="op">(</span><span class="va">need_tn</span> <span class="op">-</span> <span class="fl">1</span>, <span class="fl">500</span> <span class="op">-</span> <span class="va">k</span>, <span class="fl">137.1</span>, <span class="fl">16.1</span>, lower.tail <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -417,8 +467,11 @@ for success
 <span><span class="co">#&gt; [1] 0.05112563</span></span></code></pre></div>
 </details><p>The predictive probability of joint success
 (<code>ppp_succ_both</code>) is 5.113%. This exceeds 5%, so the trial
-continues. In this simulated trial, both posterior criteria were first
-met at 700 participants.</p>
+continues. At 250 participants, the posterior probability that
+specificity exceeds 0.90 is 81.23%, still short of 98.5%. The updated
+predictive probability of joint success at 700 is 29.97%, so recruitment
+continues. Both posterior criteria are first met at 700
+participants.</p>
 <details><summary>
 Follow the trial from 200 to 700 participants with exact prediction
 </summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
@@ -436,9 +489,10 @@ Follow the trial from 200 to 700 participants with exact prediction
 <span><span class="co">#&gt;  600 132 433 35  0 0.9731016    0.43276239</span></span>
 <span><span class="co">#&gt;  650 146 466 38  0 0.9743464    0.30083404</span></span>
 <span><span class="co">#&gt;  700 158 503 39  0 0.9896050            NA</span></span></code></pre></div>
-</details><p>Exact prediction uses no random draws. With MC prediction the same
-interim data can lead to different decisions. For example, the
-probability that at most 499 of 10,000 draws predict success is</p>
+</details><p>At the first analysis, the exact prediction of 5.113% and the MC
+estimate of 4.69% fell on opposite sides of the 5% futility threshold.
+Given those same 200 participants, we can calculate the probability that
+at most 499 of 10,000 draws predict success.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">q</span> <span class="op">&lt;-</span> <span class="va">interim</span><span class="op">$</span><span class="va">ppp_succ_both</span></span>
 <span><span class="va">prob_stop</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">pbinom</a></span><span class="op">(</span><span class="fl">499</span>, size <span class="op">=</span> <span class="fl">10000</span>, prob <span class="op">=</span> <span class="va">q</span><span class="op">)</span></span>
@@ -455,16 +509,34 @@ prediction would recommend continuing every time.</p>
 <p>We retain <code>method = "exact"</code> and change to
 <code>evaluation = "numerical"</code>. These are the defaults in
 <code><a href="../reference/oc_grid.html">oc_grid()</a></code>. We calculate the probability of reaching each
-possible table at each analysis without having stopped earlier. For true
-prevalence, sensitivity, and specificity <span class="math inline">(p,s,c)</span>, the probabilities of a true
-positive, false negative, true negative, and false positive for the next
-participant are</p>
-<p><span class="math display">
-ps,\quad p(1-s),\quad (1-p)c,\quad (1-p)(1-c).
-</span></p>
-<p>In our example, these probabilities are 0.20, 0, 0.72, and 0.08. They
-determine the multinomial distribution of the first 200 observations and
-of each subsequent group of 50.</p>
+possible table at each analysis without having stopped earlier. This
+calculation requires no simulated participants or predictive draws.</p>
+<p>For the next participant, the four possible pairs of results have the
+following probabilities under the specificity null (<span class="math inline">p=0.20</span>, <span class="math inline">s=1</span>,
+and <span class="math inline">c=0.90</span>).</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">GeneSearch result</th>
+<th align="right">Histology positive</th>
+<th align="right">Histology negative</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Positive</td>
+<td align="right"><span class="math inline">ps = 0.20</span></td>
+<td align="right"><span class="math inline">(1-p)(1-c) =
+0.08</span></td>
+</tr>
+<tr class="even">
+<td align="left">Negative</td>
+<td align="right"><span class="math inline">p(1-s) = 0</span></td>
+<td align="right"><span class="math inline">(1-p)c = 0.72</span></td>
+</tr>
+</tbody>
+</table>
+<p>These probabilities determine the multinomial distribution of the
+counts for the first 200 participants and for each subsequent group of
+50.</p>
 <p>Let <span class="math inline">a_j(d)</span> be the probability of
 reaching analysis <span class="math inline">j</span> with table <span class="math inline">d</span> and no earlier stop. Let <span class="math inline">I_j(d)</span> indicate that the minimum counts and
 both posterior success criteria are met. The probability of first
@@ -501,12 +573,20 @@ each analysis.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">exact</span><span class="op">$</span><span class="va">by_look</span><span class="op">$</span><span class="va">success</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.05927491</span></span>
 <span><span class="va">exact</span><span class="op">$</span><span class="va">summary</span><span class="op">$</span><span class="va">n_avg</span></span>
-<span><span class="co">#&gt; [1] 311.1227</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 311.1227</span></span>
+<span><span class="va">exact</span><span class="op">$</span><span class="va">summary</span><span class="op">$</span><span class="va">truncation_bound</span></span>
+<span><span class="co">#&gt; [1] 3.95079e-13</span></span></code></pre></div>
 <p>The probability of success is returned as <code>power</code>. Here it
-is the type I error rate. To save computation, the package can omit very
-unlikely counts. In this example, the resulting error in the probability
-of success is less than <span class="math inline">10^{-12}</span>, apart
-from floating-point rounding.</p>
+is the type I error rate. To save time,
+<code><a href="../reference/operating_characteristics.html">operating_characteristics()</a></code> can omit very unlikely counts
+of histology positives, false negatives, and false positives. Setting
+<code>tol = 0</code> retains all possible counts.</p>
+<p>The reported <code>truncation_bound</code> is an upper limit on the
+absolute difference in the probability of success compared with
+retaining all counts (<code>tol = 0</code>). Here the difference due to
+omitting counts is less than <span class="math inline">4 \times
+10^{-13}</span> on the probability scale. This bound excludes
+floating-point rounding.</p>
 </div>
 </div>
 <div class="section level2">
@@ -561,8 +641,17 @@ same 20,000 trials.</p>
 <p>Under this partial null, the numerical calculation gives a mean
 sample size of 311.1 participants, well below the maximum of 700. Most
 trials (93.13%) stop for futility.</p>
-<p>The first two rows differ only in how we predict success. We can
-compare their decisions for each simulated trial.</p>
+<p>All three approaches use the same analysis times, minimum counts,
+posterior thresholds, and 5% futility threshold. They differ in the
+probability compared with 5% and in how the operating characteristics
+are calculated.</p>
+<div class="section level3">
+<h3 id="changing-the-prediction-method">Changing the prediction method<a class="anchor" aria-label="anchor" href="#changing-the-prediction-method"></a>
+</h3>
+<p><code>adaptDiag MC</code> compares the estimate <span class="math inline">\widehat q</span> with 5%, whereas
+<code>adaptDiag exact</code> compares <span class="math inline">q(D)</span> with 5%. The two can lead to different
+decisions for the same interim data, as in trial 211. We compare the
+final outcomes of the paired trials below.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>MC <span class="op">=</span> <span class="va">mc_success</span>, Exact <span class="op">=</span> <span class="va">exact_success</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        Exact</span></span>
@@ -573,12 +662,20 @@ compare their decisions for each simulated trial.</p>
 succeeded only under exact prediction, including trial 211, and 1
 succeeded only under MC prediction. The net difference was two
 successes, or 0.010 percentage points.</p>
-<p>The last two rows use the same stopping rule. With exact prediction,
-uncertainty in the simulation estimate arises from the finite number of
-simulated trials. If <span class="math inline">W_i</span> indicates
-success at any analysis of trial <span class="math inline">i</span>, the
-estimated probability of success and its Monte Carlo standard error for
-<span class="math inline">M</span> independent trials are</p>
+</div>
+<div class="section level3">
+<h3 id="changing-the-evaluation-method">Changing the evaluation method<a class="anchor" aria-label="anchor" href="#changing-the-evaluation-method"></a>
+</h3>
+<p><code>adaptDiag exact</code> and <code>adaptDiag numerical</code>
+both compare <span class="math inline">q(D)</span> with 5% and make the
+same decision for any given interim table. With
+<code>adaptDiag exact</code> we estimate the type I error rate from a
+finite sample of simulated trials. With <code>adaptDiag numerical</code>
+we sum the probabilities of first declaring success at each
+analysis.</p>
+<p>If <span class="math inline">W_i</span> indicates success at any
+analysis of trial <span class="math inline">i</span>, the simulation
+estimate and its Monte Carlo standard error for <span class="math inline">M</span> independent trials are</p>
 <p><span class="math display">
 \widehat{\pi} = \frac{1}{M}\sum_{i=1}^{M} W_i,\qquad
 \widehat{\mathrm{SE}}(\widehat{\pi}) =
@@ -595,11 +692,137 @@ differs from this estimate by 0.74 Monte Carlo standard errors.
 Increasing <code>n_trials</code> reduces simulation uncertainty.
 Increasing <code>n_mc</code> affects only MC prediction within a
 trial.</p>
+</div>
+<div class="section level3">
+<h3 id="computing-time">Computing time<a class="anchor" aria-label="anchor" href="#computing-time"></a>
+</h3>
+<p>We timed three complete calls to <code><a href="../reference/oc_grid.html">oc_grid()</a></code> for each
+approach under the specificity null at 20% prevalence. The bundled
+timings were obtained on one core of an Apple M2 Pro using R 4.5.3 and
+<code>adaptDiag</code> 0.2.0.</p>
+<p>For timing only, we generated 1,000 trials per simulation run. The
+type I error estimates above use the original 20,000 paired trials. The
+MC approach used 10,000 predictive draws per interim analysis. Both
+simulation methods calculate predictions at all planned interim
+analyses, even after a trial would have stopped. This allows us to
+compare several stopping rules on the same simulated data.</p>
+<details><summary>
+Time the three approaches in R
+</summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">evaluate_design</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">method</span>, <span class="va">evaluation</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/oc_grid.html">oc_grid</a></span><span class="op">(</span></span>
+<span>    sens_true <span class="op">=</span> <span class="fl">1</span>, spec_true <span class="op">=</span> <span class="fl">0.90</span>, prev_true <span class="op">=</span> <span class="fl">0.20</span>,</span>
+<span>    endpoint <span class="op">=</span> <span class="st">"both"</span>, sens_pg <span class="op">=</span> <span class="fl">0.70</span>, spec_pg <span class="op">=</span> <span class="fl">0.90</span>,</span>
+<span>    succ_sens <span class="op">=</span> <span class="fl">0.985</span>, succ_spec <span class="op">=</span> <span class="fl">0.985</span>,</span>
+<span>    n_at_looks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">700</span>, <span class="fl">50</span><span class="op">)</span>, min_pos <span class="op">=</span> <span class="fl">35</span>, min_neg <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>    fut <span class="op">=</span> <span class="fl">0.05</span>, method <span class="op">=</span> <span class="va">method</span>, evaluation <span class="op">=</span> <span class="va">evaluation</span>, <span class="va">...</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">seeds</span> <span class="op">&lt;-</span> <span class="fl">81401</span><span class="op">:</span><span class="fl">81403</span></span>
+<span><span class="va">timings</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>seed <span class="op">=</span> <span class="va">seeds</span>, mc <span class="op">=</span> <span class="cn">NA_real_</span>, exact <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
+<span>                      numerical <span class="op">=</span> <span class="cn">NA_real_</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">seeds</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">timings</span><span class="op">$</span><span class="va">mc</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span></span>
+<span>    <span class="fu">evaluate_design</span><span class="op">(</span><span class="st">"mc"</span>, <span class="st">"simulation"</span>, n_trials <span class="op">=</span> <span class="fl">1000</span>, n_mc <span class="op">=</span> <span class="fl">10000</span>,</span>
+<span>                    seed <span class="op">=</span> <span class="va">seeds</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span>  <span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
+<span></span>
+<span>  <span class="va">timings</span><span class="op">$</span><span class="va">exact</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span></span>
+<span>    <span class="fu">evaluate_design</span><span class="op">(</span><span class="st">"exact"</span>, <span class="st">"simulation"</span>, n_trials <span class="op">=</span> <span class="fl">1000</span>,</span>
+<span>                    seed <span class="op">=</span> <span class="va">seeds</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span>  <span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
+<span></span>
+<span>  <span class="va">timings</span><span class="op">$</span><span class="va">numerical</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span></span>
+<span>    <span class="fu">evaluate_design</span><span class="op">(</span><span class="st">"exact"</span>, <span class="st">"numerical"</span><span class="op">)</span></span>
+<span>  <span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+</details><table class="table">
+<caption>Elapsed time in seconds for three runs of each
+approach.</caption>
+<thead><tr class="header">
+<th align="left">Approach</th>
+<th align="right">Median</th>
+<th align="right">Minimum</th>
+<th align="right">Maximum</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">adaptDiag MC</td>
+<td align="right">53.27</td>
+<td align="right">52.96</td>
+<td align="right">54.15</td>
+</tr>
+<tr class="even">
+<td align="left">adaptDiag exact</td>
+<td align="right">1.28</td>
+<td align="right">1.22</td>
+<td align="right">1.33</td>
+</tr>
+<tr class="odd">
+<td align="left">adaptDiag numerical</td>
+<td align="right">5.44</td>
+<td align="right">5.33</td>
+<td align="right">5.54</td>
+</tr>
+</tbody>
+</table>
+<p>For this design, simulation with MC prediction took about 42 times as
+long as simulation with exact prediction. The timings depend on the
+design and the computer.</p>
+<p>Computing time alone can be misleading. With 1,000 simulated trials
+and a type I error rate near 6%, the Monte Carlo standard error is about
+0.75 percentage points. Increasing the number of trials improves
+precision at the cost of longer runs. Numerical evaluation has no
+simulation uncertainty and its running time is independent of the number
+of trials used for comparison.</p>
+</div>
+<div class="section level3">
+<h3 id="choosing-an-approach">Choosing an approach<a class="anchor" aria-label="anchor" href="#choosing-an-approach"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="23%">
+<col width="37%">
+<col width="39%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Approach</th>
+<th align="left">When to use it</th>
+<th align="left">Main limitation</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>adaptDiag MC</code></td>
+<td align="left">Assess a trial that will use a fixed number of
+predictive draws, as in the GeneSearch example of Broglio et
+al. (2014).</td>
+<td align="left">Repeated draws take time and can change the decision
+near the futility threshold.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>adaptDiag exact</code></td>
+<td align="left">Examine individual simulated trials or compare stopping
+rules on the same participants, with a repeatable prediction for each
+table.</td>
+<td align="left">Estimates of power and type I error still have
+simulation uncertainty.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>adaptDiag numerical</code></td>
+<td align="left">Calculate power, type I error, and mean sample size
+without simulation uncertainty.</td>
+<td align="left">The calculation can require substantial memory for
+large designs and does not produce individual trial histories.</td>
+</tr>
+</tbody>
+</table>
 <p>The <a href="julian.html#type-i-error-under-the-two-partial-nulls">GeneSearch
 vignette</a> considers both partial nulls and the effect of prevalence.
 The <a href="type1-error.html">sensitivity vignette</a> illustrates how
 to choose a posterior success threshold for a single primary
 endpoint.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="reference">Reference<a class="anchor" aria-label="anchor" href="#reference"></a>
