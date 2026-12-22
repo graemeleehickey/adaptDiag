@@ -36,9 +36,13 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/julian.html">Evaluating sensitivity and specificity for the GeneSearch assay</a></li>
-    <li><a class="dropdown-item" href="articles/type1-error.html">Calibrating a success threshold for sensitivity</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Methodology</h6></li>
     <li><a class="dropdown-item" href="articles/technical-details.html">Adaptive sample size selection for diagnostic accuracy trials</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Worked examples</h6></li>
+    <li><a class="dropdown-item" href="articles/julian.html">Evaluating sensitivity and specificity for the GeneSearch assay</a></li>
+    <li><a class="dropdown-item" href="articles/type1-error.html">Calibrating a success threshold for sensitivity</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -416,6 +420,27 @@
 <div class="section level2">
 <h2 id="vignettes">Vignettes<a class="anchor" aria-label="anchor" href="#vignettes"></a>
 </h2>
+<div class="section level3">
+<h3 id="methodology">Methodology<a class="anchor" aria-label="anchor" href="#methodology"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th align="left">Vignette</th>
+<th align="left">R command</th>
+</tr></thead>
+<tbody><tr>
+<td align="left"><a href="https://graemeleehickey.github.io/adaptDiag/articles/technical-details.html">Adaptive sample size selection for diagnostic accuracy trials</a></td>
+<td align="left"><code><a href="articles/technical-details.html">vignette("technical-details", package = "adaptDiag")</a></code></td>
+</tr></tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="worked-examples">Worked examples<a class="anchor" aria-label="anchor" href="#worked-examples"></a>
+</h3>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -434,13 +459,10 @@
 <td align="left"><a href="https://graemeleehickey.github.io/adaptDiag/articles/type1-error.html">Calibrating a success threshold for sensitivity</a></td>
 <td align="left"><code><a href="articles/type1-error.html">vignette("type1-error", package = "adaptDiag")</a></code></td>
 </tr>
-<tr>
-<td align="left"><a href="https://graemeleehickey.github.io/adaptDiag/articles/technical-details.html">Adaptive sample size selection for diagnostic accuracy trials</a></td>
-<td align="left"><code><a href="articles/technical-details.html">vignette("technical-details", package = "adaptDiag")</a></code></td>
-</tr>
 </tbody>
 </table>
 <p>The GeneSearch vignette uses 80,000 paired trials to compare <code>adaptDiag</code> with the R code in the Appendix to Broglio et al. (2014). The package includes the paired outcomes and the code to analyse them. The original simulation code is available in the paper.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="reference">Reference<a class="anchor" aria-label="anchor" href="#reference"></a>
