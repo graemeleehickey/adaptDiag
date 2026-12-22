@@ -62,87 +62,89 @@ trials <- broglio$trials
 ```
 
 We made one minor change to run their code with VGAM 1.1-15. We used
-`rbetabinom.ab()` in place of `rbetabin.ab()`. In `adaptDiag` version
-0.2.0, we specified `method = "mc"` in
-[`analyse_interim()`](https://graemeleehickey.github.io/adaptDiag/reference/analyse_interim.md).
-The two Monte Carlo (MC) implementations (Broglio et al.’s code and
-`adaptDiag`) used independent sets of 10,000 predictive draws at each
-eligible interim analysis.
+`rbetabinom.ab()` in place of `rbetabin.ab()`. We compared their results
+with those from `adaptDiag` version 0.2.0.
 
-We also analysed each trial using the default exact prediction in
-`adaptDiag`. At each eligible interim analysis without success,
-`adaptDiag` sums over the possible future outcomes to calculate the
-probability of meeting both criteria at 700 participants. This
-probability determines whether the trial stops for futility. For all
-three analyses, the estimated type I error rate is the proportion of
-simulated trials that declare joint success.
+### Prediction within a trial
 
-### How is futility assessed?
+At an eligible interim analysis without success, what is the probability
+of meeting both criteria at 700 participants, given the data so far? We
+use this predictive probability to decide whether to stop for futility.
 
-Section 6 of Broglio et al. (2014) describes stopping for futility when
-the predictive probability is below 5%. Their R code includes equality.
-With 10,000 draws, the two conventions differ only when exactly 500
-draws predict success. The paper does not specify how ties were handled
-in the simulations underlying the reported error rate.
+- With Monte Carlo (MC) prediction, we simulate 10,000 possible
+  completions of the trial and calculate the proportion that meet both
+  criteria. The two implementations (Broglio et al.’s code and
+  [`analyse_interim()`](https://graemeleehickey.github.io/adaptDiag/reference/analyse_interim.md)
+  in `adaptDiag` with `method = "mc"`) use independent predictive draws.
+- With exact prediction (`method = "exact"`), `adaptDiag` sums the
+  beta-binomial probabilities of the possible future outcomes that meet
+  both criteria. There are no random draws in this calculation.
 
-The authors explain in their code that drawing zero additional histology
-positives caused an error. They substitute one positive before
-simulating the number of true positives. Although the comments indicate
-that they intended to restore the zero, the code checks for zeros after
-replacing them. In `adaptDiag`, zero additional histology positives
-imply zero additional true positives, so the sensitivity posterior stays
-unchanged.
+### Evaluation of type I error across trials
 
-We can also calculate the type I error rate numerically using
+Under each partial null, how often would a trial declare joint success
+at any of the 11 analyses? We can answer this question in two ways.
+
+- By simulation, we count how many of the 20,000 trials in each scenario
+  declare joint success. Even with exact prediction within each trial,
+  this estimate has Monte Carlo uncertainty because we simulated the
+  participants and their test results.
+- By numerical evaluation, we calculate the probability of first
+  declaring success at each analysis and add these probabilities.
+  [`oc_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/oc_grid.md)
+  calls
+  [`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md)
+  to do this without simulating trials.
+
+In
 [`oc_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/oc_grid.md),
-which calls
-[`operating_characteristics()`](https://graemeleehickey.github.io/adaptDiag/reference/operating_characteristics.md).
-If the predictive probability of joint success is q, the number of
-successful draws follows a \mathrm{Binomial}(10000, q) distribution.
-With `method = "mc"`, the numerical calculation averages over this
-distribution and the possible trial outcomes without simulating either.
-Here we retain the way `adaptDiag` handles zero positives and vary only
-the treatment of ties.
-
-Since `adaptDiag` stops when the proportion of successful draws is
-strictly below `fut`, we specify the first count that allows recruitment
-to continue. This is 500 for the rule in the text and 501 for the rule
-in the code.
+`method` specifies how the trial assesses futility and `evaluation`
+specifies how we calculate its operating characteristics. We use exact
+prediction and numerical evaluation below. As in Section 6 of Broglio et
+al. (2014), the trial stops for futility when the predictive probability
+is below 5%.
 
 ``` r
 
-published_null <- function(sensitivity, specificity, null) {
-  continue_at <- c(500, 501)
+published_null <- function(sensitivity, specificity, null, ...) {
   results <- oc_grid(
     sens_true = sensitivity, spec_true = specificity, prev_true = c(0.10, 0.20),
     endpoint = "both", sens_pg = 0.70, spec_pg = 0.90,
     succ_sens = 0.985, succ_spec = 0.985,
     n_at_looks = seq(200, 700, 50), min_pos = 35, min_neg = 0,
-    fut = continue_at / 10000, method = "mc", n_mc = 10000L
+    evaluation = "numerical", ...
   )
   data.frame(
     prevalence = results$prev_true, null = null,
-    continue_at = round(results$fut * results$n_mc),
-    type1_error = results$power
+    method = results$method, fut = results$fut, n_mc = results$n_mc,
+    type1_error = results$power, bound = results$truncation_bound
   )
 }
 ```
 
 ``` r
 
-published <- rbind(
-  published_null(0.70, 1.00, "Sensitivity"),
-  published_null(1.00, 0.90, "Specificity")
+published_exact <- rbind(
+  published_null(0.70, 1.00, "Sensitivity", method = "exact", fut = 0.05),
+  published_null(1.00, 0.90, "Specificity", method = "exact", fut = 0.05)
 )
 ```
 
 ### Type I error under the two partial nulls
 
-The first three estimates in each row come from the paired trials. The
-last column gives the numerical result from
+The first three estimates in each row use the same 20,000 simulated
+trials. The 95% exact binomial confidence intervals refer to the
+simulations using Broglio et al.’s code.
+
+The last two columns both use exact prediction and the same 5% futility
+threshold. For “adaptDiag exact”, we used
+[`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
+and
+[`summarise_trials()`](https://graemeleehickey.github.io/adaptDiag/reference/summarise_trials.md)
+to estimate type I error by simulation. For “adaptDiag numerical”, we
+used
 [`oc_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/oc_grid.md)
-using the tie convention in Broglio et al.’s code. The 95% exact
-binomial confidence intervals refer to the simulations using their code.
+to calculate it without simulation.
 
 Calculate the estimates and compare decisions for the same trial
 
@@ -163,49 +165,105 @@ for (i in seq_len(nrow(scenarios))) {
     prevalence = settings$prevalence,
     null = ifelse(settings$sensitivity == 0.70, "Sensitivity", "Specificity"),
     broglio = mean(broglio_success), lower = ci[1], upper = ci[2],
-    mc = mean(mc_success), exact = mean(exact_success)
+    mc = mean(mc_success), exact = mean(exact_success),
+    successes = sum(exact_success), trials = nrow(results)
   )
   estimates <- rbind(estimates, row)
 }
 
-numerical <- subset(published, continue_at == 501)
-estimates <- merge(estimates, numerical, by = c("prevalence", "null"))
+estimates <- merge(estimates, published_exact, by = c("prevalence", "null"))
+sens20 <- subset(estimates, prevalence == 0.20 & null == "Sensitivity")
+mcse <- with(sens20, sqrt(exact * (1 - exact) / trials))
 ```
 
 ``` r
 
 # Compare joint success using the two sets of Monte Carlo predictions.
 discordant <- (trials$vgam == 3) != (trials$mc == 3)
-
-# Compare < 0.05 with <= 0.05 on the same adaptDiag predictions.
-changed_n <- trials$n_mc != trials$n_inclusive
-changed_success <- (trials$mc == 3) != (trials$inclusive == 3)
 ```
 
-| Prevalence | Null | Broglio (95% CI) | adaptDiag MC | adaptDiag exact | oc_grid() |
+| Prevalence | Null | Broglio MC (95% CI) | adaptDiag MC | adaptDiag exact | adaptDiag numerical |
 |---:|:---|---:|---:|---:|---:|
-| 10% | Sensitivity | 4.505% (4.22–4.80%) | 4.510% | 4.505% | 4.509% |
-| 10% | Specificity | 4.155% (3.88–4.44%) | 4.155% | 4.155% | 4.190% |
+| 10% | Sensitivity | 4.505% (4.22–4.80%) | 4.510% | 4.505% | 4.507% |
+| 10% | Specificity | 4.155% (3.88–4.44%) | 4.155% | 4.155% | 4.191% |
 | 20% | Sensitivity | 5.970% (5.65–6.31%) | 5.980% | 5.980% | 5.788% |
-| 20% | Specificity | 5.795% (5.48–6.13%) | 5.795% | 5.805% | 5.926% |
+| 20% | Specificity | 5.795% (5.48–6.13%) | 5.795% | 5.805% | 5.927% |
+
+Under the sensitivity null at 20% prevalence, 1,196 of the 20,000
+simulated trials declared success with exact prediction. This gives an
+estimated type I error rate of 5.980% (Monte Carlo standard error 0.17
+percentage points). The numerical calculation for the same stopping rule
+gives 5.788%.
 
 Under both partial nulls, the 95% confidence intervals for the Broglio
 estimates lie entirely below 5% at 10% prevalence and entirely above 5%
-at 20% prevalence. All four numerical results fall within the
-corresponding intervals.
+at 20% prevalence.
 
 The largest absolute difference between the Broglio and `adaptDiag` MC
 estimates was 0.010 percentage points. The two implementations disagreed
 on joint success in only 9 of 80,000 pairs. In each case, one stopped
 for futility and the other continued to a later success.
 
-How much do ties matter? Changing `fut` from `500 / 10000` to
-`501 / 10000` in
+### How does Broglio et al.’s MC rule handle ties?
+
+Section 6 of Broglio et al. (2014) describes stopping for futility below
+5%. Their R code includes equality. With 10,000 predictive draws, the
+two conventions differ only when exactly 500 draws predict success. The
+paper does not specify how ties were handled in the simulations
+underlying the reported error rate.
+
+``` r
+
+# Compare < 0.05 with <= 0.05 on the same adaptDiag MC predictions.
+changed_n <- trials$n_mc != trials$n_inclusive
+changed_success <- (trials$mc == 3) != (trials$inclusive == 3)
+```
+
+Including equality stopped 68 trials earlier. All 80,000 trials retained
+the same success or failure decision.
+
+We can also evaluate both MC rules numerically. If the predictive
+probability of joint success is q, the number of successful draws
+follows a \mathrm{Binomial}(10000, q) distribution. With `method = "mc"`
+and `evaluation = "numerical"`,
 [`oc_grid()`](https://graemeleehickey.github.io/adaptDiag/reference/oc_grid.md)
-reduced the numerical error rate by less than 0.001 percentage points in
-each scenario. When we applied `<= 0.05` in place of `< 0.05` to the
-same `adaptDiag` predictions, 68 trials stopped earlier. All 80,000
-trials retained the same success or failure decision.
+averages over this distribution without generating predictive draws.
+Since `adaptDiag` stops strictly below `fut`, we specify the first count
+that allows recruitment to continue. This is 500 for the rule in the
+text and 501 for the rule in the code.
+
+Calculate the effect of including equality in the MC futility rule
+
+``` r
+
+cutoffs <- c(500, 501) / 10000
+published_mc <- rbind(
+  published_null(0.70, 1.00, "Sensitivity", method = "mc",
+                 fut = cutoffs, n_mc = 10000L),
+  published_null(1.00, 0.90, "Specificity", method = "mc",
+                 fut = cutoffs, n_mc = 10000L)
+)
+```
+
+``` r
+
+strict <- subset(published_mc, fut == 500 / 10000)
+inclusive <- subset(published_mc, fut == 501 / 10000)
+reduction <- 100 * (strict$type1_error - inclusive$type1_error)
+```
+
+The largest reduction in type I error from including equality was
+0.00047 percentage points. Both calculations use the usual `adaptDiag`
+treatment of zero additional histology positives to isolate the effect
+of ties.
+
+Broglio et al. explain in their code that drawing zero additional
+histology positives caused an error. They substitute one positive before
+simulating the number of true positives. Although the comments indicate
+that they intended to restore the zero, the code checks for zeros after
+replacing them. In `adaptDiag`, zero additional histology positives
+imply zero additional true positives, so the sensitivity posterior stays
+unchanged.
 
 ### Why does the type I error depend on prevalence?
 
@@ -292,14 +350,11 @@ results at each analysis.
     predictive probability of joint success at 700 is below 0.05. At
     700, declare failure if either criterion is unmet.
 
-By default,
+We first simulate trials using
 [`multi_trial()`](https://graemeleehickey.github.io/adaptDiag/reference/multi_trial.md)
-calculates the predictive probability of success by summing over the
-possible numbers of additional histology positives and the corresponding
-test results. This removes the variability of the 10,000 predictive
-draws at each interim analysis. We also evaluate [Broglio et al.’s MC
-rule](#numerical-check), which stops for futility with at most 500
-successful draws.
+with exact prediction. We then [evaluate the design
+numerically](#numerical-check) with exact prediction, with Broglio et
+al.’s MC rule, and without futility stopping.
 
 ``` r
 
@@ -482,11 +537,12 @@ the crossings more precisely.
 ## Numerical check of the stopping rules
 
 We evaluate 151 prevalences from 15% to 30% in steps of 0.1 percentage
-points. We use
+points. All three rules in this section are evaluated numerically. We
+use
 [`compare_rules()`](https://graemeleehickey.github.io/adaptDiag/reference/compare_rules.md)
 to calculate how much power, type I error, and mean enrolment change
-when we stop for futility (`fut = 0.05`) compared with continuing
-recruitment (`fut = 0`). Both rules allow early success.
+when we stop for futility using exact prediction (`fut = 0.05`) compared
+with continuing recruitment (`fut = 0`). Both rules allow early success.
 
 We also evaluate Broglio et al.’s MC rule with the revised minimum of 60
 positives. Here we include both features of their code. We stop for
