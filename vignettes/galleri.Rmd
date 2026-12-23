@@ -44,7 +44,6 @@ We consider the `adaptDiag` default ($a = 0.1$), the Jeffreys prior ($a = 0.5$),
 ```{r prior-comparison}
 library(adaptDiag)
 
-shapes <- c(0.1, 0.5, 1)
 observed <- function(a) {
   result <- analyse_interim(
     tp = 0, fn = 0, tn = 1248, fp = 6, n_max = 1254,
@@ -67,7 +66,7 @@ observed <- function(a) {
 The analysis includes no reference positives, so we set `min_pos = 0`. Setting `endpoint = "spec"` alone leaves the default requirement of one reference positive in place. At the maximum sample size `"late win"` denotes success.
 
 ```{r observed-results, eval = isTRUE(get0("refresh_results"))}
-single <- do.call(rbind, lapply(shapes, observed))
+single <- rbind(observed(0.1), observed(0.5), observed(1))
 ```
 
 ```{r observed-table, echo = FALSE}
@@ -127,7 +126,7 @@ compare_prior <- function(a) {
 The vignette uses the results in `galleri-results.rda` by default. Set `refresh: true` under `params` in the YAML header to recalculate both comparisons when knitting.
 
 ```{r two-looks, eval = isTRUE(get0("refresh_results"))}
-designs <- do.call(rbind, lapply(shapes, compare_prior))
+designs <- rbind(compare_prior(0.1), compare_prior(0.5), compare_prior(1))
 ```
 
 ```{r calibrated-table, echo = FALSE}

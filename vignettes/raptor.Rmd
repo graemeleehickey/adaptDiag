@@ -172,12 +172,16 @@ Neither probability reaches 0.975. Joint success is therefore impossible, even b
 Consider the last SD Biosensor table under the acceptable profile. We hold the observations fixed and assess four possible maximum sample sizes. This is a comparison of hypothetical designs. Choosing a new maximum after seeing the data would require a separate evaluation of the resulting stopping rule.
 
 ```{r maxima, eval = isTRUE(get0("refresh_results"))}
-limits <- c(500, 550, 600, 700)
-remaining <- do.call(rbind, lapply(limits, function(n) {
-  x <- assess(observed[6, ], 0.80, 0.95, n)
-  data.frame(maximum = n, additional = n - x$n,
-             predictive = x$ppp_succ_both, decision = x$decision)
-}))
+last <- subset(observed, device == "SD Biosensor" & positive == 150)
+remaining <- data.frame()
+for (maximum in c(500, 550, 600, 700)) {
+  result <- assess(last, 0.80, 0.95, maximum)
+  row <- data.frame(
+    maximum, additional = maximum - last$n,
+    predictive = result$ppp_succ_both, decision = result$decision
+  )
+  remaining <- rbind(remaining, row)
+}
 ```
 
 ```{r maxima-table, echo = FALSE}
@@ -193,8 +197,6 @@ The posterior evidence at 414 participants is identical in every row. Increasing
 ## Reference
 
 Fleming S, Mwandigha L, Fanshawe TR (2024). Practical and analytical considerations when performing interim analyses in diagnostic test accuracy studies. *Diagnostic and Prognostic Research*, **8**, 12. [doi:10.1186/s41512-024-00174-4](https://doi.org/10.1186/s41512-024-00174-4).
-
-Counts and target profiles adapted from Tables 3–5 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We derived the two error counts, calculated percentages, and applied the Bayesian rules described above.
 
 ```{r save-results, eval = isTRUE(get0("refresh_results")), include = FALSE}
 session <- capture.output(sessionInfo())

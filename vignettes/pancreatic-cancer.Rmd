@@ -62,7 +62,10 @@ plan_n <- function(p) {
   ceiling(max(required / fraction))
 }
 
-planned <- vapply(prevalence, plan_n, numeric(1))
+planned <- numeric(length(prevalence))
+for (i in seq_along(prevalence)) {
+  planned[i] <- plan_n(prevalence[i])
+}
 stopifnot(all(planned == published))
 ```
 
@@ -90,65 +93,77 @@ We impose an illustrative limit of 6,000 participants on re-estimation and use t
 <details>
 <summary>Calculate the revised sample sizes and average over the biopsy results</summary>
 
-For each possible pilot count we sum over the binomial distribution of additional biopsy positives. Conditional on both final reference counts, the numbers of correct classifications are independent binomials. We average their joint success probability over the pilot distribution. This accounts for random denominators, which the initial normal approximation replaces by their expectations.
+First we calculate the revised total for each possible number of biopsy positives in the pilot. With zero or 684 positives we retain the limit of 6,000.
 
-```{r blinded-designs, eval = isTRUE(get0("refresh_results"))}
+```{r revise-enrolment, eval = isTRUE(get0("refresh_results"))}
 pilot <- 684
 cap <- 6000
 m <- 0:pilot
 revised <- rep(cap, length(m))
-inside <- m > 0 & m < pilot
-target <- vapply(m[inside] / pilot, plan_n, numeric(1))
-revised[inside] <- pmin(cap, pmax(pilot, target))
-
-cap_probability <- vapply(prevalence, function(p) {
-  sum(dbinom(m[revised == cap], pilot, p))
-}, numeric(1))
-
-# Probability that the lower 95% confidence limit exceeds the goal
-logit_power <- function(n, goal, truth) {
-  if (n == 0) return(0)
-  x <- seq_len(n)  # Zero correct classifications can never pass.
-  lower <- rep(0.025^(1 / n), n)
-  i <- x < n
-  se <- sqrt(1 / x[i] + 1 / (n - x[i]))
-  lower[i] <- plogis(qlogis(x[i] / n) - qnorm(0.975) * se)
-  sum(dbinom(x[lower > goal], n, truth))
+for (i in seq_along(m)) {
+  if (m[i] > 0 && m[i] < pilot) {
+    target <- plan_n(m[i] / pilot)
+    revised[i] <- min(cap, max(pilot, target))
+  }
 }
+```
 
-# Tabulate once for each possible reference group size, starting at zero.
+Next we tabulate the probability that the lower confidence limit exceeds the goal for each possible reference group size. The first entry corresponds to zero participants, so we store the probability for a group of size `n` at position `n + 1`.
+
+```{r logit-probabilities, eval = isTRUE(get0("refresh_results"))}
 rejection <- function(goal, truth) {
-  vapply(0:cap, logit_power, numeric(1), goal = goal, truth = truth)
+  prob <- numeric(cap + 1)
+  for (n in 1:cap) {
+    x <- seq_len(n - 1)  # One or more correct, but not all
+    lower <- numeric(n)
+    lower[n] <- 0.025^(1 / n)  # Exact lower limit if all are correct
+    se <- sqrt(1 / x + 1 / (n - x))
+    lower[x] <- plogis(qlogis(x / n) - qnorm(0.975) * se)
+    passing <- which(lower > goal)
+    prob[n + 1] <- sum(dbinom(passing, n, truth))
+  }
+  prob
 }
 se_alt <- rejection(0.75, 0.81)
 sp_alt <- rejection(0.60, 0.66)
 se_null <- rejection(0.75, 0.75)
 sp_null <- rejection(0.60, 0.60)
+```
 
-conditional <- function(pos, neg, weight) {
-  c(power = sum(weight * se_alt[pos + 1] * sp_alt[neg + 1]),
+Given the final reference counts, the numbers of correct classifications are independent binomials. We multiply the two conditional powers and average over the possible numbers of new biopsy positives. For the fixed design all 1,367 participants are new. For blinded re-estimation we already know the pilot count.
+
+```{r blinded-designs, eval = isTRUE(get0("refresh_results"))}
+average_results <- function(n, p, pilot_n = 0, pilot_pos = 0) {
+  extra <- n - pilot_n
+  added <- 0:extra
+  weight <- dbinom(added, extra, p)
+  pos <- pilot_pos + added
+  neg <- n - pos
+  c(
+    power = sum(weight * se_alt[pos + 1] * sp_alt[neg + 1]),
     sens_null = sum(weight * se_null[pos + 1]),
-    spec_null = sum(weight * sp_null[neg + 1]))
+    spec_null = sum(weight * sp_null[neg + 1]),
+    mean_n = n
+  )
 }
 
-evaluate <- function(p) {
-  pos <- 0:1367
-  fixed <- conditional(pos, 1367 - pos, dbinom(pos, 1367, p))
-  after_pilot <- function(i) {
-    extra <- revised[i] - pilot
-    added <- 0:extra
-    total <- m[i] + added
-    conditional(total, revised[i] - total, dbinom(added, extra, p))
-  }
+fixed <- matrix(0, nrow = length(prevalence), ncol = 4)
+colnames(fixed) <- c("power", "sens_null", "spec_null", "mean_n")
+blinded <- fixed
+cap_probability <- numeric(length(prevalence))
+
+for (i in seq_along(prevalence)) {
+  p <- prevalence[i]
+  fixed[i, ] <- average_results(1367, p)
+
+  # Average the revised designs over the possible pilot counts.
   weights <- dbinom(m, pilot, p)
-  blinded <- drop(vapply(seq_along(m), after_pilot, numeric(3)) %*% weights)
-  rbind(fixed = c(fixed, mean_n = 1367),
-        blinded = c(blinded, mean_n = sum(weights * revised)))
+  cap_probability[i] <- sum(weights[revised == cap])
+  for (j in seq_along(m)) {
+    result <- average_results(revised[j], p, pilot_n = pilot, pilot_pos = m[j])
+    blinded[i, ] <- blinded[i, ] + weights[j] * result
+  }
 }
-
-reference <- lapply(prevalence, evaluate)
-fixed <- do.call(rbind, lapply(reference, function(x) x["fixed", ]))
-blinded <- do.call(rbind, lapply(reference, function(x) x["blinded", ]))
 ```
 
 </details>
@@ -196,8 +211,8 @@ spec_bound <- at_look(684, 1, 0.60) + at_look(1693, 1, 0.60)
 
 ```{r bound-table, echo = FALSE}
 bounds <- rbind(
-  apply(fixed[, c("sens_null", "spec_null")], 2, max),
-  apply(blinded[, c("sens_null", "spec_null")], 2, max),
+  c(max(fixed[, "sens_null"]), max(fixed[, "spec_null"])),
+  c(max(blinded[, "sens_null"]), max(blinded[, "spec_null"])),
   c(max(sens_bound), max(spec_bound))
 )
 knitr::kable(
@@ -239,7 +254,12 @@ adaptive_trial <- function(prevalence, seed) {
 ```
 
 ```{r simulate, eval = isTRUE(get0("refresh_results"))}
-adaptive <- do.call(rbind, Map(adaptive_trial, prevalence, 81001:81007))
+seeds <- 81001:81007
+adaptive <- data.frame()
+for (i in seq_along(prevalence)) {
+  result <- adaptive_trial(prevalence[i], seeds[i])
+  adaptive <- rbind(adaptive, result)
+}
 ```
 
 ```{r adaptive-table, echo = FALSE}
