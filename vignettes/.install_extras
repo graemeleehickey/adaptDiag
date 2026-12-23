@@ -1,2 +1,2 @@
-^vignettes/(julian|type1-error|technical-details)-results\.rda$
+^vignettes/(julian|type1-error|technical-details|pancreatic-cancer|raptor|galleri)-results\.rda$
 ^vignettes/broglio-pairs\.rds$

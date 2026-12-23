@@ -30,6 +30,7 @@
 * The GeneSearch vignette compares `adaptDiag` and the Appendix code of Broglio et al. (2014) using 80,000 paired trials under both partial nulls at 10% and 20% prevalence. The package includes the paired outcomes and the R code to analyse them. A second analysis assesses power and type I error at prevalences from 15% to 30% with a minimum of 60 histology positives and the original 11 analyses from 200 to 700 participants.
 * The sensitivity vignette illustrates how to bound type I error across all prevalences and assess power with binding futility.
 * The technical vignette explains adaptive sample size selection for sensitivity, specificity, or both. It uses a simulated GeneSearch trial to illustrate the Goldilocks stopping rules and compares three ways to evaluate the design.
+* Three new vignettes use published examples. The pancreatic cancer vignette compares fixed enrolment, blinded sample size re-estimation, and Bayesian early stopping. The RAPTOR-C19 vignette assesses futility using cumulative diagnostic tables. The Galleri vignette shows how the prior affects the number of false positives allowed for success before and after calibration.
 * The vignettes show the analysis code alongside the results and use saved calculations by default. Set `refresh: true` under `params` in the YAML header to rerun the `adaptDiag` calculations when knitting. The paired comparisons use the saved trial outcomes.
 * The help for `multi_trial()` distinguishes the default Beta(0.1, 0.1) prior from the Jeffreys prior, Beta(0.5, 0.5).
 

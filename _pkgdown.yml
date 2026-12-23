@@ -61,11 +61,18 @@ articles:
     contents:
       - technical-details
 
-  - title: Worked examples
-    navbar: Worked examples
+  - title: Study design
+    navbar: Study design
     contents:
       - julian
       - type1-error
+      - pancreatic-cancer
+
+  - title: Analysing observed results
+    navbar: Analysing observed results
+    contents:
+      - raptor
+      - galleri
 
 news:
   releases:

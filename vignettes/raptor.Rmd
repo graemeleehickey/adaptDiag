@@ -1,0 +1,206 @@
+---
+title: "Stopping for futility in RAPTOR-C19"
+params:
+  refresh: false
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+    math_method: mathml
+editor_options:
+  markdown:
+    wrap: none
+vignette: >
+  %\VignetteIndexEntry{Stopping for futility in RAPTOR-C19}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE, comment = "#>",
+  fig.width = 6.5, fig.height = 3.6, out.width = "100%", dpi = 144
+)
+results_file <- "raptor-results.rda"
+refresh_results <- params$refresh || !file.exists(results_file)
+if (!refresh_results) {
+  load(results_file)
+}
+pct <- function(x) sprintf("%.2f%%", 100 * x)
+```
+
+Should recruitment continue if estimated sensitivity and specificity both exceed their performance goals? In RAPTOR-C19, the SD Biosensor test correctly classified 124 of 150 PCR-positive participants and 260 of 264 PCR-negative participants. Both estimates exceed the goals of 80% and 95%. Whether we would continue also depends on the strength of evidence required for success and the number of participants we can still recruit.
+
+Fleming et al. (2024) used data from two SARS-CoV-2 antigen tests to illustrate group sequential stopping for futility. We apply a different, hypothetical Bayesian rule to the same cumulative tables. These are retrospective decisions. Neither set of rules governed recruitment in RAPTOR-C19.
+
+## Reconstructing the diagnostic tables
+
+The reference test was PCR. Fleming et al. considered analyses after approximately 50, 100, and 150 PCR-positive participants for each device. Daily reporting meant that the first two counts could exceed their targets. The two series contain different numbers of participants, so we assess each test separately.
+
+Table 5 of Fleming et al. gives the total number tested, the number of PCR positives, and the two correct classification counts. We derive the false negatives and false positives by subtraction.
+
+```{r observed}
+library(adaptDiag)
+
+observed <- data.frame(
+  device = rep(c("BD Veritor", "SD Biosensor"), each = 3),
+  n = c(167, 278, 378, 136, 306, 414),
+  positive = c(52, 103, 150, 53, 103, 150),
+  tp = c(38, 78, 118, 47, 87, 124),
+  tn = c(113, 172, 225, 81, 199, 260)
+)
+observed$fn <- with(observed, positive - tp)
+observed$fp <- with(observed, n - positive - tn)
+```
+
+```{r observed-table, echo = FALSE}
+knitr::kable(
+  with(observed, data.frame(
+    Device = device, N = n, TP = tp, FN = fn, TN = tn, FP = fp,
+    Sensitivity = pct(tp / positive), Specificity = pct(tn / (n - positive))
+  )), align = c("l", rep("r", 7))
+)
+```
+
+## Two questions about futility
+
+Fleming et al. asked whether there was sufficient evidence that **either** sensitivity or specificity fell short of its goal. Their exact group sequential analysis considered two target product profiles (Tables 3 and 4).
+
+| Profile | Sensitivity | Specificity | Published decision for both devices |
+|:--|--:|--:|:--|
+| Acceptable | 80% | 95% | No early termination |
+| Desirable | 97% | 99% | Stop at the first analysis |
+
+We ask how likely it is that **both** endpoints will meet prespecified posterior criteria at maximum enrolment. The published target of 150 PCR positives at an assumed prevalence of 30% corresponds to an expected total of 500 participants. We use 500 as a fixed maximum. This changes the design because the final number of PCR positives is now random. All six observed tables occur before this maximum.
+
+For each device we assume independent participants, constant accuracy and prevalence, and complete paired results at each analysis. We use independent Beta(0.1, 0.1) priors for sensitivity, specificity, and prevalence. We require at least one participant in each reference group.
+
+1. Stop for success if the posterior probability of exceeding each goal is at least 0.975 at the same analysis.
+2. Otherwise, stop for futility if the predictive probability of meeting both criteria at 500 is below 5%.
+3. Otherwise, continue. At 500 participants, the trial ends whether or not it succeeds.
+
+The thresholds are illustrative. We have not calibrated the type I error or power of a prospective study. The [methodology vignette](technical-details.html) explains the beta-binomial prediction. The examples below use saved results by default. Set `refresh: true` under `params` in the YAML header to repeat the calculations when knitting.
+
+## First analysis of BD Veritor
+
+We supply a single cumulative table to `analyse_interim()`. The function takes the four cell counts, so it needs neither participant records nor their order within the analysis.
+
+```{r analyse}
+assess <- function(x, sens_goal, spec_goal, maximum) {
+  analyse_interim(
+    tp = x$tp, tn = x$tn, fp = x$fp, fn = x$fn, n_max = maximum,
+    endpoint = "both", sens_pg = sens_goal, spec_pg = spec_goal,
+    prior_sens = c(0.1, 0.1), prior_spec = c(0.1, 0.1),
+    prior_prev = c(0.1, 0.1), succ_sens = 0.975, succ_spec = 0.975,
+    min_pos = 1, min_neg = 1, fut = 0.05, method = "exact"
+  )
+}
+```
+
+```{r first-table, eval = isTRUE(get0("refresh_results"))}
+first <- assess(observed[1, ], 0.80, 0.95, 500)
+```
+
+```{r first-display}
+first[c("pp_sens", "pp_spec", "ppp_succ_both", "decision")]
+```
+
+With only 38 true positives among 52 PCR positives, the posterior probability that sensitivity exceeds 80% is `r pct(first$pp_sens)`. Specificity already meets its posterior criterion (`r pct(first$pp_spec)`). The predictive probability of demonstrating both by 500 participants is only `r sprintf("%.3f%%", 100 * first$ppp_succ_both)`. We would stop for futility.
+
+## Following each device until a decision
+
+`analyse_interim()` has no information about earlier analyses. To avoid counting later observations after a stop, we process each series in order and finish at the first decision.
+
+```{r follow-device}
+follow_device <- function(tables, sens_goal, spec_goal) {
+  path <- data.frame()
+  for (i in seq_len(nrow(tables))) {
+    result <- assess(tables[i, ], sens_goal, spec_goal, 500)
+    path <- rbind(path, data.frame(device = tables$device[i], result))
+    if (result$decision != "continue") break
+  }
+  path
+}
+
+profile <- function(sens_goal, spec_goal) {
+  rbind(
+    follow_device(subset(observed, device == "BD Veritor"), sens_goal, spec_goal),
+    follow_device(subset(observed, device == "SD Biosensor"), sens_goal, spec_goal)
+  )
+}
+```
+
+```{r both-profiles, eval = isTRUE(get0("refresh_results"))}
+acceptable <- profile(0.80, 0.95)
+desirable <- profile(0.97, 0.99)
+```
+
+### Acceptable profile
+
+The first two probabilities refer to the evidence **now**. The third predicts joint success **at 500**.
+
+```{r path-table, echo = FALSE}
+knitr::kable(
+  with(acceptable, data.frame(
+    device, n, pct(pp_sens), pct(pp_spec), pct(ppp_succ_both), decision
+  )),
+  col.names = c("Device", "N", "Pr(Se > 80%)", "Pr(Sp > 95%)", "Predictive", "Decision"),
+  align = c("l", rep("r", 4), "l")
+)
+```
+
+SD Biosensor would continue twice. By 414 participants the observed sensitivity is still above 80%, but the posterior probability that it exceeds 80% is only `r pct(tail(acceptable$pp_sens, 1))`. With 86 participants remaining, the predictive probability of joint success has fallen to `r pct(tail(acceptable$ppp_succ_both, 1))`.
+
+This explains why the two approaches can disagree. There is little evidence that sensitivity is *below* 80%, yet little prospect of accumulating enough evidence to demonstrate that it is *above* 80% within the remaining sample.
+
+### Desirable profile
+
+```{r desirable-display}
+desirable[c("device", "n", "ppp_succ_both", "decision")]
+```
+
+Both approaches stop at the first analysis. Each device has already produced two false positives. Even if every remaining participant were PCR negative and classified correctly, could either device demonstrate specificity above 99%?
+
+```{r best-case}
+with(desirable, pbeta(0.99, 0.1 + tn + (500 - n), 0.1 + fp, lower.tail = FALSE))
+```
+
+Neither probability reaches 0.975. Joint success is therefore impossible, even before considering sensitivity.
+
+## How much does the recruitment limit matter?
+
+Consider the last SD Biosensor table under the acceptable profile. We hold the observations fixed and assess four possible maximum sample sizes. This is a comparison of hypothetical designs. Choosing a new maximum after seeing the data would require a separate evaluation of the resulting stopping rule.
+
+```{r maxima, eval = isTRUE(get0("refresh_results"))}
+limits <- c(500, 550, 600, 700)
+remaining <- do.call(rbind, lapply(limits, function(n) {
+  x <- assess(observed[6, ], 0.80, 0.95, n)
+  data.frame(maximum = n, additional = n - x$n,
+             predictive = x$ppp_succ_both, decision = x$decision)
+}))
+```
+
+```{r maxima-table, echo = FALSE}
+knitr::kable(
+  transform(remaining, predictive = pct(predictive)),
+  col.names = c("Maximum N", "Still to recruit", "Predictive probability", "Decision"),
+  align = c("r", "r", "r", "l")
+)
+```
+
+The posterior evidence at 414 participants is identical in every row. Increasing the maximum from 500 to 600 raises the predictive probability from `r pct(remaining$predictive[1])` to `r pct(remaining$predictive[3])`, enough to change the recommendation. For a prospective example of choosing a maximum when prevalence is uncertain, see the [pancreatic cancer study](pancreatic-cancer.html).
+
+## Reference
+
+Fleming S, Mwandigha L, Fanshawe TR (2024). Practical and analytical considerations when performing interim analyses in diagnostic test accuracy studies. *Diagnostic and Prognostic Research*, **8**, 12. [doi:10.1186/s41512-024-00174-4](https://doi.org/10.1186/s41512-024-00174-4).
+
+Counts and target profiles adapted from Tables 3–5 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We derived the two error counts, calculated percentages, and applied the Bayesian rules described above.
+
+```{r save-results, eval = isTRUE(get0("refresh_results")), include = FALSE}
+session <- capture.output(sessionInfo())
+package_version <- as.character(packageVersion("adaptDiag"))
+save(
+  first, acceptable, desirable, remaining, session, package_version,
+  file = results_file, compress = "xz"
+)
+```

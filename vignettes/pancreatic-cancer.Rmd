@@ -1,0 +1,315 @@
+---
+title: "Planning a pancreatic cancer study with uncertain prevalence"
+params:
+  refresh: false
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+    math_method: mathml
+editor_options:
+  markdown:
+    wrap: none
+vignette: >
+  %\VignetteIndexEntry{Planning a pancreatic cancer study with uncertain prevalence}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE, comment = "#>",
+  fig.width = 6.5, fig.height = 3.6, out.width = "100%", dpi = 144
+)
+results_file <- "pancreatic-cancer-results.rda"
+refresh_results <- params$refresh || !file.exists(results_file)
+if (!refresh_results) {
+  load(results_file)
+}
+pct <- function(x) sprintf("%.2f%%", 100 * x)
+```
+
+How much should a diagnostic study be allowed to grow if fewer participants than expected have the disease? Stark and Zapf (2020) considered computed tomography (CT) for pancreatic cancer, using biopsy as the reference standard. Planning at 30% prevalence gave 1,367 participants. At 10% prevalence their calculation required 3,870.
+
+We reconstruct their sample sizes, then compare three designs. The **fixed design** recruits 1,367 participants. **Blinded re-estimation** revises this number using only biopsy results. A **Bayesian adaptive design** uses both CT and biopsy results to decide whether to stop or continue to a prespecified maximum. We use the same interim sample size for the two adaptive designs.
+
+These are planning scenarios. The Bayesian design and the comparison of operating characteristics are our own. By default this vignette reads `pancreatic-cancer-results.rda`. Set `refresh: true` under `params` in the YAML header to repeat the calculations and 140,000 trial simulations when knitting.
+
+## Reconstructing the published sample sizes
+
+The study must demonstrate both sensitivity above 75% and specificity above 60%. We seek 80% joint power at 81% sensitivity and 66% specificity. We use the upper tail of a two-sided 5% test for each endpoint and assess one-sided type I error against 2.5%. Participants are independent with constant prevalence, sensitivity, and specificity within each scenario. Both results are available at each analysis.
+
+Stark and Zapf (Section 2) initially allow for 90% power on each endpoint. At 30% prevalence this gives a total of 1,693 in their conventional calculation. Their alternative calculation allows different marginal powers. For a given total sample size we insert the expected biopsy-positive and biopsy-negative counts into their normal approximation and multiply the two powers. We solve for the total giving 80%, round each reference count up, and then round up the larger implied total.
+
+```{r plan}
+library(adaptDiag)
+
+prevalence <- c(0.10, 0.20, 0.30, 0.40, 0.47, 0.50, 0.60)
+published <- c(3870, 1940, 1367, 1185, 1165, 1178, 1325)
+
+normal_power <- function(n, goal, truth) {
+  z <- sqrt(n) * (truth - goal) - qnorm(0.975) * sqrt(goal * (1 - goal))
+  pnorm(z / sqrt(truth * (1 - truth)))
+}
+
+plan_n <- function(p) {
+  fraction <- c(p, 1 - p)
+  joint <- function(n) {
+    normal_power(n * p, 0.75, 0.81) * normal_power(n * (1 - p), 0.60, 0.66)
+  }
+  n <- uniroot(function(n) joint(n) - 0.80, c(0, 1000 / min(fraction)))$root
+  required <- ceiling(n * fraction)
+  ceiling(max(required / fraction))
+}
+
+planned <- vapply(prevalence, plan_n, numeric(1))
+stopifnot(all(planned == published))
+```
+
+```{r planning-table, echo = FALSE}
+knitr::kable(
+  data.frame(
+    Prevalence = sprintf("%.0f%%", 100 * prevalence),
+    Published = published, Calculated = planned,
+    Sensitivity = pct(normal_power(planned * prevalence, 0.75, 0.81)),
+    Specificity = pct(normal_power(planned * (1 - prevalence), 0.60, 0.66))
+  ), col.names = c("Prevalence", "Published N", "Calculated N",
+                   "Power for sensitivity", "Power for specificity"),
+  align = rep("r", 5)
+)
+```
+
+The totals reproduce Table 1 and the 30% planning value in Section 2.3. The marginal powers above use the rounded totals. At low prevalence, sensitivity determines recruitment because biopsy positives are scarce. By 60% prevalence, specificity is the limiting endpoint. At 47%, the value highlighted by the authors, the required sample size is 202 smaller than originally planned.
+
+## Fixed enrolment and blinded re-estimation
+
+We use the one-time reassessment in Section 3 of Stark and Zapf. After 684 participants (half the original plan, rounded up), we replace the planning prevalence by the observed proportion of biopsy positives. All pilot participants contribute to the final analysis. The CT results remain masked until recruitment ends.
+
+We impose an illustrative limit of 6,000 participants on re-estimation and use that limit if the pilot contains only one reference group. In both designs we require the lower limits of the two 95% logit confidence intervals to exceed their goals (equation 10). With no errors the logit is undefined, so we use the exact binomial lower limit. An empty group cannot pass.
+
+<details>
+<summary>Calculate the revised sample sizes and average over the biopsy results</summary>
+
+For each possible pilot count we sum over the binomial distribution of additional biopsy positives. Conditional on both final reference counts, the numbers of correct classifications are independent binomials. We average their joint success probability over the pilot distribution. This accounts for random denominators, which the initial normal approximation replaces by their expectations.
+
+```{r blinded-designs, eval = isTRUE(get0("refresh_results"))}
+pilot <- 684
+cap <- 6000
+m <- 0:pilot
+revised <- rep(cap, length(m))
+inside <- m > 0 & m < pilot
+target <- vapply(m[inside] / pilot, plan_n, numeric(1))
+revised[inside] <- pmin(cap, pmax(pilot, target))
+
+cap_probability <- vapply(prevalence, function(p) {
+  sum(dbinom(m[revised == cap], pilot, p))
+}, numeric(1))
+
+# Probability that the lower 95% confidence limit exceeds the goal
+logit_power <- function(n, goal, truth) {
+  if (n == 0) return(0)
+  x <- seq_len(n)  # Zero correct classifications can never pass.
+  lower <- rep(0.025^(1 / n), n)
+  i <- x < n
+  se <- sqrt(1 / x[i] + 1 / (n - x[i]))
+  lower[i] <- plogis(qlogis(x[i] / n) - qnorm(0.975) * se)
+  sum(dbinom(x[lower > goal], n, truth))
+}
+
+# Tabulate once for each possible reference group size, starting at zero.
+rejection <- function(goal, truth) {
+  vapply(0:cap, logit_power, numeric(1), goal = goal, truth = truth)
+}
+se_alt <- rejection(0.75, 0.81)
+sp_alt <- rejection(0.60, 0.66)
+se_null <- rejection(0.75, 0.75)
+sp_null <- rejection(0.60, 0.60)
+
+conditional <- function(pos, neg, weight) {
+  c(power = sum(weight * se_alt[pos + 1] * sp_alt[neg + 1]),
+    sens_null = sum(weight * se_null[pos + 1]),
+    spec_null = sum(weight * sp_null[neg + 1]))
+}
+
+evaluate <- function(p) {
+  pos <- 0:1367
+  fixed <- conditional(pos, 1367 - pos, dbinom(pos, 1367, p))
+  after_pilot <- function(i) {
+    extra <- revised[i] - pilot
+    added <- 0:extra
+    total <- m[i] + added
+    conditional(total, revised[i] - total, dbinom(added, extra, p))
+  }
+  weights <- dbinom(m, pilot, p)
+  blinded <- drop(vapply(seq_along(m), after_pilot, numeric(3)) %*% weights)
+  rbind(fixed = c(fixed, mean_n = 1367),
+        blinded = c(blinded, mean_n = sum(weights * revised)))
+}
+
+reference <- lapply(prevalence, evaluate)
+fixed <- do.call(rbind, lapply(reference, function(x) x["fixed", ]))
+blinded <- do.call(rbind, lapply(reference, function(x) x["blinded", ]))
+```
+
+</details>
+
+```{r reference-table, echo = FALSE}
+knitr::kable(
+  data.frame(
+    p = sprintf("%.0f%%", 100 * prevalence),
+    fixed = pct(fixed[, "power"]), blinded = pct(blinded[, "power"]),
+    mean = round(blinded[, "mean_n"], 1),
+    cap = ifelse(cap_probability < 1e-5, "<0.001%", sprintf("%.3f%%", 100 * cap_probability))
+  ),
+  col.names = c("Prevalence", "Fixed power", "Blinded power",
+                "Blinded mean N", "At 6,000"), align = rep("r", 5)
+)
+```
+
+At 10% prevalence, power falls to `r pct(fixed[1, "power"])` with fixed enrolment. Re-estimation restores it to `r pct(blinded[1, "power"])` by increasing mean recruitment to `r format(round(blinded[1, "mean_n"]), big.mark = ",")`. At 47% prevalence it reduces mean recruitment to `r format(round(blinded[5, "mean_n"]), big.mark = ",")`. Power stays close to 80% across these scenarios, although the normal approximation does not guarantee that every value reaches 80%.
+
+## A Bayesian design with a fixed maximum
+
+Suppose the study can recruit at most 1,693 participants, the conventional total reported by Stark and Zapf. At 684 participants we now examine the paired CT and biopsy results. We use independent Beta(0.1, 0.1) priors for sensitivity, specificity, and prevalence and require at least one biopsy positive and one biopsy negative for a decision.
+
+1. Stop for success when both posterior probabilities of exceeding their goals reach 0.99 at the same analysis.
+2. Otherwise, stop for futility when the predictive probability of meeting both criteria at 1,693 is below 5%. We treat futility as binding.
+3. If neither condition holds, continue to 1,693 and apply the same success criteria.
+
+### Checking the one-sided error rate
+
+Even if every futility recommendation were ignored, success would require meeting both criteria at 684 or 1,693. For a fixed set of reference results, more correct classifications can only help. We therefore set the endpoint under test at its goal and the other at 100%. Adding the two fixed-analysis probabilities gives an upper bound for each partial null because some trials could satisfy the criteria at both analyses.
+
+```{r bounds}
+at_look <- function(n, sensitivity, specificity) {
+  operating_characteristics(
+    sens_true = sensitivity, spec_true = specificity, prev_true = prevalence,
+    endpoint = "both", sens_pg = 0.75, spec_pg = 0.60,
+    prior_sens = c(0.1, 0.1), prior_spec = c(0.1, 0.1),
+    succ_sens = 0.99, succ_spec = 0.99, n_at_looks = n,
+    min_pos = 1, min_neg = 1
+  )$power
+}
+sens_bound <- at_look(684, 0.75, 1) + at_look(1693, 0.75, 1)
+spec_bound <- at_look(684, 1, 0.60) + at_look(1693, 1, 0.60)
+```
+
+```{r bound-table, echo = FALSE}
+bounds <- rbind(
+  apply(fixed[, c("sens_null", "spec_null")], 2, max),
+  apply(blinded[, c("sens_null", "spec_null")], 2, max),
+  c(max(sens_bound), max(spec_bound))
+)
+knitr::kable(
+  data.frame(design = c("Fixed", "Blinded", "Bayesian"),
+             se = pct(bounds[, 1]), sp = pct(bounds[, 2])),
+  col.names = c("Design", "Sensitivity null", "Specificity null"),
+  align = c("l", "r", "r")
+)
+```
+
+The table gives the largest **upper bounds** over the seven prevalences for each partial null. For the fixed and blinded designs we bound joint rejection by the probability of rejecting the individual null, averaged over the same reference counts. All bounds are below 2.5% on this grid. The [sensitivity example](type1-error.html) illustrates a different bound that applies across all prevalences for a single endpoint.
+
+### Simulating power and recruitment
+
+With large samples and appreciable error rates on both endpoints, tracking every combination of counts would exceed the memory limit of `operating_characteristics()` for this two-analysis design. We simulate 20,000 trials per prevalence instead. Within each trial `method = "exact"` sums the predictive probabilities without Monte Carlo sampling.
+
+```{r simulation-function}
+adaptive_trial <- function(prevalence, seed) {
+  fit <- multi_trial(
+    sens_true = 0.81, spec_true = 0.66, prev_true = prevalence,
+    endpoint = "both", sens_pg = 0.75, spec_pg = 0.60,
+    succ_sens = 0.99, succ_spec = 0.99,
+    prior_sens = c(0.1, 0.1), prior_spec = c(0.1, 0.1),
+    prior_prev = c(0.1, 0.1), n_at_looks = c(684, 1693),
+    method = "exact", n_trials = 20000L, seed = seed
+  )
+  result <- summarise_trials(
+    fit, min_pos = 1, min_neg = 1, fut = 0.05,
+    details = TRUE, print_table = FALSE
+  )
+  final <- subset(fit$sims, n == 1693)
+  data.frame(
+    prevalence, seed, trials = nrow(final),
+    early = mean(result$trials$decision == "early win"),
+    final_only = mean(final$pp_sens >= 0.99 & final$pp_spec >= 0.99),
+    result$summary
+  )
+}
+```
+
+```{r simulate, eval = isTRUE(get0("refresh_results"))}
+adaptive <- do.call(rbind, Map(adaptive_trial, prevalence, 81001:81007))
+```
+
+```{r adaptive-table, echo = FALSE}
+knitr::kable(
+  with(adaptive, data.frame(
+    p = sprintf("%.0f%%", 100 * prevalence),
+    success = pct(power), se = pct(power_mcse), early = pct(early),
+    futility = pct(stop_futility), mean = round(n_avg, 1)
+  )),
+  col.names = c("Prevalence", "Power", "MCSE", "Early success", "Futility", "Mean N"),
+  align = rep("r", 6)
+)
+```
+
+MCSE is the Monte Carlo standard error of estimated power. At 30% prevalence we estimate `r pct(adaptive$power[3])` power (MCSE `r round(100 * adaptive$power_mcse[3], 2)` percentage points). This is close to the target, with insufficient precision to claim that power reaches 80%. The largest Monte Carlo standard error of mean enrolment is `r round(max(adaptive$n_avg_mcse), 1)` participants.
+
+### Checking the simulation at each analysis
+
+`multi_trial()` generates outcomes even after a stopping criterion is met. We can therefore compare success at each analysis in isolation with the corresponding numerical probability. The final-only calculation ignores all interim decisions.
+
+```{r verify}
+check_look <- function(estimate, n) {
+  exact <- at_look(n, 0.81, 0.66)
+  (estimate - exact) / sqrt(exact * (1 - exact) / adaptive$trials)
+}
+differences <- c(
+  check_look(adaptive$early, 684),
+  check_look(adaptive$final_only, 1693)
+)
+max(abs(differences))
+```
+
+The output gives the largest absolute difference across the 14 comparisons in Monte Carlo standard errors. This checks classification and recruitment at the two sample sizes separately. The adaptive result also depends on predictive stopping.
+
+## Comparing the designs
+
+```{r design-plot, echo = FALSE, fig.height = 3.6, fig.alt = "Joint power and mean enrolment for the fixed, blinded, and Bayesian designs. At low prevalence only blinded re-estimation maintains power near 80 percent, at the cost of much higher recruitment."}
+colours <- c("#575757", "#00746B", "#A13B16")
+par(mfrow = c(1, 2), mar = c(3.7, 3.7, 2.1, 0.5), mgp = c(2.1, 0.6, 0), las = 1)
+panel <- function(values, title, limits, ticks) {
+  matplot(100 * prevalence, values, type = "o", pch = c(1, 17, 16),
+          lty = c(2, 1, 1), lwd = 1.6, col = colours, bty = "l",
+          main = title, xlab = "Prevalence (%)", ylab = "",
+          ylim = limits, yaxt = "n", cex.main = 1)
+  axis(2, at = ticks)
+}
+panel(100 * cbind(fixed[, "power"], blinded[, "power"], adaptive$power),
+      "Joint power (%)", c(30, 93), seq(30, 90, 10))
+abline(h = 80, col = "grey55", lty = 3)
+legend("bottomright", c("Fixed", "Blinded", "Bayesian"), bty = "n", cex = 0.86,
+       col = colours, pch = c(1, 17, 16), lty = c(2, 1, 1), lwd = 1.6)
+panel(cbind(fixed[, "mean_n"], blinded[, "mean_n"], adaptive$n_avg),
+      "Mean enrolment", c(950, 4100), seq(1000, 4000, 500))
+```
+
+The points represent the seven scenarios. The dotted line marks the power target. The power curves for fixed enrolment and Bayesian stopping almost coincide. At the planning prevalence of 30%, their respective powers are `r pct(fixed[3, "power"])` and `r pct(adaptive$power[3])`, with mean enrolments of 1,367 and `r format(round(adaptive$n_avg[3]), big.mark = ",")`.
+
+At 47% prevalence, estimated Bayesian power is `r pct(adaptive$power[5])` with mean enrolment of `r format(round(adaptive$n_avg[5]), big.mark = ",")`. Blinded re-estimation uses about `r round(adaptive$n_avg[5] - blinded[5, "mean_n"])` fewer participants on average, with power close to 80%. The designs differ in their recruitment limits and success criteria as well as the information used at interim.
+
+At 10% prevalence, even recruiting all 1,693 participants yields only about 169 biopsy positives on average. The option to stop early cannot compensate for this shortage. If 10% is plausible and 80% power is essential, the proposed maximum needs to be reconsidered. The [GeneSearch example](julian.html) shows how to assess alternative schedules against explicit power and type I error targets.
+
+## Reference
+
+Stark M, Zapf A (2020). Sample size calculation and re-estimation based on the prevalence in a single-arm confirmatory diagnostic accuracy study. *Statistical Methods in Medical Research*, **29**(10), 2958–2971. [doi:10.1177/0962280220913588](https://doi.org/10.1177/0962280220913588).
+
+```{r save-results, eval = isTRUE(get0("refresh_results")), include = FALSE}
+session <- capture.output(sessionInfo())
+package_version <- as.character(packageVersion("adaptDiag"))
+save(
+  fixed, blinded, cap_probability, adaptive, session, package_version,
+  file = results_file, compress = "xz"
+)
+```
