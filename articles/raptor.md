@@ -215,12 +215,16 @@ resulting stopping rule.
 
 ``` r
 
-limits <- c(500, 550, 600, 700)
-remaining <- do.call(rbind, lapply(limits, function(n) {
-  x <- assess(observed[6, ], 0.80, 0.95, n)
-  data.frame(maximum = n, additional = n - x$n,
-             predictive = x$ppp_succ_both, decision = x$decision)
-}))
+last <- subset(observed, device == "SD Biosensor" & positive == 150)
+remaining <- data.frame()
+for (maximum in c(500, 550, 600, 700)) {
+  result <- assess(last, 0.80, 0.95, maximum)
+  row <- data.frame(
+    maximum, additional = maximum - last$n,
+    predictive = result$ppp_succ_both, decision = result$decision
+  )
+  remaining <- rbind(remaining, row)
+}
 ```
 
 | Maximum N | Still to recruit | Predictive probability | Decision          |
@@ -243,8 +247,3 @@ Fleming S, Mwandigha L, Fanshawe TR (2024). Practical and analytical
 considerations when performing interim analyses in diagnostic test
 accuracy studies. *Diagnostic and Prognostic Research*, **8**, 12.
 [doi:10.1186/s41512-024-00174-4](https://doi.org/10.1186/s41512-024-00174-4).
-
-Counts and target profiles adapted from Tables 3–5 under [CC BY
-4.0](https://creativecommons.org/licenses/by/4.0/). We derived the two
-error counts, calculated percentages, and applied the Bayesian rules
-described above.

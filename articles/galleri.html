@@ -124,7 +124,6 @@ matter.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://graemeleehickey.github.io/adaptDiag/">adaptDiag</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">shapes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.5</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">a</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/analyse_interim.html">analyse_interim</a></span><span class="op">(</span></span>
 <span>    tp <span class="op">=</span> <span class="fl">0</span>, fn <span class="op">=</span> <span class="fl">0</span>, tn <span class="op">=</span> <span class="fl">1248</span>, fp <span class="op">=</span> <span class="fl">6</span>, n_max <span class="op">=</span> <span class="fl">1254</span>,</span>
@@ -147,7 +146,7 @@ matter.</p>
 leaves the default requirement of one reference positive in place. At
 the maximum sample size <code>"late win"</code> denotes success.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">single</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">shapes</span>, <span class="va">observed</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">single</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu">observed</span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu">observed</span><span class="op">(</span><span class="fl">0.5</span><span class="op">)</span>, <span class="fu">observed</span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <colgroup>
 <col width="20%">
@@ -252,7 +251,7 @@ so the largest probability under the null occurs at 99% specificity.</p>
 default. Set <code>refresh: true</code> under <code>params</code> in the
 YAML header to recalculate both comparisons when knitting.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">designs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">shapes</span>, <span class="va">compare_prior</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">designs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu">compare_prior</span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu">compare_prior</span><span class="op">(</span><span class="fl">0.5</span><span class="op">)</span>, <span class="fu">compare_prior</span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <colgroup>
 <col width="15%">

@@ -34,7 +34,6 @@ errors, even a small change in the second posterior shape can matter.
 
 library(adaptDiag)
 
-shapes <- c(0.1, 0.5, 1)
 observed <- function(a) {
   result <- analyse_interim(
     tp = 0, fn = 0, tn = 1248, fp = 6, n_max = 1254,
@@ -61,7 +60,7 @@ denotes success.
 
 ``` r
 
-single <- do.call(rbind, lapply(shapes, observed))
+single <- rbind(observed(0.1), observed(0.5), observed(1))
 ```
 
 | Prior          | Posterior probability | Maximum errors | Success | Type I error |
@@ -141,7 +140,7 @@ comparisons when knitting.
 
 ``` r
 
-designs <- do.call(rbind, lapply(shapes, compare_prior))
+designs <- rbind(compare_prior(0.1), compare_prior(0.5), compare_prior(1))
 ```
 
 | Prior | Error at 0.975 | Threshold | Max FP at 627 | Max FP at 1,254 | Error after calibration |
