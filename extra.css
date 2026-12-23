@@ -1,3 +1,7 @@
+.dropdown-menu[aria-labelledby="dropdown-articles"] {
+  max-height: 70vh;
+}
+
 .article-print-button {
   --bs-btn-color: var(--bs-body-color);
 }

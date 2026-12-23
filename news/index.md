@@ -116,6 +116,12 @@
   sensitivity, specificity, or both. It uses a simulated GeneSearch
   trial to illustrate the Goldilocks stopping rules and compares three
   ways to evaluate the design.
+- Three new vignettes use published examples. The pancreatic cancer
+  vignette compares fixed enrolment, blinded sample size re-estimation,
+  and Bayesian early stopping. The RAPTOR-C19 vignette assesses futility
+  using cumulative diagnostic tables. The Galleri vignette shows how the
+  prior affects the number of false positives allowed for success before
+  and after calibration.
 - The vignettes show the analysis code alongside the results and use
   saved calculations by default. Set `refresh: true` under `params` in
   the YAML header to rerun the `adaptDiag` calculations when knitting.

@@ -668,13 +668,15 @@ of trials used for comparison.
 | `adaptDiag exact` | Examine individual simulated trials or compare stopping rules on the same participants, with a repeatable prediction for each table. | Estimates of power and type I error still have simulation uncertainty. |
 | `adaptDiag numerical` | Calculate power, type I error, and mean sample size without simulation uncertainty. | The calculation can require substantial memory for large designs and does not produce individual trial histories. |
 
-The [GeneSearch
-vignette](https://graemeleehickey.github.io/adaptDiag/articles/julian.html#type-i-error-under-the-two-partial-nulls)
-considers both partial nulls and the effect of prevalence. The
-[sensitivity
-vignette](https://graemeleehickey.github.io/adaptDiag/articles/type1-error.md)
-illustrates how to choose a posterior success threshold for a single
-primary endpoint.
+## Worked examples
+
+| Question | Vignette |
+|:---|:---|
+| How do the two partial nulls affect type I error? | [GeneSearch assay](https://graemeleehickey.github.io/adaptDiag/articles/julian.html#type-i-error-under-the-two-partial-nulls) |
+| How can we calibrate a threshold across all prevalences? | [Sensitivity as the primary endpoint](https://graemeleehickey.github.io/adaptDiag/articles/type1-error.md) |
+| What if the study recruits fewer reference positives than expected? | [Planning a pancreatic cancer study](https://graemeleehickey.github.io/adaptDiag/articles/pancreatic-cancer.md) |
+| When would we stop for futility using observed interim counts? | [RAPTOR-C19 antigen tests](https://graemeleehickey.github.io/adaptDiag/articles/raptor.md) |
+| How many false positives are compatible with success? | [Specificity of the Galleri test](https://graemeleehickey.github.io/adaptDiag/articles/galleri.md) |
 
 ## Reference
 
